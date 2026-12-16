@@ -19,19 +19,19 @@ namespace TournoiDelom.UI
         private const int MinColumns = 3, MaxColumns = 6;
         private const float SaveDelay = 1f;
 
-        private enum Tool { PickRed, PickBlue, BanRed, BanBlue, Clear, Room }
+        private enum Tool { PickRed, PickBlue, BanRed, BanBlue, Clear, Show, Room }
 
-        private static readonly Tool[] TeamTools = { Tool.PickRed, Tool.PickBlue, Tool.BanRed, Tool.BanBlue, Tool.Clear, Tool.Room };
-        private static readonly Tool[] SoloTools = { Tool.PickRed, Tool.BanRed, Tool.Clear, Tool.Room };
-        private static readonly string[] TeamToolNames = { "Pick red", "Pick blue", "Ban red", "Ban blue", "Clear", "To room" };
-        private static readonly string[] SoloToolNames = { "Pick", "Ban", "Clear", "To room" };
-        private static readonly string[] TeamToolTips = { Help.PoolPick, Help.PoolPick, Help.PoolBan, Help.PoolBan, Help.PoolClear, Help.PoolToRoom };
-        private static readonly string[] SoloToolTips = { Help.PoolPick, Help.PoolBan, Help.PoolClear, Help.PoolToRoom };
+        private static readonly Tool[] TeamTools = { Tool.PickRed, Tool.PickBlue, Tool.BanRed, Tool.BanBlue, Tool.Clear, Tool.Show, Tool.Room };
+        private static readonly Tool[] SoloTools = { Tool.PickRed, Tool.BanRed, Tool.Clear, Tool.Show, Tool.Room };
+        private static readonly string[] TeamToolNames = { "Pick red", "Pick blue", "Ban red", "Ban blue", "Clear", "Showcase", "To room" };
+        private static readonly string[] SoloToolNames = { "Pick", "Ban", "Clear", "Showcase", "To room" };
+        private static readonly string[] TeamToolTips = { Help.PoolPick, Help.PoolPick, Help.PoolBan, Help.PoolBan, Help.PoolClear, Help.ShowcaseMap, Help.PoolToRoom };
+        private static readonly string[] SoloToolTips = { Help.PoolPick, Help.PoolBan, Help.PoolClear, Help.ShowcaseMap, Help.PoolToRoom };
 
         private sealed class Card
         {
             public PoolMap Map;
-            public string Title, Mapper, Label;
+            public string Title, Mapper, Label, Speed;
         }
 
         private readonly Session _session;
@@ -57,8 +57,16 @@ namespace TournoiDelom.UI
 
         public bool Editing { get; private set; }
 
-        public MappoolView(Session session, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette)
+        /// <summary>Une map doit être jouée dans la scène « Showcase ».</summary>
+        public event Action<MapInfo> ShowRequested;
+
+        private readonly Func<bool> _managesRoom;
+        private string _speedMap;
+
+        /// <param name="managesRoom">La rencontre est conduite depuis la vue tournoi : la vitesse prévue dans le pool s'applique à la room.</param>
+        public MappoolView(Session session, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, Func<bool> managesRoom)
         {
+            _managesRoom = managesRoom;
             _roulette = roulette;
             _session = session;
             _workshop = workshop;
@@ -66,11 +74,31 @@ namespace TournoiDelom.UI
             Load();
             session.RoomChanged += () =>
             {
-                if (session.IsDemo == _practice) return;
-                Save();
-                _practice = session.IsDemo;
-                Load();
+                if (session.IsDemo != _practice)
+                {
+                    Save();
+                    _practice = session.IsDemo;
+                    Load();
+                }
+                ApplySpeed();
             };
+        }
+
+        /// <summary>Vitesse prévue dans le pool, ou null si la map n'en fait pas partie.</summary>
+        public float? SpeedOf(MapInfo map) => map == null ? null : _pool.Find(map)?.Speed;
+
+        /// <summary>Une map du pool vient d'arriver dans la room, par n'importe quel chemin : l'host y met sa vitesse. Il peut encore la changer ensuite.</summary>
+        private void ApplySpeed()
+        {
+            string key = Room?.Map?.Key;
+            if (key == _speedMap) return;
+            _speedMap = key;
+            if (key == null || !_session.IsHost || Room.Phase != RoomPhase.Lobby || !_managesRoom()) return;
+            if (!(SpeedOf(Room.Map) is float speed) || Mathf.Approximately(speed, Room.Settings.Speed)) return;
+            var settings = Room.Settings.Clone();
+            settings.Speed = speed;
+            _session.Send(new SetSettings { Settings = settings });
+            _session.Notify("Speed set to " + Theme.Speed(speed) + " by the mappool.");
         }
 
         private void Load()
@@ -202,7 +230,8 @@ namespace TournoiDelom.UI
                 Map = m,
                 Title = TitleOf(m),
                 Mapper = m.Map.Kind == MapKind.Official ? "Official level" : string.IsNullOrEmpty(m.Map.Author) ? "" : "map by " + m.Map.Author,
-                Label = _pool.LabelOf(m)
+                Label = _pool.LabelOf(m),
+                Speed = Mathf.Approximately(m.Speed, 1) ? "" : Theme.Speed(m.Speed)
             }).ToList()).ToList();
         }
 
@@ -236,7 +265,7 @@ namespace TournoiDelom.UI
 
             float x = r.x + 20, w = r.width - tagWidth - 56, half = Mathf.Min(34, r.height / 2 - 4);
             Theme.Label(new Rect(x, r.center.y - half, w, half), card.Title, 24, new Color(1, 1, 1, banned ? 0.45f : 1), true);
-            DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Mapper, item.Rating, current, banned ? 0.35f : 0.85f);
+            DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Mapper, item.Rating, card.Speed, current, banned ? 0.35f : 0.85f);
 
             if (map.State == PoolState.Available)
             {
@@ -248,12 +277,12 @@ namespace TournoiDelom.UI
             Theme.Outline(new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3), border);
         }
 
-        /// <summary>« map by X | ★ 7 | IN THE ROOM », sans les parties inconnues.</summary>
-        private static void DrawDetails(Rect r, string mapper, MapRating rating, bool current, float alpha)
+        /// <summary>« map by X | ★ 7 | x1.50 | IN THE ROOM », sans les parties inconnues.</summary>
+        private static void DrawDetails(Rect r, string mapper, MapRating rating, string speed, bool current, float alpha)
         {
             const string inRoom = "IN THE ROOM";
             const float gap = 12;
-            float x = r.x, reserved = (rating.IsKnown ? gap * 2 + Theme.RatingWidth(rating, 18) : 0) + (current ? gap * 2 + Theme.TextWidth(inRoom, 16, true) : 0);
+            float x = r.x, reserved = (rating.IsKnown ? gap * 2 + Theme.RatingWidth(rating, 18) : 0) + (speed.Length > 0 ? gap * 2 + Theme.TextWidth(speed, 18, true) + 1 : 0) + (current ? gap * 2 + Theme.TextWidth(inRoom, 16, true) : 0);
             void Separate()
             {
                 if (x == r.x) return;
@@ -271,6 +300,13 @@ namespace TournoiDelom.UI
                 Separate();
                 Theme.Rating(new Rect(x, r.y, r.xMax - x, r.height), rating, 18, alpha);
                 x += Theme.RatingWidth(rating, 18);
+            }
+            if (speed.Length > 0)
+            {
+                Separate();
+                float width = Theme.TextWidth(speed, 18, true) + 1;
+                Theme.Label(new Rect(x, r.y, width, r.height), speed, 18, Theme.Fade(Theme.Ice, alpha), true);
+                x += width;
             }
             if (!current) return;
             Separate();
@@ -373,6 +409,7 @@ namespace TournoiDelom.UI
             color = "#" + ColorUtility.ToHtmlStringRGB(Theme.OfCategory(m.Category)),
             state = m.State.ToString(),
             team = m.Team.ToString(),
+            speed = Mathf.Approximately(m.Speed, 1) ? null : Theme.Speed(m.Speed),
             current = m.Is(Room.Map)
         }).ToList();
 
@@ -392,6 +429,7 @@ namespace TournoiDelom.UI
                 case Tool.BanRed: _pool.Mark(map, PoolState.Banned, teams ? Team.Red : Team.None); break;
                 case Tool.BanBlue: _pool.Mark(map, PoolState.Banned, Team.Blue); break;
                 case Tool.Clear: _pool.Mark(map, PoolState.Available, Team.None); break;
+                case Tool.Show: ShowRequested?.Invoke(map.Map); break;
                 case Tool.Room: if (CanPutInRoom) _workshop.PutInRoom(map.Map); break;
             }
         }

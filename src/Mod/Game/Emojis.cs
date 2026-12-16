@@ -26,7 +26,9 @@ namespace TournoiDelom.Game
             ("broken", "💔"), ("fire", "🔥"), ("ice", "🧊"), ("boom", "💥"), ("lightning", "⚡"), ("rocket", "🚀"),
             ("star", "⭐"), ("hundred", "💯"), ("target", "🎯"), ("crown", "👑"), ("trophy", "🏆"), ("medal", "🥇"),
             ("music", "🎵"), ("dice", "🎲"), ("popcorn", "🍿"), ("pizza", "🍕"), ("tomato", "🍅"), ("salt", "🧂"),
-            ("trash", "🗑"), ("chicken", "🐔"), ("turtle", "🐢"), ("snail", "🐌")
+            ("trash", "🗑"), ("chicken", "🐔"), ("turtle", "🐢"), ("snail", "🐌"), ("tomb", "🪦"), ("pirate", "🏴\u200D☠"),
+            ("moai", "🗿"), ("chains", "⛓"), ("lick", "👅"), ("pregnant", "🫃"), ("israel", "🇮🇱"), ("wilted", "🥀"),
+            ("swords", "⚔"), ("nuclear", "☢")
         };
 
         private static readonly Regex Code = new Regex(":([a-z]+):");

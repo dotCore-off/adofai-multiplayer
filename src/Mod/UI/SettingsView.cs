@@ -37,7 +37,8 @@ namespace TournoiDelom.UI
 
         public void DrawButton(Rect r)
         {
-            if (Theme.Button(r, "Settings", Theme.Line, true, 18)) IsOpen = true;
+            Theme.Tip(r, "Settings");
+            if (Theme.IconButton(r, Theme.Symbol.Gear, Theme.Line)) IsOpen = true;
         }
 
         public void Draw(Rect area)

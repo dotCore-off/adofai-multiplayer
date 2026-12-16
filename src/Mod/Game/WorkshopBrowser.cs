@@ -27,6 +27,8 @@ namespace TournoiDelom.Game
         private float _nextPoll, _lastActivity;
 
         public List<WorkshopMap> Maps { get; } = new List<WorkshopMap>();
+        /// <summary>Change à chaque modification de la liste.</summary>
+        public int Version { get; private set; }
         public bool HasSearched { get; private set; }
         public bool IsLoading => _loading;
         public bool HasMore { get; private set; }
@@ -51,17 +53,18 @@ namespace TournoiDelom.Game
 
         // ---- Recherche ----
 
-        public void Search(string text, WorkshopSort sort)
+        public void Search(string text, WorkshopSort sort, int level)
         {
             _searchId++;
             _page = 0;
             _loading = false;
             HasSearched = true;
             Maps.Clear();
-            LoadMore(text, sort);
+            Version++;
+            LoadMore(text, sort, level);
         }
 
-        public async void LoadMore(string text, WorkshopSort sort)
+        public async void LoadMore(string text, WorkshopSort sort, int level)
         {
             if (_loading) return;
             int search = _searchId;
@@ -74,11 +77,12 @@ namespace TournoiDelom.Game
                 text = (text ?? "").Trim();
                 var (maps, total) = TryParseId(text, out ulong id)
                     ? await SteamMaps.Find(id)
-                    : await SteamMaps.Search(text, sort, _page + 1);
+                    : await SteamMaps.Search(text, sort, level, _page + 1);
                 if (search != _searchId) return; // une autre recherche a été lancée entre-temps
                 _page++;
                 bool any = maps.Count > 0;
                 Maps.AddRange(maps.Where(m => !Maps.Exists(known => known.Id == m.Id)));
+                Version++;
                 HasMore = any && Maps.Count < total;
             }
             catch (Exception e)

@@ -69,11 +69,13 @@ namespace TournoiDelom.UI
         public const string UiPreview = "For testing. Press F9 in the menu of the game to show the screens and the animations with fake players.";
 
         public const string Emojis = "Adds an emoji to your message. You can also type its name, such as :fire:";
+        public const string SortLoaded = "Sorts the maps loaded so far. Click \"Load more\" at the end of the list to add others.";
+        public const string LevelFilter = "Shows only the maps of this difficulty, out of 10. Maps without a known difficulty are hidden.";
         public const string Rating = "Difficulty given by the author of the map, out of 10.";
         public const string RatingRange = "Difficulty according to the Workshop, out of 10. You see the exact number once the map is downloaded.";
         public const string MakeHost = "Makes this player the new host. You stay in the room.";
         public const string MakeHostConfirm = "Click again to confirm.";
-        public const string MapMusic = "Plays the song of the selected map while you wait in the room. Only you hear the change.";
+        public const string MapMusic = "Plays the song of the selected map while you wait in the room or in the tournament view. Only you hear the change.";
         public const string Invite = "Click to copy an invite, then send it to your friends. Once they copy it, their game offers to join this room.";
         public const string Roulette = "Picks a random map among your installed Workshop maps. Everyone sees the roulette spin.";
         public const string PoolRoulette = "Picks a random map among the available ones and puts it in the room. Tiebreakers are left out. Everyone sees the roulette spin.";
@@ -108,6 +110,7 @@ namespace TournoiDelom.UI
         public const string PoolBan = "Click a map to mark it as banned.";
         public const string PoolClear = "Click a map to make it available again.";
         public const string PoolToRoom = "Click a map to put it in the room. It is downloaded first if needed.";
+        public const string PoolSpeed = "Speed of this map. It becomes the speed of the room when the map is put in it, and the map is shown at this speed in the Showcase scene.";
         public const string PoolReset = "Makes every map available again. The maps stay in the pool.";
         public const string NextPick = "Team that gets the next map put in the room. It changes after each pick. Click to correct it.";
         public const string PoolCategory = "Group of the map, such as NM, HD, HR, DT, FM or TB. Maps of a group are shown together. TB (tiebreaker) is never picked by a team.";

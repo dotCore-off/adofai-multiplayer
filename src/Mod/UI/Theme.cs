@@ -238,9 +238,9 @@ namespace TournoiDelom.UI
 
         // ---- Icônes ----
 
-        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted }
+        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted, Gear }
 
-        private static readonly Texture2D[] Icons = new Texture2D[11];
+        private static readonly Texture2D[] Icons = new Texture2D[12];
 
         public static void Icon(Rect r, Symbol symbol, Color color)
         {
@@ -293,6 +293,15 @@ namespace TournoiDelom.UI
                     // Deux arcs, ouverts d'un quart de tour vers la droite.
                     float away = new Vector2(x - 30, y - 32).magnitude, wedge = (Mathf.Abs(y - 32) - (x - 30)) * 0.7f;
                     return Mathf.Min(speaker, Mathf.Max(Mathf.Min(Mathf.Abs(away - 14), Mathf.Abs(away - 25)) - 3, wedge));
+                case Symbol.Gear:
+                    // Huit dents : le plan est replié sur une seule, tournée vers la droite.
+                    Vector2 from = new Vector2(x - 32, y - 32);
+                    float radius = from.magnitude, turn = Mathf.PI / 4, angle = Mathf.Atan2(from.y, from.x);
+                    angle -= turn * Mathf.Round(angle / turn);
+                    float along = radius * Mathf.Cos(angle), across = Mathf.Abs(radius * Mathf.Sin(angle));
+                    // Plus étroites au bout qu'à la base.
+                    float tooth = Mathf.Max(along - 29, (across - 6.5f + (along - 20) * 0.22f) * 0.98f, 14 - along);
+                    return Mathf.Max(Mathf.Min(radius - 21.5f, tooth), 9.5f - radius);
                 default: return StarDistance(new Vector2(x - 32, y - 29.3f), 29, 0.48f);
             }
         }

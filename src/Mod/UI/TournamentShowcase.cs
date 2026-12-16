@@ -217,11 +217,36 @@ namespace TournoiDelom.UI
             DrawScenes(x, y);
             x += ScenesWidth + 18;
             bool several = Labels().Count > 1;
-            if (Theme.Button(new Rect(x, y, 130, 48), "Previous", Theme.Line, several && _showcase.CanPlay, 19)) ShowNeighbour(-1);
+            if (Theme.Button(new Rect(x, y, 130, 48), "Previous", Theme.Line, several && _showcase.CanShow, 19)) ShowNeighbour(-1);
             if (Theme.Button(new Rect(x + 140, y, 130, 48), _showcase.IsActive ? "Stop" : "Play", _showcase.IsActive ? Theme.Fire : Theme.Good, _showcase.CanPlay, 19)) TogglePlaying();
-            if (Theme.Button(new Rect(x + 280, y, 130, 48), "Next", Theme.Line, several && _showcase.CanPlay, 19)) ShowNeighbour(1);
+            if (Theme.Button(new Rect(x + 280, y, 130, 48), "Next", Theme.Line, several && _showcase.CanShow, 19)) ShowNeighbour(1);
             DrawStreamBar(r);
             DrawRoomButton(new Rect(r.xMax - 206, y, 190, 48));
+        }
+
+        /// <summary>Joue une map, en passant d'abord à la scène « Showcase » s'il le faut.</summary>
+        private void ShowInShowcase(MapInfo map)
+        {
+            if (!_showcase.CanShow)
+            {
+                _session.Notify("A map can only be shown between two matches.");
+                return;
+            }
+            if (Hidden) ShowRequested?.Invoke(); // demandé depuis la fenêtre pendant que le jeu montre les réglages
+            if (_scene == Scene.Showcase && _wantedScene == Scene.Showcase)
+            {
+                _showcase.Show(map);
+                return;
+            }
+            _chosen = map;
+            if (_scene != Scene.Showcase)
+            {
+                ShowScene(Scene.Showcase);
+                return;
+            }
+            // Le départ de la scène n'a pas encore eu lieu : il est annulé.
+            _wantedScene = Scene.Mappool;
+            ShowScene(Scene.Showcase);
         }
 
         private void TogglePlaying()
@@ -247,7 +272,8 @@ namespace TournoiDelom.UI
             id = Labels().Find(l => l.Map.Is(_showcase.Map)).Map?.Uid,
             status = ShowcaseText() ?? (_showcase.IsPlaying ? "Playing" : "Stopped"),
             active = _showcase.IsActive,
-            canPlay = _showcase.CanPlay
+            canPlay = _showcase.CanPlay,
+            canShow = _showcase.CanShow
         };
     }
 }

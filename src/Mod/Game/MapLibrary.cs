@@ -25,8 +25,9 @@ namespace TournoiDelom.Game
         private const float StalledAfter = 15f;
 
         private readonly Session _session;
-        private Task<List<(MapInfo Map, MapRating Rating)>> _scan;
+        private Task<List<(MapInfo Map, MapRating Rating, DateTime Added)>> _scan;
         private Dictionary<string, MapRating> _ratings = new Dictionary<string, MapRating>();
+        private Dictionary<string, DateTime> _added = new Dictionary<string, DateTime>();
         private static Dictionary<string, MapRating> _officialRatings;
 
         // Suivi de la map de la room.
@@ -59,7 +60,9 @@ namespace TournoiDelom.Game
                 if (_scan.Status == TaskStatus.RanToCompletion)
                 {
                     Maps = OfficialMaps().Concat(_scan.Result.Select(r => r.Map)).ToList();
-                    _ratings = _scan.Result.GroupBy(r => RatingKey(r.Map)).ToDictionary(g => g.Key, g => g.First().Rating);
+                    var known = _scan.Result.GroupBy(r => RatingKey(r.Map)).Select(g => g.First()).ToList();
+                    _ratings = known.ToDictionary(r => RatingKey(r.Map), r => r.Rating);
+                    _added = known.ToDictionary(r => RatingKey(r.Map), r => r.Added);
                 }
                 else Main.LogError(_scan.Exception);
                 _scan = null;
@@ -79,7 +82,7 @@ namespace TournoiDelom.Game
             _scan = Task.Run(() =>
             {
                 if (Directory.Exists(LocalWorldsDir)) dirs.AddRange(Directory.GetDirectories(LocalWorldsDir).Select(d => (d, 0UL)));
-                return dirs.Select(d => (Map: TryRead(d.Dir, d.Id, out var rating), Rating: rating)).Where(r => r.Map != null)
+                return dirs.Select(d => (Map: TryRead(d.Dir, d.Id, out var rating), Rating: rating, Added: Directory.GetCreationTimeUtc(d.Dir))).Where(r => r.Map != null)
                     .OrderBy(r => r.Map.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
             });
         }
@@ -95,6 +98,9 @@ namespace TournoiDelom.Game
             if (map.Kind == MapKind.Official) return OfficialRating(map.Id);
             return _ratings.TryGetValue(RatingKey(map), out var rating) ? rating : default;
         }
+
+        /// <summary>Date d'installation d'une map.</summary>
+        public DateTime AddedAt(MapInfo map) => _added.TryGetValue(RatingKey(map), out var date) ? date : default;
 
         /// <summary>Exacte si la map est installée, sinon d'après le Workshop.</summary>
         public MapRating RatingOf(WorkshopMap map) => _ratings.TryGetValue("w" + map.Id, out var rating) && rating.IsKnown ? rating : map.Rating;

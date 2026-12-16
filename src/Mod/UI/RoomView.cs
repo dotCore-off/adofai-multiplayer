@@ -33,12 +33,8 @@ namespace TournoiDelom.UI
         private enum Tab { Official, Installed, Workshop }
         private Tab _tab = Tab.Installed;
         private string _filter = "", _query = "";
-        private WorkshopSort _sort;
+        private readonly MapSortBar _order;
         private readonly Thumbnails _thumbnails = new Thumbnails();
-
-        // Résultat du filtre, recalculé seulement quand une de ses entrées change (OnGUI est appelé plusieurs fois par frame).
-        private List<MapInfo> _filtered = new List<MapInfo>();
-        private (List<MapInfo>, Tab, string) _filterKey;
 
         // Noms d'équipe en cours de saisie par l'host, envoyés après une courte pause.
         private readonly string[] _teamNames = new string[2];
@@ -56,6 +52,7 @@ namespace TournoiDelom.UI
             _openTournament = openTournament;
             _session = session;
             _maps = maps;
+            _order = new MapSortBar(maps);
             _workshop = workshop;
             _chat = chat;
             _details = details;
@@ -291,7 +288,7 @@ namespace TournoiDelom.UI
             if (_maps.Status == MapStatus.Downloading) Theme.Bar(new Rect(x, r.yMax - 48, w, 10), _maps.Progress, Theme.Ice);
         }
 
-        private static void DrawMusicButton(Rect r)
+        internal static void DrawMusicButton(Rect r)
         {
             bool on = Main.Settings.MapMusic;
             Theme.Tip(r, Help.MapMusic);
@@ -447,22 +444,29 @@ namespace TournoiDelom.UI
             Theme.Label(new Rect(area.x, area.y, 500, 56), "Choose a map", 40, Theme.Text, true);
             if (Theme.Button(new Rect(area.xMax - 200, area.y + 4, 200, 48), "Back", Theme.Line, true, 20)) _picking = false;
 
-            _tab = (Tab)Theme.Segments(new Rect(area.x, area.y + 80, 460, 56), new[] { "Official", "Installed", "Workshop" }, (int)_tab, true, 20, Help.MapTabs);
+            var tab = (Tab)Theme.Segments(new Rect(area.x, area.y + 80, 460, 56), new[] { "Official", "Installed", "Workshop" }, (int)_tab, true, 20, Help.MapTabs);
+            if (tab != _tab) _mapsScroll = Vector2.zero;
+            _tab = tab;
             if (_tab == Tab.Workshop)
             {
                 DrawWorkshop(area);
                 return;
             }
-            _filter = Theme.Field(new Rect(area.x + 490, area.y + 80, area.width - 490 - 220, 56), "filter", _filter, 60, "Search a title, an artist, an author");
+            string filter = Theme.Field(new Rect(area.x + 490, area.y + 80, area.width - 490 - 220, 56), "filter", _filter, 60, "Search a title, an artist, an author");
+            var kind = _tab == Tab.Official ? MapKind.Official : MapKind.Custom;
+            float bar = MapSortBar.Height(area.width);
+            if (_order.DrawLocal(new Rect(area.x, area.y + 150, area.width, bar), kind) || filter != _filter) _mapsScroll = Vector2.zero;
+            _filter = filter;
             if (Theme.Button(new Rect(area.xMax - 200, area.y + 80, 200, 56), _maps.IsScanning ? "Reading…" : "Refresh", Theme.Line, !_maps.IsScanning, 20)) _maps.Refresh();
 
-            var list = new Rect(area.x, area.y + 160, area.width, area.height - 160);
+            float top = 162 + bar;
+            var list = new Rect(area.x, area.y + top, area.width, area.height - top);
             Theme.Glass(list);
-            var maps = Filtered();
+            var maps = _order.Local(kind, _filter);
             if (maps.Count == 0)
             {
                 string text = _maps.IsScanning ? "Reading installed maps…"
-                    : _filter.Length > 0 ? "No map matches your search."
+                    : _filter.Length > 0 || _order.Level > 0 ? "No map matches your search."
                     : "No custom map installed. Get some from the Workshop tab.";
                 Theme.Label(list, text, 24, Theme.Muted, false, TextAnchor.MiddleCenter);
                 return;
@@ -508,26 +512,23 @@ namespace TournoiDelom.UI
             _query = Theme.Field(field, "workshop", _query, 200, "Search the Workshop, or paste a Workshop link");
             bool search = Theme.Button(new Rect(area.xMax - 200, area.y + 80, 200, 56), "Search", Theme.Ice, true, 22) || enter || !_workshop.HasSearched;
 
-            var sort = (WorkshopSort)Theme.Segments(new Rect(area.x, area.y + 150, 560, 48), new[] { "Trending", "Most subscribed", "Newest" }, (int)_sort, _query.Length == 0, 19);
-            if (sort != _sort)
-            {
-                _sort = sort;
-                search = true;
-            }
+            float bar = MapSortBar.Height(area.width), top = 162 + bar;
+            search |= _order.DrawWorkshop(new Rect(area.x, area.y + 150, area.width, bar), _query.Trim().Length > 0);
             if (search)
             {
                 _workshopScroll = Vector2.zero;
-                _workshop.Search(_query, _sort);
+                _workshop.Search(_query, _order.Sort, _order.Level);
             }
 
-            var status = new Rect(area.x + 590, area.y + 146, area.width - 590, 56);
+            var status = new Rect(area.x, area.y + top - 4, area.width, 46);
+            top += 50;
             if (_workshop.Pending != null) DrawPending(status);
             else if (_workshop.Error != null) Theme.Label(status, _workshop.Error, 20, Theme.Bad);
             else Theme.Label(status, "The map you pick is downloaded for you, then for every player who doesn't have it.", 20, Theme.Muted);
 
-            var list = new Rect(area.x, area.y + 214, area.width, area.height - 214);
+            var list = new Rect(area.x, area.y + top, area.width, area.height - top);
             Theme.Glass(list);
-            var maps = _workshop.Maps;
+            var maps = _order.Online(_workshop);
             if (maps.Count == 0)
             {
                 Theme.Label(list, _workshop.IsLoading ? "Searching…" : "No map found.", 24, Theme.Muted, false, TextAnchor.MiddleCenter);
@@ -541,7 +542,7 @@ namespace TournoiDelom.UI
             int last = Mathf.Min(maps.Count - 1, Mathf.CeilToInt((_workshopScroll.y + view.height) / WorkshopRowHeight));
             for (int i = first; i <= last; i++) DrawWorkshopRow(new Rect(0, i * WorkshopRowHeight, view.width, WorkshopRowHeight - 8), maps[i]);
             if (footer > 0 && Theme.Button(new Rect(view.width / 2 - 160, maps.Count * WorkshopRowHeight + 6, 320, 54), _workshop.IsLoading ? "Loading…" : "Load more", Theme.Line, !_workshop.IsLoading, 22))
-                _workshop.LoadMore(_query, _sort);
+                _workshop.LoadMore(_query, _order.Sort, _order.Level);
             GUI.EndScrollView();
         }
 
@@ -564,15 +565,6 @@ namespace TournoiDelom.UI
             Theme.Rating(new Rect(button.x - RatingWidth, row.y, RatingWidth, row.height), _maps.RatingOf(map));
             if (Theme.Button(button, pending ? "Downloading…" : installed ? "Select" : "Download", installed ? Theme.Good : Theme.Ice, !pending, 20))
                 _workshop.Choose(map);
-        }
-
-        private List<MapInfo> Filtered()
-        {
-            var key = (_maps.Maps, _tab, _filter);
-            if (ReferenceEquals(key.Item1, _filterKey.Item1) && key.Item2 == _filterKey.Item2 && key.Item3 == _filterKey.Item3) return _filtered;
-            _filterKey = key;
-            _mapsScroll = Vector2.zero;
-            return _filtered = MapLibrary.Filter(_maps.Maps, _tab == Tab.Official ? MapKind.Official : MapKind.Custom, _filter);
         }
     }
 }

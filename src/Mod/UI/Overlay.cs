@@ -140,11 +140,15 @@ namespace TournoiDelom.UI
             if (CapturesInput) Cursor.visible = !tournament || _tournament.ShowsControls || _debug.IsVisible;
         }
 
-        /// <summary>L'extrait accompagne la salle d'attente, et elle seule : ni la vue tournoi, ni les résultats, ni le jeu une fois le menu fermé.</summary>
+        /// <summary>L'extrait accompagne l'attente, dans la room comme dans la vue tournoi, mais ni les résultats, ni le jeu une fois le menu fermé.</summary>
         private void UpdateMusic()
         {
             var room = _session.Room;
-            bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && _session.Results == null && !_match.OwnsLevel && !ShowsTournament && !_roulette.IsActive;
+            if (_match.OwnsLevel) _sounds.Release();
+            bool view = ShowsTournament;
+            // La vue tournoi reste affichée après une partie : ses résultats n'y sont plus montrés une fois la map suivante choisie.
+            bool results = _session.Results is MatchResults last && !(view && last.Map?.Key != room?.Map?.Key);
+            bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && !results && !_match.OwnsLevel && (!view || _tournament.PlaysMapMusic) && !_roulette.IsActive;
             _sounds.Update(waiting && Main.Settings.MapMusic ? _details.SongPath : null, _details.PreviewStart, room?.Settings.Speed ?? 1);
         }
 
@@ -263,8 +267,9 @@ namespace TournoiDelom.UI
             else _room.Draw(area);
             if (!_settings.IsOpen)
             {
-                _settings.DrawButton(new Rect(area.xMax - 120, 8, 120, 34));
-                if (_session.Room == null && _session.Results == null) DrawUpdate(new Rect(area.xMax - 332, 8, 200, 34));
+                var gear = new Rect(Theme.Width - 48, 8, 38, 38);
+                _settings.DrawButton(gear);
+                if (_session.Room == null && _session.Results == null) DrawUpdate(new Rect(Mathf.Min(area.xMax, gear.x - 12) - 200, 8, 200, 34));
             }
             SwallowClicks();
         }

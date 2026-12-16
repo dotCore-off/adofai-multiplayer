@@ -13,7 +13,7 @@ The mod was written for version r150 of the game (Steam, Windows). A game update
 
 1. Close the game, then download and open [`TournoiDelom-Installer.exe`](https://github.com/dotCore-off/adofai-multiplayer/releases/latest/download/TournoiDelom-Installer.exe). It finds the game in your Steam libraries.
 2. Click **Install**.
-3. Click **Start the game**, then press **F8** in the menu. You can change the key with the **Settings** button, at the top right of the multiplayer menu.
+3. Click **Start the game**, then press **F8** in the menu. You can change the key with the gear button, in the top right corner of the multiplayer menu.
 
 **To update**, click **Update** at the top of the multiplayer menu. The button appears when a new version is out: it downloads it, closes the game and installs it. You can also open any version of the installer, which finds the latest one by itself. Your settings and your mappool are kept.
 
@@ -46,7 +46,9 @@ The **Start match** button needs a server and a host in version 1.11.0 or later.
 
 **Map difficulty.** A star next to each map shows the difficulty given by its author, out of 10. For a Workshop map that isn't downloaded yet, only a range is known, such as 7–9: it comes from the tag that the game adds when a map is published. Nothing is shown if the author's own tags contradict it, or for the few official levels without a rating.
 
-**Map preview.** The image of the selected map fills the map panel and, blurred, the background of the room. Its song plays while you wait, from the point chosen by its author and at the speed of the room. The speaker button in the map panel turns the song off, for you only. Official levels have no preview.
+**Sorting.** Installed maps can be sorted by title, artist, difficulty or installation date, and official levels by title or difficulty. The Workshop sorts by trend, popularity or date; *A–Z*, *Easiest* and *Hardest* then sort the maps loaded so far. **Difficulty** keeps only the maps of a range, out of 10: on the Workshop, it searches all the maps of that range. The mappool editor has the same choices.
+
+**Map preview.** The image of the selected map fills the map panel and, blurred, the background of the room. Its song plays while you wait, from the point chosen by its author and at the speed of the room. The speaker button in the map panel turns the song off, for you only. The tournament view plays the song too, between two matches, and has the same button. Official levels have no preview.
 
 **Chat.** It is available in the room and on the score screens. It stays hidden while you play, and for spectators while a match is in progress. The smiley button opens a list of emojis. You can also type their name, such as `:fire:`.
 
@@ -91,7 +93,7 @@ The best team earns a point. A tie, a match stopped by the host or a map played 
 
 ### Tournament view
 
-A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the chat. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade. The song plays only once, for all the screens.
+A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the messages of the chat. To write in the chat from this view, use the window of the stream mode. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade. The song plays only once, for all the screens.
 
 There are two ways to open it:
 
@@ -130,7 +132,7 @@ The window is a web page that the game serves to this computer only. To keep it 
 
 Spectators can make fun of a player with ten animated emotes: tomatoes, a very slow turtle, a slow clap and more. In the tournament view, move the mouse over a player's screen, then click an emote. The keys 1 to 0 do the same for the screen under the mouse. The emote plays on the screen of that player, for every spectator and tournament client of the room. It also works between maps.
 
-The target sees the emotes only once their map is over, so that nothing disturbs their game. Players who want them live, in a corner of the screen, can turn this on with the **Settings** button of the multiplayer menu.
+The target sees the emotes only once their map is over, so that nothing disturbs their game. Players who want them live, in a corner of the screen, can turn this on with the gear button of the multiplayer menu.
 
 ### Mappool
 
@@ -142,7 +144,9 @@ The second scene of the tournament view shows every map of the tournament, group
 | Picked | Bright card, with a glowing border in the color of the team |
 | Banned | Dark card, with a dim border in the color of the team |
 
-**Build the pool.** Move the mouse, then click **Edit pool**. Add maps from your installed maps, the official levels or the Workshop, without downloading them. Then set their category and their order.
+**Build the pool.** Move the mouse, then click **Edit pool**. Add maps from your installed maps, the official levels or the Workshop, without downloading them. Then set their category, their speed and their order.
+
+**Speed of a map.** Every map of the pool has its own speed, x1.00 by default. When the host of the tournament view puts a map in the room, by a click, the roulette or the map list, the room takes the speed of that map. The host can still change it afterwards. The Showcase scene plays the map at this speed too.
 
 **During the tournament.** A map of the pool becomes a pick as soon as the host puts it in the room. The pick goes to the team shown by **Next pick**, which then changes. If the mappool is on screen, the card of the map opens in the center with the name of the team. A map in a TB category (tiebreaker) is picked by no team. To mark maps yourself, choose **Pick**, **Ban** or **Clear** at the bottom, then click the maps. A host who is spectating can also use **To room**: clicking a map puts it in the room, after downloading it if needed.
 
@@ -155,6 +159,7 @@ The pool and its picks and bans are saved in `Mappool.json`, in the folder of th
 The third scene presents a map between two matches: a big screen plays it in autoplay with the rules of the room (speed, judgement...), with its progress above, and its picture, its numbers and its place in the mappool below.
 
 - It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool shows another one, and **Stop** goes back to a still picture.
+- The **Show** button next to each map in the stream window, and the **Showcase** tool of the mappool scene, play a map from any scene.
 - A map shown here is not put in the room, so it is not marked as picked and the players don't load it. It is downloaded first if needed.
 - The showcase stops as soon as the host starts the match, and the view returns to the player screens.
 
@@ -235,7 +240,7 @@ Add `--password PWD` for a private room. Bots hit at a fixed pace and don't know
 
 ### Preview the interface
 
-To see the screens and the animations without a server or other players, turn on **UI preview** with the **Settings** button of the multiplayer menu, then press **F9** in the menu of the game. The panel shows the end screens, the tournament view, the roulette and the emotes with fake players. You can use every control, stream mode included: the preview works on a copy of your mappool and never saves it. The showcase is the only part that really loads a map of your mappool.
+To see the screens and the animations without a server or other players, turn on **UI preview** with the gear button of the multiplayer menu, then press **F9** in the menu of the game. The panel shows the end screens, the tournament view, the roulette and the emotes with fake players. You can use every control, stream mode included: the preview works on a copy of your mappool and never saves it. The showcase is the only part that really loads a map of your mappool.
 
 ### Layout
 

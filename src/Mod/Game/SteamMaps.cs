@@ -89,13 +89,19 @@ namespace TournoiDelom.Game
         }
 
         /// <summary>Une page de résultats (numérotée à partir de 1) et le nombre total de maps trouvées.</summary>
-        public static async Task<(List<WorkshopMap> Maps, int Total)> Search(string text, WorkshopSort sort, int page)
+        /// <param name="level">Tranche de difficulté, 0 pour toutes.</param>
+        public static async Task<(List<WorkshopMap> Maps, int Total)> Search(string text, WorkshopSort sort, int level, int page)
         {
             var query = Query.Items;
             if (text.Length > 0) query = query.WhereSearchText(text).RankedByTextSearch();
             else if (sort == WorkshopSort.Trending) query = query.RankedByTrend().WithTrendDays(TrendDays);
             else if (sort == WorkshopSort.MostSubscribed) query = query.RankedByTotalUniqueSubscriptions();
             else query = query.RankedByPublicationDate();
+            // Étiquettes ajoutées par l'éditeur du jeu. « Normal » est l'ancien nom de « Medium ».
+            if (level == 1) query = query.WithTag("Easy");
+            else if (level == 2) query = query.WithTag("Medium").WithTag("Normal").MatchAnyTag();
+            else if (level == 3) query = query.WithTag("Tough");
+            else if (level == 4) query = query.WithTag("Very Tough");
             // Une map qui demande un DLC absent serait injouable pour l'host.
             foreach (var dlc in DLCManager.DLCManagers)
                 if (!string.IsNullOrEmpty(dlc.steamWorkshopTag) && !dlc.installed) query = query.WithoutTag(dlc.steamWorkshopTag);

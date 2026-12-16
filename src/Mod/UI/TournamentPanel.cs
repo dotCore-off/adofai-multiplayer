@@ -149,6 +149,7 @@ namespace TournoiDelom.UI
                 showcase = DescribeShowcase(),
                 start = OffersStart ? new { ready = Room.CanStart, force = Room.CanForceStart, counting = _session.StartsAt != null } : null,
                 bare = _bare,
+                music = Main.Settings.MapMusic,
                 screens = Main.Settings.TournamentScreens,
                 autoScreens = screens,
                 delay = Main.Settings.TournamentDelay,
@@ -202,10 +203,14 @@ namespace TournoiDelom.UI
                     break;
                 case "start": if (OffersStart) _session.Send(new StartMatch { Force = On("force"), Cancel = On("cancel") }); break;
                 case "play": if (_showcase.CanPlay && _scene == Scene.Showcase) TogglePlaying(); break;
-                case "neighbour": if (_showcase.CanPlay && _scene == Scene.Showcase) ShowNeighbour(step); break;
+                case "neighbour": if (_showcase.CanShow && _scene == Scene.Showcase) ShowNeighbour(step); break;
                 case "show":
                     var shown = Labels().Find(l => l.Map.Uid == (string)action["map"]).Map;
-                    if (shown != null && _showcase.CanPlay && _scene == Scene.Showcase) _showcase.Show(shown.Map);
+                    if (shown != null) ShowInShowcase(shown.Map);
+                    break;
+                case "music":
+                    Main.Settings.MapMusic = On("on");
+                    Main.SaveSettings();
                     break;
                 case "bare": _bare = On("on"); break;
                 case "screens": ChangeScreens(step); break;

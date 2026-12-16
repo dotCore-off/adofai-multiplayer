@@ -44,16 +44,18 @@ namespace TournoiDelom.UI
         }
 
         /// <param name="stamped">Affiche l'heure de chaque message.</param>
-        public void Draw(Rect r, bool stamped = false)
+        /// <param name="canWrite">Faux pour ne montrer que les messages.</param>
+        public void Draw(Rect r, bool stamped = false, bool canWrite = true)
         {
             Unread = 0;
             Theme.Glass(r);
 
-            var view = new Rect(r.x + 16, r.y + 12, r.width - 32, r.height - 78);
+            var view = new Rect(r.x + 16, r.y + 12, r.width - 32, r.height - (canWrite ? 78 : 24));
             var input = new Rect(r.x + 16, r.yMax - 58, r.width - 32, 44);
             // Dessinés en dernier pour passer au-dessus, mais servis en premier pour les clics.
             bool repaint = Event.current.type == EventType.Repaint;
-            if (_picking && !repaint) DrawEmojis(view, input);
+            bool picking = _picking && canWrite;
+            if (picking && !repaint) DrawEmojis(view, input);
             if (view.size != _size)
             {
                 _size = view.size; // autre écran : la position de défilement n'a plus de sens
@@ -66,7 +68,7 @@ namespace TournoiDelom.UI
                 _scroll.y = Mathf.Max(0, total - view.height);
                 _scrollToEnd = false;
             }
-            if (_session.Chat.Count == 0) Theme.Label(view, "No messages yet. Say hi!", 20, Theme.Muted, false, TextAnchor.MiddleCenter);
+            if (_session.Chat.Count == 0) Theme.Label(view, canWrite ? "No messages yet. Say hi!" : "No messages yet.", 20, Theme.Muted, false, TextAnchor.MiddleCenter);
 
             Theme.BeginList(view, ref _scroll, total);
             float y = 0;
@@ -78,6 +80,7 @@ namespace TournoiDelom.UI
             }
             GUI.EndScrollView();
 
+            if (!canWrite) return;
             DrawInput(input);
             if (_picking && repaint) DrawEmojis(view, input);
         }

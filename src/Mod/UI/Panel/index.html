@@ -143,6 +143,10 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
       <div class="step"><button data-do="delay" data-d="-1" aria-label="Shorter">−</button><output id="delay"></output><button data-do="delay" data-d="1" aria-label="Longer">+</button></div>
     </div>
     <div class="row wrap">
+      <span class="grow" title="Plays the song of the map in the room between two matches">Map music while waiting</span>
+      <div class="seg" id="music" style="width:140px"><button data-do="music" data-on="0">Off</button><button data-do="music" data-on="1">On</button></div>
+    </div>
+    <div class="row wrap">
       <button data-do="settings" id="settings">Map and settings</button>
       <button data-do="stop" data-sure id="stop">Stop match</button>
       <button data-do="leave" data-sure>Leave room</button>
@@ -156,7 +160,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
 const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn'];
 const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring'];
 // Les mêmes que dans le jeu (Emojis.cs), dans le même ordre.
-const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail'];
+const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail', 'tomb', 'pirate', 'moai', 'chains', 'lick', 'pregnant', 'israel', 'wilted', 'swords', 'nuclear'];
 const $ = id => document.getElementById(id);
 const seen = {};
 let state = null, hovered = 0, noticeTimer = 0;
@@ -258,6 +262,7 @@ function render(s) {
     noticeTimer = setTimeout(() => { const e = $('notice'); if (e) e.hidden = true; }, 7000);
   });
   for (const b of $('scene').children) b.setAttribute('aria-pressed', b.dataset.scene === s.scene);
+  [...$('music').children].forEach((b, i) => b.setAttribute('aria-pressed', i === (s.music ? 1 : 0)));
   [...$('bare').children].forEach((b, i) => b.setAttribute('aria-pressed', i === (s.bare ? 1 : 0)));
   $('start').hidden = !s.start;
   if (s.start) {
@@ -271,8 +276,8 @@ function render(s) {
   $('showMap').textContent = s.showcase.map || 'No map to show yet';
   $('showPlay').textContent = s.showcase.active ? 'Stop' : 'Play';
   $('showPlay').disabled = !s.showcase.canPlay;
-  $('showPrevious').disabled = $('showNext').disabled = !s.showcase.canPlay || s.pool.length < 2;
-  when('showPool', [s.pool.map(m => [m.id, m.label, m.title, m.color, m.state]), s.showcase.id, s.showcase.canPlay], ([maps, current, can]) => {
+  $('showPrevious').disabled = $('showNext').disabled = !s.showcase.canShow || s.pool.length < 2;
+  when('showPool', [s.pool.map(m => [m.id, m.label, m.title, m.color, m.state]), s.showcase.id, s.showcase.canShow], ([maps, current, can]) => {
     $('showPool').replaceChildren(...maps.map(([id, label, title, color, state], i) => el('button', {
       className: state, textContent: label || i + 1, title, disabled: !can, ariaPressed: id === current, style: { '--tag': color }, data: { do: 'show', map: id }
     })));
@@ -291,7 +296,7 @@ function render(s) {
   $('spin').hidden = !s.host;
   $('spin').disabled = !s.canSpin;
   players(s.players);
-  when('pool', [s.pool, s.host, s.teams && [s.teams.red.name, s.teams.blue.name], s.canRoom], pool);
+  when('pool', [s.pool, s.host, s.teams && [s.teams.red.name, s.teams.blue.name], s.canRoom, s.showcase.canShow], pool);
   $('next').hidden = !s.teams;
   $('next').textContent = 'Next pick: ' + (s.next === 'Red' ? 'red' : 'blue');
   $('next').style.borderColor = s.next === 'Red' ? 'var(--red)' : 'var(--blue)';
@@ -334,13 +339,14 @@ function players(list) {
   box.hidden = !list.length;
 }
 
-function pool([maps, host, names, canRoom]) {
+function pool([maps, host, names, canRoom, canShow]) {
   const teams = names ? [['Red', names[0]], ['Blue', names[1]]] : [['None', '']];
   $('pool').replaceChildren(...(maps.length ? maps.map(m => {
     const act = (text, title, tool, extra) => el('button', { textContent: text, title, ...extra, data: { do: 'pool', map: m.id, tool } });
     const row = el('div', { className: 'map ' + m.state + ' ' + m.team.toLowerCase() },
       el('span', { className: 'tag', textContent: m.label, style: { '--tag': m.color } }),
       el('span', { className: 'grow cut title', textContent: m.title, title: m.title }));
+    if (m.speed) row.append(el('span', { className: 'chip', textContent: m.speed, title: 'Speed of this map', style: { '--c': 'var(--blue)' } }));
     if (m.current) row.append(el('span', { className: 'chip', textContent: 'IN THE ROOM', style: { '--c': 'var(--gold)' } }));
     if (m.state === 'Available') {
       for (const [verb, tool] of [['Pick', 'Pick'], ['Ban', 'Ban']])
@@ -350,6 +356,7 @@ function pool([maps, host, names, canRoom]) {
       const by = names && m.team !== 'None' ? ' by ' + names[m.team === 'Red' ? 0 : 1] : '';
       row.append(el('span', { className: 'chip cut', textContent: m.state + by }), act('Clear', 'Make it available again', 'Clear'));
     }
+    row.append(act('Show', 'Play this map in the Showcase scene. It is not put in the room.', 'Show', { disabled: !canShow }));
     if (host && !m.current) row.append(act('To room', 'Put this map in the room. It is downloaded first if needed.', 'Room', { disabled: !canRoom }));
     return row;
   }) : [el('div', { className: 'muted', textContent: 'The mappool is empty. Click "Edit in the game" to add maps.' })]));

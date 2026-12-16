@@ -36,6 +36,8 @@ namespace TournoiDelom.UI
         private Scene _scene;
         /// <summary>Scène demandée, pendant la dernière image de l'ancienne.</summary>
         private Scene _wantedScene;
+        /// <summary>Map à montrer dès que la scène « Showcase » s'affichera.</summary>
+        private MapInfo _chosen;
         /// <summary>Largeur de la fiche de la map en mode stream : 0 à côté du chat, 1 sur tout l'écran pendant une partie.</summary>
         private float _wide;
 
@@ -60,8 +62,9 @@ namespace TournoiDelom.UI
             _details = details;
             _backdrop = backdrop;
             _emotes = emotes;
-            _mappool = new MappoolView(session, maps, workshop, roulette);
-            _showcase = new Showcase(session, match);
+            _mappool = new MappoolView(session, maps, workshop, roulette, () => match.UsesTournamentView);
+            _mappool.ShowRequested += ShowInShowcase;
+            _showcase = new Showcase(session, match, _mappool.SpeedOf);
             session.RouletteStarted += _ => _showcase.Stop(); // le tirage passe devant
         }
 
@@ -95,7 +98,8 @@ namespace TournoiDelom.UI
                     GUIUtility.keyboardControl = 0;
                 }
                 if (scene != Scene.Showcase) _showcase.Stop();
-                else if (Room != null) _showcase.Open(_mappool.Ordered.FirstOrDefault()?.Map);
+                else if (Room != null) _showcase.Open(_mappool.Ordered.FirstOrDefault()?.Map, _chosen);
+                _chosen = null;
             });
         }
 
@@ -105,6 +109,9 @@ namespace TournoiDelom.UI
         public void UpdateShowcase(bool shown) => _showcase.Update(shown && _scene == Scene.Showcase);
 
         public void EndOfFrame() => _fade.EndOfFrame();
+
+        /// <summary>L'extrait de la map de la room peut être joué. La scène « Showcase » a déjà sa propre musique.</summary>
+        public bool PlaysMapMusic => _wantedScene != Scene.Showcase && _scene != Scene.Showcase;
 
         private Stage Stage => _match.Stage;
         private RoomInfo Room => _session.Room;
@@ -234,7 +241,7 @@ namespace TournoiDelom.UI
                 var corner = new Rect(16, BottomTop, middle - 24, bottom);
                 // En mode stream, la fiche de la map prend la place du chat : les scores sont déjà sur les écrans.
                 if (InGame && !Streaming) DrawRanking(corner, all, teams);
-                else if (!InGame && _wide <= 0) _chat.Draw(corner, stamped: true);
+                else if (!InGame && _wide <= 0) _chat.Draw(corner, stamped: true, canWrite: false);
                 DrawMap(Rect.MinMaxRect(Mathf.Lerp(middle + 8, 16, Mathf.SmoothStep(0, 1, _wide)), BottomTop, Theme.Width - 16, BottomTop + bottom));
             }
             if (Results is MatchResults results) Celebrate(results, middle);
@@ -716,8 +723,8 @@ namespace TournoiDelom.UI
         private void DrawStreamBar(Rect main)
         {
             bool reopen = Streaming && !_panel.IsWatched, roulette = _session.IsHost;
-            const float check = 190, open = 180, spin = 140;
-            float width = 24 + check + (reopen ? open + 10 : 0) + (roulette ? spin + 10 : 0) + StartWidth;
+            const float check = 190, open = 180, spin = 140, music = 48;
+            float width = 24 + check + music + 10 + (reopen ? open + 10 : 0) + (roulette ? spin + 10 : 0) + StartWidth;
             var r = new Rect(main.xMax - width, main.yMax + 8, width, 64);
             KeepControls(r);
             Theme.Glass(r, 0.92f);
@@ -735,6 +742,8 @@ namespace TournoiDelom.UI
                 if (Theme.Button(new Rect(x, y, open, 48), "Open the window", Theme.Ice, true, 19)) OpenPanel();
                 x += open + 10;
             }
+            RoomView.DrawMusicButton(new Rect(x, y, music, 48));
+            x += music + 10;
             var box = new Rect(x, y, check, 48);
             Theme.Tip(box, Help.StreamMode);
             if (Theme.Check(box, "Stream mode", Streaming)) SetStreaming(!Streaming);

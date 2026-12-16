@@ -124,6 +124,12 @@ namespace TournoiDelom.Game
             Silence(false);
         }
 
+        /// <summary>Le jeu lance un niveau : il peut changer les réglages audio, et l'extrait déjà chargé n'y survivrait pas.</summary>
+        public void Release()
+        {
+            if (_path != null) Unload();
+        }
+
         private void Restart()
         {
             Silence(true);

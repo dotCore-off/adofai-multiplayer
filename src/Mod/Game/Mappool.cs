@@ -18,6 +18,8 @@ namespace TournoiDelom.Game
         public string PreviewUrl;
         /// <summary>Difficulté d'après le Workshop, utile elle aussi avant l'installation. 0 = inconnue.</summary>
         public int MinDifficulty, MaxDifficulty;
+        /// <summary>Vitesse à laquelle la map se joue, appliquée à la room quand elle y est mise.</summary>
+        public float Speed = 1;
         public PoolState State;
         /// <summary>Équipe qui a choisi ou banni la map, None sans équipes.</summary>
         public Team Team;
@@ -80,7 +82,11 @@ namespace TournoiDelom.Game
                 catch (Exception copy) when (copy is IOException || copy is UnauthorizedAccessException) { onError(copy); }
             }
             pool = pool ?? new Mappool();
-            foreach (var map in pool.Maps) map.Category = map.Category ?? "";
+            foreach (var map in pool.Maps)
+            {
+                map.Category = map.Category ?? "";
+                map.Speed = ValidSpeed(map.Speed);
+            }
             pool._path = path;
             return pool;
         }
@@ -163,6 +169,15 @@ namespace TournoiDelom.Game
             map.Category = category;
             Version++;
         }
+
+        public void SetSpeed(PoolMap map, float speed)
+        {
+            map.Speed = ValidSpeed(speed);
+            Version++;
+        }
+
+        private static float ValidSpeed(float speed) =>
+            float.IsNaN(speed) || speed <= 0 ? 1 : (float)Math.Round(Math.Max(ProtocolInfo.MinSpeed, Math.Min(ProtocolInfo.MaxSpeed, speed)), 2);
 
         /// <summary>Lignes à afficher : chaque catégorie commence une nouvelle ligne, dans l'ordre où elle apparaît dans le pool.</summary>
         public List<List<PoolMap>> Rows(int columns)

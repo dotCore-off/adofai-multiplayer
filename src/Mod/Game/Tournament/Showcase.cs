@@ -17,6 +17,8 @@ namespace TournoiDelom.Game.Tournament
 
         private readonly Session _session;
         private readonly MatchRunner _match;
+        /// <summary>Vitesse prévue pour une map, ou null pour garder celle de la room.</summary>
+        private readonly Func<MapInfo, float?> _speedOf;
 
         private string _roomId, _roomMap;
         /// <summary>Demandée, mais pas encore lancée.</summary>
@@ -29,18 +31,30 @@ namespace TournoiDelom.Game.Tournament
         public MapInfo Map { get; private set; }
         public MapDetails Details { get; } = new MapDetails();
 
-        public Showcase(Session session, MatchRunner match)
+        public Showcase(Session session, MatchRunner match, Func<MapInfo, float?> speedOf)
         {
+            _speedOf = speedOf;
             _session = session;
             _match = match;
         }
 
         private RoomInfo Room => _session.Room;
 
-        /// <summary>Réglages de la map affichée : ceux de la room au moment où elle a été lancée.</summary>
-        public RoomSettings Settings => IsLoaded ? _match.Settings : Room.Settings;
+        /// <summary>Réglages de la map affichée : ceux de la room au moment où elle a été lancée, à la vitesse prévue pour elle.</summary>
+        public RoomSettings Settings
+        {
+            get
+            {
+                if (IsLoaded) return _match.Settings;
+                if (Map == null || !(_speedOf(Map) is float speed)) return Room.Settings;
+                var settings = Room.Settings.Clone();
+                settings.Speed = speed;
+                return settings;
+            }
+        }
+        public bool CanPlay => Map != null && CanShow;
         /// <summary>Jamais pendant une partie, ni quand elle est sur le point de commencer.</summary>
-        public bool CanPlay => Map != null && Room.Phase == RoomPhase.Lobby && _session.StartsAt == null && (!_match.IsSpectating || _match.IsShowcasing);
+        public bool CanShow => Room.Phase == RoomPhase.Lobby && _session.StartsAt == null && (!_match.IsSpectating || _match.IsShowcasing);
         public bool IsActive => _wanted || IsLoaded;
         /// <summary>Le niveau du jeu est celui de <see cref="Map"/>, ou le devient.</summary>
         private bool IsLoaded => !_wanted && _match.IsShowcasing && _match.Stage.Active;
@@ -56,7 +70,8 @@ namespace TournoiDelom.Game.Tournament
 
         /// <summary>La scène vient de s'afficher : elle joue la map de la room si elle est nouvelle, sinon la dernière montrée.</summary>
         /// <param name="first">Map à montrer s'il n'y en a aucune autre.</param>
-        public void Open(MapInfo first)
+        /// <param name="chosen">Map demandée, qui passe avant toutes les autres.</param>
+        public void Open(MapInfo first, MapInfo chosen)
         {
             if (Room.Id != _roomId)
             {
@@ -64,7 +79,8 @@ namespace TournoiDelom.Game.Tournament
                 _roomMap = null;
                 Select(null);
             }
-            if (Room.Map != null && Room.Map.Key != _roomMap) Select(Room.Map);
+            if (chosen != null) Select(chosen);
+            else if (Room.Map != null && Room.Map.Key != _roomMap) Select(Room.Map);
             else if (Map == null) Select(first);
             _roomMap = Room.Map?.Key;
             Play();
@@ -144,8 +160,9 @@ namespace TournoiDelom.Game.Tournament
                 return;
             }
             if (_match.Phase == LocalPhase.Launching || _match.Phase == LocalPhase.Leaving) return;
+            var settings = Settings; // lus avant le lancement, qui ferait lire ceux de la map précédente
             _wanted = false;
-            _match.StartShowcase(Map, _path, Room.Settings.Clone());
+            _match.StartShowcase(Map, _path, settings.Clone());
         }
 
         private void Locate()

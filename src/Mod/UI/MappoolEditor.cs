@@ -11,7 +11,7 @@ namespace TournoiDelom.UI
     /// <summary>Composition du mappool : maps à ajouter à gauche, contenu du pool à droite.</summary>
     internal sealed class MappoolEditor
     {
-        private const float RowHeight = 66, RatingWidth = 76;
+        private const float RowHeight = 66, RatingWidth = 76, SpeedWidth = 146;
 
         private enum Tab { Installed, Official, Workshop }
         private static readonly string[] TabNames = { "Installed", "Official", "Workshop" };
@@ -26,8 +26,7 @@ namespace TournoiDelom.UI
         private Tab _tab;
         private string _filter = "", _query = "", _category = "NM";
         private Vector2 _sourceScroll, _poolScroll;
-        private List<MapInfo> _filtered = new List<MapInfo>();
-        private (List<MapInfo>, Tab, string) _filterKey;
+        private readonly MapSortBar _order;
 
         public MappoolEditor(Session session, MapLibrary maps, Mappool pool)
         {
@@ -35,6 +34,7 @@ namespace TournoiDelom.UI
             _maps = maps;
             _pool = pool;
             _workshop = new WorkshopBrowser(session, maps);
+            _order = new MapSortBar(maps);
         }
 
         public void Opened() => _maps.Refresh();
@@ -63,35 +63,34 @@ namespace TournoiDelom.UI
             _category = Theme.Field(category, "poolnew", _category, Mappool.CategoryMaxLength, "NM").ToUpperInvariant();
 
             var field = new Rect(x, r.y + 80, w, 48);
-            var list = new Rect(x, r.y + 144, w, r.height - 164);
-            if (_tab == Tab.Workshop) DrawWorkshop(field, list);
-            else DrawInstalled(field, list);
+            var bar = new Rect(x, r.y + 138, w, MapSortBar.Height(w));
+            var list = Rect.MinMaxRect(x, bar.yMax + 14, x + w, r.yMax - 20);
+            if (_tab == Tab.Workshop) DrawWorkshop(field, bar, list);
+            else DrawInstalled(field, bar, list);
         }
 
-        private void DrawInstalled(Rect field, Rect list)
+        private void DrawInstalled(Rect field, Rect bar, Rect list)
         {
-            _filter = Theme.Field(field, "poolfilter", _filter, 60, "Search a title, an artist, an author");
-            if (!ReferenceEquals(_maps.Maps, _filterKey.Item1) || _tab != _filterKey.Item2 || _filter != _filterKey.Item3)
-            {
-                _filterKey = (_maps.Maps, _tab, _filter);
-                _sourceScroll = Vector2.zero;
-                _filtered = MapLibrary.Filter(_maps.Maps, _tab == Tab.Official ? MapKind.Official : MapKind.Custom, _filter);
-            }
-            if (_filtered.Count == 0)
+            string filter = Theme.Field(field, "poolfilter", _filter, 60, "Search a title, an artist, an author");
+            var kind = _tab == Tab.Official ? MapKind.Official : MapKind.Custom;
+            if (_order.DrawLocal(bar, kind) || filter != _filter) _sourceScroll = Vector2.zero;
+            _filter = filter;
+            var maps = _order.Local(kind, _filter);
+            if (maps.Count == 0)
             {
                 Theme.Label(list, _maps.IsScanning ? "Reading installed maps…" : "No map found.", 22, Theme.Muted, false, TextAnchor.MiddleCenter);
                 return;
             }
-            BeginList(list, _filtered.Count, 0, out float width, out int first, out int last);
+            BeginList(list, maps.Count, 0, out float width, out int first, out int last);
             for (int i = first; i <= last; i++)
             {
-                var map = _filtered[i];
+                var map = maps[i];
                 DrawSource(new Rect(0, i * RowHeight, width, RowHeight - 8), 16, RoomView.Subtitle(map), map, null, _maps.RatingOf(map));
             }
             GUI.EndScrollView();
         }
 
-        private void DrawWorkshop(Rect field, Rect list)
+        private void DrawWorkshop(Rect field, Rect bar, Rect list)
         {
             var e = Event.current;
             // Lu avant le champ de texte, qui sinon consommerait la touche.
@@ -99,13 +98,14 @@ namespace TournoiDelom.UI
             if (search) e.Use();
             _query = Theme.Field(new Rect(field.x, field.y, field.width - 130, field.height), "poolworkshop", _query, 200, "Search, or paste a Workshop link");
             search |= Theme.Button(new Rect(field.xMax - 118, field.y, 118, field.height), "Search", Theme.Ice, true, 20);
+            search |= _order.DrawWorkshop(bar, _query.Trim().Length > 0);
             if (search || !_workshop.HasSearched)
             {
                 _sourceScroll = Vector2.zero;
-                _workshop.Search(_query, WorkshopSort.Trending);
+                _workshop.Search(_query, _order.Sort, _order.Level);
             }
 
-            var maps = _workshop.Maps;
+            var maps = _order.Online(_workshop);
             if (maps.Count == 0)
             {
                 bool failed = !_workshop.IsLoading && _workshop.Error != null;
@@ -126,7 +126,7 @@ namespace TournoiDelom.UI
                 else GUI.DrawTexture(image, thumbnail, ScaleMode.ScaleAndCrop);
             }
             if (footer > 0 && Theme.Button(new Rect(width / 2 - 120, maps.Count * RowHeight + 6, 240, 46), _workshop.IsLoading ? "Loading…" : "Load more", Theme.Line, !_workshop.IsLoading, 20))
-                _workshop.LoadMore(_query, WorkshopSort.Trending);
+                _workshop.LoadMore(_query, _order.Sort, _order.Level);
             GUI.EndScrollView();
         }
 
@@ -185,7 +185,11 @@ namespace TournoiDelom.UI
                 Theme.Fill(new Rect(row.x + 10, y, 5, height), Theme.OfCategory(entry.Category));
                 string category = Theme.Field(new Rect(row.x + 24, y, 112, height), "poolcat" + i, entry.Category, Mappool.CategoryMaxLength, "Mod").ToUpperInvariant();
                 if (category != entry.Category) _pool.SetCategory(entry, category);
-                DrawTitle(new Rect(row.x + 152, row.y, row.width - 152 - 170 - RatingWidth, row.height), entry.Map.Title, RoomView.Subtitle(entry.Map));
+                DrawTitle(new Rect(row.x + 152, row.y, row.width - 152 - 180 - RatingWidth - SpeedWidth, row.height), entry.Map.Title, RoomView.Subtitle(entry.Map));
+                var speed = new Rect(row.xMax - 172 - RatingWidth - SpeedWidth, y, SpeedWidth, height);
+                Theme.Tip(speed, Help.PoolSpeed);
+                int step = Theme.Stepper(speed, Theme.Speed(entry.Speed), entry.Speed > ProtocolInfo.MinSpeed + 0.001f, entry.Speed < ProtocolInfo.MaxSpeed - 0.001f);
+                if (step != 0) _pool.SetSpeed(entry, entry.Speed + step * 0.05f);
                 var rating = _maps.RatingOf(entry.Map);
                 Theme.Rating(new Rect(row.xMax - 160 - RatingWidth, row.y, RatingWidth, row.height), rating.IsKnown ? rating : entry.Rating);
 

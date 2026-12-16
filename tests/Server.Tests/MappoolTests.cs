@@ -48,6 +48,24 @@ public class MappoolTests : IDisposable
     }
 
     [Fact]
+    public void SpeedIsSavedAndKeptInBounds()
+    {
+        var pool = Load();
+        pool.Add(Workshop(1), "DT");
+        pool.Add(Workshop(2), "NM");
+        pool.Add(Workshop(3), "NM");
+        pool.SetSpeed(pool.Maps[0], 1.5f);
+        pool.SetSpeed(pool.Maps[2], 9);
+        pool.Save();
+        Assert.Equal([1.5f, 1, 2], Load().Maps.Select(m => m.Speed));
+        // Un pool enregistré avant la 1.12 n'a pas de vitesse.
+        File.WriteAllText(_path, File.ReadAllText(_path).Replace("\"Speed\": 1.5,", "").Replace("\"Speed\": 2.0,", "\"Speed\": -3,"));
+        Assert.Equal([1f, 1, 1], Load().Maps.Select(m => m.Speed));
+        Assert.True(pool.Follow(Workshop(1, "other version"), teams: true));
+        Assert.Equal(1.5f, pool.Maps[0].Speed);
+    }
+
+    [Fact]
     public void EachPickIsAnnouncedOnce()
     {
         var pool = Load();
