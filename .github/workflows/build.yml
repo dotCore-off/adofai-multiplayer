@@ -1,0 +1,72 @@
+# À chaque envoi : tests, et essai du serveur sur Linux.
+# Sur un tag v1.2.3 (voir deploy/release.ps1) : publie en plus la release avec l'installeur et le serveur.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Server.Tests
+
+  server:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: |
+          dotnet publish src/Server -c Release -r linux-x64 -o out/tournoidelom-server
+          cp deploy/check.py out/tournoidelom-server/
+          tar -C out -czf TournoiDelom-Server-linux-x64.tar.gz tournoidelom-server
+      - name: Install as a service, twice (install, then update)
+        run: |
+          mkdir "$RUNNER_TEMP/try" && tar -C "$RUNNER_TEMP/try" -xzf TournoiDelom-Server-linux-x64.tar.gz
+          for i in 1 2; do
+            sudo bash "$RUNNER_TEMP/try/tournoidelom-server/install.sh"
+            python3 deploy/check.py 127.0.0.1 7777
+          done
+          systemctl status tournoidelom --no-pager
+          sudo systemctl stop tournoidelom
+          journalctl -u tournoidelom --no-pager | grep "Server stopped"
+      - name: Run on Debian 13, with only what install.sh installs
+        run: |
+          docker run -d --name debian --network host -v "$PWD/out/tournoidelom-server:/server:ro" debian:13 \
+            bash -c "apt-get update -qq && apt-get install -y -qq libssl3t64 libstdc++6 iproute2 >/dev/null && exec bash -c 'cp /server/TournoiDelom.Server /tmp/s && chmod +x /tmp/s && exec /tmp/s --port 7778'"
+          for i in $(seq 60); do docker logs debian 2>&1 | grep -q "ready on port" && break; sleep 1; done
+          docker logs debian
+          python3 deploy/check.py 127.0.0.1 7778
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server
+          path: TournoiDelom-Server-linux-x64.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, server]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: server
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/TournoiDelom-Installer.exe TournoiDelom-Server-linux-x64.tar.gz --title "TournoiDelom ${TAG#v}" --notes-file deploy/release-notes.md --verify-tag

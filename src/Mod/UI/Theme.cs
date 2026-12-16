@@ -1,0 +1,573 @@
+using System.Collections.Generic;
+using System.Globalization;
+using TournoiDelom.Protocol;
+using UnityEngine;
+
+namespace TournoiDelom.UI
+{
+    /// <summary>
+    /// Briques d'interface dessinées en IMGUI, dans un repère virtuel de 1080 de haut.
+    /// Le texte riche est désactivé partout : un pseudo ne peut pas injecter de balises.
+    /// </summary>
+    internal static class Theme
+    {
+        public const float Height = 1080f;
+
+        public static readonly Color Backdrop = Hex(0x0B0E1A, 0.94f);
+        public static readonly Color Panel = Hex(0x161B2E);
+        public static readonly Color PanelLight = Hex(0x212842);
+        /// <summary>Verre des panneaux : le fond flouté transparaît.</summary>
+        private static readonly Color Pane = Hex(0x141A30);
+        /// <summary>Creux dans un panneau : lignes de liste, champs, choix.</summary>
+        public static readonly Color Well = Hex(0x070A16, 0.5f);
+        public static readonly Color Hover = Hex(0x4A5788, 0.45f);
+        public static readonly Color Line = Hex(0x323B5C);
+        public static readonly Color Text = Hex(0xF2F4FB);
+        public static readonly Color Muted = Hex(0x98A2C4);
+        public static readonly Color Fire = Hex(0xFF5B3A);
+        public static readonly Color Ice = Hex(0x3DB8FF);
+        public static readonly Color Good = Hex(0x57E389);
+        public static readonly Color Warn = Hex(0xFFC145);
+        public static readonly Color Bad = Hex(0xFF5C6C);
+        public static readonly Color Gold = Hex(0xFFD75E);
+
+        /// <summary>Vert d'incrustation, absent du reste de l'interface.</summary>
+        public static readonly Color Chroma = new Color(0, 1, 0);
+        /// <summary>Sur fond vert : panneaux opaques et aucune lueur, car le vert qui transparaît ferait des trous dans l'image.</summary>
+        public static bool Solid { get; set; }
+
+        public static Color Of(Protocol.Team team) => team == Protocol.Team.Red ? Fire : team == Protocol.Team.Blue ? Ice : Text;
+
+        private static readonly Dictionary<(int, bool, TextAnchor), GUIStyle> Labels = new Dictionary<(int, bool, TextAnchor), GUIStyle>();
+        private static GUIStyle _round, _outline, _halo, _fieldText, _paragraph;
+        private static readonly GUIContent Measured = new GUIContent();
+        private static Font _font;
+        private static Texture2D _disc, _glow;
+        private static string _tip;
+
+        public static float Width { get; private set; }
+        private static float _scale = 1;
+
+        /// <summary>
+        /// Segoe UI réserve plus de place au-dessus des lettres qu'en dessous : centré par sa ligne, un texte paraît trop bas.
+        /// Écart entre le milieu de la ligne et celui des capitales, en pixels entiers pour rester net.
+        /// </summary>
+        private static float Lift(int size) => Mathf.Round(size * 0.064f * _scale) / _scale;
+
+        private static Color Hex(int rgb, float a = 1f) =>
+            new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
+
+        /// <summary>À appeler au début de chaque OnGUI.</summary>
+        public static void Begin()
+        {
+            float scale = Screen.height / Height;
+            Width = Screen.width / scale;
+            _scale = scale;
+            if (_fieldText != null) _fieldText.contentOffset = new Vector2(0, -Lift(_fieldText.fontSize));
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            GUI.color = Color.white;
+            if (Event.current.type == EventType.Repaint) _tip = null;
+            if (_round != null && _round.normal.background != null) return;
+
+            Labels.Clear();
+            _font = Font.CreateDynamicFontFromOSFont(new[] { "Segoe UI", "Arial", "Malgun Gothic", "Yu Gothic UI", "Microsoft YaHei UI" }, 24);
+            Object.DontDestroyOnLoad(_font);
+            _round = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
+            _round.normal.background = RoundedTexture(32, 10f);
+            _outline = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
+            _outline.normal.background = OutlineTexture(32, 10f, 1.5f);
+            _halo = new GUIStyle { border = new RectOffset(44, 44, 44, 44) };
+            _halo.normal.background = HaloTexture(96, 10f);
+            _fieldText = new GUIStyle
+            {
+                font = _font, fontSize = 24, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
+                padding = new RectOffset(16, 16, 0, 0)
+            };
+            _paragraph = new GUIStyle { font = _font, fontSize = 20, wordWrap = true, richText = false, alignment = TextAnchor.UpperLeft };
+            _paragraph.normal.textColor = Color.white;
+            _fieldText.normal.textColor = _fieldText.focused.textColor = _fieldText.hover.textColor = _fieldText.active.textColor = Text;
+        }
+
+        private static Texture2D RoundedTexture(int size, float radius)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0, radius - (x + 0.5f), x + 0.5f - (size - radius));
+                    float dy = Mathf.Max(0, radius - (y + 0.5f), y + 0.5f - (size - radius));
+                    float alpha = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1, 1, 1, alpha));
+                }
+            tex.Apply();
+            return tex;
+        }
+
+        private static Texture2D Generate(int size, TextureFormat format, System.Func<float, float, float> alpha, bool mipmaps = false)
+        {
+            var tex = new Texture2D(size, size, format, mipmaps) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++) tex.SetPixel(x, y, new Color(1, 1, 1, alpha(x + 0.5f, y + 0.5f)));
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>Distance au bord d'un rectangle arrondi centré : négative à l'intérieur.</summary>
+        private static float EdgeDistance(float x, float y, float size, float inset, float radius)
+        {
+            float half = size / 2 - inset - radius;
+            float dx = Mathf.Abs(x - size / 2) - half, dy = Mathf.Abs(y - size / 2) - half;
+            return new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude + Mathf.Min(Mathf.Max(dx, dy), 0) - radius;
+        }
+
+        private static Texture2D OutlineTexture(int size, float radius, float thickness) => Generate(size, TextureFormat.RGBA32, (x, y) =>
+        {
+            float d = EdgeDistance(x, y, size, 0, radius);
+            return Mathf.Clamp01(0.5f - d) * Mathf.Clamp01(d + thickness + 0.5f);
+        });
+
+        /// <summary>Lueur autour d'un rectangle arrondi, vide à l'intérieur pour ne pas teinter un panneau translucide.</summary>
+        private static Texture2D HaloTexture(int size, float radius) => Generate(size, TextureFormat.RGBA32, (x, y) =>
+        {
+            float d = EdgeDistance(x, y, size, HaloSize, radius), fade = Mathf.Clamp01(1 - d / HaloSize);
+            return fade * fade * Mathf.Clamp01(d + 1f);
+        });
+
+        // ---- Formes ----
+
+        private const float HaloSize = 32f;
+
+        private static void DrawStyle(GUIStyle style, Rect r, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var old = GUI.color;
+            GUI.color = color * old;
+            style.Draw(r, GUIContent.none, false, false, false, false);
+            GUI.color = old;
+        }
+
+        public static Color Fade(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
+        }
+
+        /// <summary>Lueur qui déborde autour du rectangle.</summary>
+        public static void Halo(Rect r, Color color)
+        {
+            if (!Solid) DrawStyle(_halo, new Rect(r.x - HaloSize, r.y - HaloSize, r.width + 2 * HaloSize, r.height + 2 * HaloSize), color);
+        }
+
+        public static void Outline(Rect r, Color color) => DrawStyle(_outline, r, color);
+
+        /// <summary>Panneau de verre : ombre douce, fond translucide et liseré clair.</summary>
+        /// <param name="opacity">Plus élevée quand le panneau est posé sur une image nette.</param>
+        public static void Glass(Rect r, float opacity = 0.62f)
+        {
+            Halo(r, new Color(0, 0, 0, 0.4f));
+            Round(r, Fade(Pane, Solid ? 1 : opacity));
+            Outline(r, new Color(0.72f, 0.8f, 1f, 0.16f));
+        }
+
+        /// <summary>Image aux coins arrondis, recadrée pour remplir le rectangle.</summary>
+        public static void Picture(Rect r, Texture image)
+        {
+            if (Event.current.type == EventType.Repaint) GUI.DrawTexture(r, image, ScaleMode.ScaleAndCrop, true, 0, Color.white, 0, 10);
+        }
+
+        /// <summary>Grande lueur ronde, pour les fonds.</summary>
+        /// <param name="inside">Elle ne déborde pas du panneau opaque qui la porte : permise même sur fond vert.</param>
+        public static void Glow(Vector2 center, float radius, Color color, bool inside = false)
+        {
+            if (Event.current.type != EventType.Repaint || (Solid && !inside)) return;
+            // Demi-flottants : 256 niveaux feraient apparaître des anneaux une fois l'image étirée.
+            if (_glow == null) _glow = Generate(128, TextureFormat.RGBAHalf, (x, y) =>
+            {
+                float fade = Mathf.Clamp01(1 - new Vector2(x - 64, y - 64).magnitude / 63);
+                return fade * fade * (3 - 2 * fade);
+            });
+            var old = GUI.color;
+            GUI.color = color * old;
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2, radius * 2), _glow);
+            GUI.color = old;
+        }
+
+        public static void Fill(Rect r, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var old = GUI.color;
+            GUI.color = color * old;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        public static void Round(Rect r, Color color) => DrawStyle(_round, r, color);
+
+        public static void Disc(Rect r, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (_disc == null) _disc = RoundedTexture(128, 64f);
+            var old = GUI.color;
+            GUI.color = color * old;
+            GUI.DrawTexture(r, _disc);
+            GUI.color = old;
+        }
+
+        public static void Bar(Rect r, float value, Color color)
+        {
+            Fill(r, Line);
+            Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(value), r.height), color);
+        }
+
+        // ---- Icônes ----
+
+        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check }
+
+        private static readonly Texture2D[] Icons = new Texture2D[8];
+
+        public static void Icon(Rect r, Symbol symbol, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            ref var icon = ref Icons[(int)symbol];
+            if (icon == null)
+            {
+                // Dessinée en grand, avec des mipmaps : nette à toutes les tailles.
+                icon = Generate(64, TextureFormat.RGBA32, (x, y) => Mathf.Clamp01(0.5f - IconDistance(symbol, x, y)), mipmaps: true);
+                icon.filterMode = FilterMode.Trilinear;
+            }
+            var old = GUI.color;
+            GUI.color = color * old;
+            GUI.DrawTexture(r, icon);
+            GUI.color = old;
+        }
+
+        /// <summary>Distance au bord du dessin, sur une grille de 64 dont l'axe y monte. Négative à l'intérieur.</summary>
+        private static float IconDistance(Symbol symbol, float x, float y)
+        {
+            float Segment(float ax, float ay, float bx, float by)
+            {
+                Vector2 p = new Vector2(x - ax, y - ay), d = new Vector2(bx - ax, by - ay);
+                return (p - d * Mathf.Clamp01(Vector2.Dot(p, d) / d.sqrMagnitude)).magnitude - 4.5f;
+            }
+            float Box(float cx, float cy, float hx, float hy)
+            {
+                const float radius = 6;
+                float dx = Mathf.Abs(x - cx) - hx + radius, dy = Mathf.Abs(y - cy) - hy + radius;
+                return new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude + Mathf.Min(Mathf.Max(dx, dy), 0) - radius;
+            }
+            switch (symbol)
+            {
+                case Symbol.Up: return Mathf.Min(Segment(14, 23, 32, 41), Segment(32, 41, 50, 23));
+                case Symbol.Down: return Mathf.Min(Segment(14, 41, 32, 23), Segment(32, 23, 50, 41));
+                case Symbol.Left: return Mathf.Min(Segment(41, 14, 23, 32), Segment(23, 32, 41, 50));
+                case Symbol.Right: return Mathf.Min(Segment(23, 14, 41, 32), Segment(41, 32, 23, 50));
+                case Symbol.Cross: return Mathf.Min(Segment(17, 17, 47, 47), Segment(17, 47, 47, 17));
+                case Symbol.Check: return Mathf.Min(Segment(14, 32, 27, 19), Segment(27, 19, 50, 45));
+                case Symbol.Copy:
+                    // Deux feuilles : celle de derrière s'arrête avant celle de devant.
+                    float front = Box(24, 25, 17, 20), back = Box(40, 39, 17, 20);
+                    return Mathf.Min(Mathf.Abs(front + 2.5f) - 2.5f, Mathf.Max(Mathf.Abs(back + 2.5f) - 2.5f, 4 - front));
+                default: return StarDistance(new Vector2(x - 32, y - 29.3f), 29, 0.48f);
+            }
+        }
+
+        /// <summary>Étoile à cinq branches : le plan est replié sur une seule demi-branche.</summary>
+        private static float StarDistance(Vector2 p, float radius, float inner)
+        {
+            Vector2 a = new Vector2(0.809017f, -0.587785f), b = new Vector2(-a.x, a.y);
+            p.x = Mathf.Abs(p.x);
+            p -= 2 * Mathf.Max(Vector2.Dot(a, p), 0) * a;
+            p -= 2 * Mathf.Max(Vector2.Dot(b, p), 0) * b;
+            p.x = Mathf.Abs(p.x);
+            p.y -= radius;
+            var side = inner * new Vector2(-a.y, a.x) - new Vector2(0, 1);
+            float h = Mathf.Clamp(Vector2.Dot(p, side) / side.sqrMagnitude, 0, radius);
+            return (p - side * h).magnitude * Mathf.Sign(p.y * side.x - p.x * side.y);
+        }
+
+        // ---- Texte ----
+
+        private static GUIStyle LabelStyle(int size, bool bold, TextAnchor anchor)
+        {
+            if (Labels.TryGetValue((size, bold, anchor), out var style)) return style;
+            style = new GUIStyle
+            {
+                font = _font, fontSize = size, fontStyle = bold ? FontStyle.Bold : FontStyle.Normal,
+                alignment = anchor, clipping = TextClipping.Clip, richText = false, wordWrap = false
+            };
+            style.normal.textColor = Color.white;
+            return Labels[(size, bold, anchor)] = style;
+        }
+
+        public static void Label(Rect r, string text, int size, Color color, bool bold = false, TextAnchor anchor = TextAnchor.MiddleLeft)
+        {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            var style = LabelStyle(size, bold, anchor);
+            if (anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.MiddleCenter || anchor == TextAnchor.MiddleRight) r.y -= Lift(size);
+            var old = GUI.color;
+            GUI.color = color * old;
+            style.Draw(r, Fit(text, style, r.width), false, false, false, false);
+            GUI.color = old;
+        }
+
+        public static float TextWidth(string text, int size, bool bold = false) => Measure(LabelStyle(size, bold, TextAnchor.MiddleLeft), text);
+
+        /// <summary>Appelé des centaines de fois par image : ne doit rien allouer.</summary>
+        private static float Measure(GUIStyle style, string text)
+        {
+            Measured.text = text;
+            return style.CalcSize(Measured).x;
+        }
+
+        /// <summary>Raccourcit avec « … » ce qui dépasse.</summary>
+        private static string Fit(string text, GUIStyle style, float width)
+        {
+            if (Measure(style, text) <= width + 1) return text;
+            int low = 0, high = text.Length;
+            while (low < high)
+            {
+                int mid = (low + high + 1) / 2;
+                if (Measure(style, text.Substring(0, mid) + "…") <= width) low = mid;
+                else high = mid - 1;
+            }
+            return text.Substring(0, low) + "…";
+        }
+
+        public static float ParagraphHeight(string text, float width) => _paragraph.CalcHeight(new GUIContent(text), width);
+
+        /// <summary>Texte de taille 20 avec retours à la ligne.</summary>
+        public static void Paragraph(Rect r, string text, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var old = GUI.color;
+            GUI.color = color * old;
+            _paragraph.Draw(r, text, false, false, false, false);
+            GUI.color = old;
+        }
+
+        // ---- Infobulles ----
+
+        /// <summary>Affiche <paramref name="text"/> près de la souris quand elle survole la zone.</summary>
+        public static void Tip(Rect r, string text)
+        {
+            if (Event.current.type == EventType.Repaint && r.Contains(Event.current.mousePosition)) _tip = text;
+        }
+
+        /// <summary>Libellé suivi d'un « ? » qui signale l'infobulle.</summary>
+        public static void HelpLabel(Rect r, string text, string tip, int size = 21)
+        {
+            Label(r, text, size, Text);
+            var mark = new Rect(r.x + Mathf.Min(TextWidth(text, size) + 8, r.width - 22), r.center.y - 10, 20, 20);
+            Round(mark, Line);
+            Label(mark, "?", 15, Muted, true, TextAnchor.MiddleCenter);
+            Tip(r, tip);
+        }
+
+        /// <summary>À appeler en dernier, pour passer au-dessus du reste.</summary>
+        public static void DrawTip()
+        {
+            if (_tip == null || Event.current.type != EventType.Repaint) return;
+            const float textWidth = 420;
+            float w = Mathf.Min(textWidth, TextWidth(_tip, 20) + 2), h = ParagraphHeight(_tip, w);
+            var mouse = Event.current.mousePosition;
+            var r = new Rect(Mathf.Min(mouse.x + 22, Width - w - 48), mouse.y + 26, w + 36, h + 28);
+            if (r.yMax > Height - 10) r.y = mouse.y - r.height - 12;
+            Round(r, Fade(Panel, 0.97f));
+            Outline(r, Ice);
+            Paragraph(new Rect(r.x + 18, r.y + 14, w, h), _tip, Text);
+        }
+
+        // ---- Contrôles ----
+
+        public static bool Button(Rect r, string text, Color color, bool enabled = true, int size = 24)
+        {
+            bool hover = enabled && r.Contains(Event.current.mousePosition);
+            bool plain = color == Line; // bouton secondaire : du verre
+            if (!enabled) Round(r, Fade(PanelLight, 0.6f));
+            else if (plain) Round(r, hover ? Fade(Hover, 0.8f) : Fade(Line, 0.7f));
+            else Round(r, hover ? Color.Lerp(color, Color.white, 0.18f) : color);
+            Outline(r, new Color(1, 1, 1, enabled ? 0.2f : 0.07f));
+            bool light = color.grayscale > 0.5f;
+            Label(r, text, size, !enabled ? Muted : light ? Hex(0x10131F) : Text, true, TextAnchor.MiddleCenter);
+            return enabled && Clicked(r);
+        }
+
+        /// <summary>Difficulté sur 10, du vert au violet.</summary>
+        public static Color OfDifficulty(int difficulty) =>
+            difficulty <= 3 ? Good : difficulty <= 6 ? Gold : difficulty <= 8 ? Hex(0xFF8A4C) : Hex(0xD07BFF);
+
+        /// <summary>Couleur d'une catégorie de mappool : celles d'usage pour les mods connus, sinon une couleur stable.</summary>
+        public static Color OfCategory(string category)
+        {
+            switch ((category ?? "").Trim().ToUpperInvariant())
+            {
+                case "": return Line;
+                case "NM": return Hex(0x5B8DEF);
+                case "HD": return Hex(0xE0B040);
+                case "HR": return Hex(0xE5484D);
+                case "DT": return Hex(0xA45BEF);
+                case "FM": return Hex(0x3FBF7F);
+                case "TB": return Hex(0xF07A2B);
+            }
+            int hash = 7;
+            foreach (char c in category.Trim().ToUpperInvariant()) hash = hash * 31 + c & 0xFFFF;
+            return Color.HSVToRGB(hash % 360 / 360f, 0.6f, 0.85f);
+        }
+
+        public static bool Clicked(Rect r)
+        {
+            var e = Event.current;
+            if (e.type != EventType.MouseDown || e.button != 0 || !r.Contains(e.mousePosition)) return false;
+            GUI.FocusControl(null);
+            e.Use();
+            return true;
+        }
+
+        public static string Field(Rect r, string id, string value, int maxLength, string placeholder = "", bool password = false)
+        {
+            bool focused = GUI.GetNameOfFocusedControl() == id;
+            Round(r, Well);
+            Outline(r, focused ? Ice : Fade(Muted, 0.35f));
+            GUI.SetNextControlName(id);
+            value = password
+                ? GUI.PasswordField(r, value ?? "", '•', maxLength, _fieldText)
+                : GUI.TextField(r, value ?? "", maxLength, _fieldText);
+            if (value.Length == 0 && !focused) Label(new Rect(r.x + 16, r.y, r.width - 32, r.height), placeholder, 22, Muted);
+            return value;
+        }
+
+        /// <summary>Choix exclusif sous forme de boutons accolés. Renvoie l'index choisi.</summary>
+        /// <param name="count">Nombre d'options proposées, si ce n'est pas toutes.</param>
+        public static int Segments(Rect r, string[] options, int selected, bool enabled = true, int size = 20, string[] tips = null, int count = 0)
+        {
+            Round(r, Well);
+            if (count == 0) count = options.Length;
+            float w = r.width / count;
+            for (int i = 0; i < count; i++)
+            {
+                var cell = new Rect(r.x + i * w + 3, r.y + 3, w - 6, r.height - 6);
+                bool active = i == selected;
+                bool hover = enabled && !active && cell.Contains(Event.current.mousePosition);
+                if (active) Round(cell, enabled ? Ice : Line);
+                else if (hover) Round(cell, Hover);
+                Label(cell, options[i], size, active ? enabled ? Hex(0x10131F) : Text : Muted, active, TextAnchor.MiddleCenter);
+                if (tips != null) Tip(cell, tips[i]);
+                if (enabled && !active && Clicked(cell)) return i;
+            }
+            return selected;
+        }
+
+        /// <summary>Valeur encadrée de boutons - et +. Renvoie -1, 0 ou 1.</summary>
+        public static int Stepper(Rect r, string value, bool canDecrease, bool canIncrease)
+        {
+            int delta = 0;
+            Round(r, Well);
+            if (SignButton(new Rect(r.x + 3, r.y + 3, r.height - 6, r.height - 6), false, canDecrease)) delta = -1;
+            Label(r, value, 22, Text, true, TextAnchor.MiddleCenter);
+            if (SignButton(new Rect(r.xMax - r.height + 3, r.y + 3, r.height - 6, r.height - 6), true, canIncrease)) delta = 1;
+            return delta;
+        }
+
+        /// <summary>« + » et « - » sont dessinés : dans la police, ils ne sont pas au milieu de la ligne.</summary>
+        private static bool SignButton(Rect r, bool plus, bool enabled)
+        {
+            bool clicked = Button(r, "", Line, enabled);
+            var color = enabled ? Text : Muted;
+            Fill(Centered(r, 14, 2), color);
+            if (plus) Fill(Centered(r, 2, 14), color);
+            return clicked;
+        }
+
+        /// <summary>Rectangle centré au pixel près : sa taille a la même parité que celle du conteneur.</summary>
+        private static Rect Centered(Rect r, float width, float height)
+        {
+            float Fit(float inner, float outer)
+            {
+                int o = Mathf.RoundToInt(outer * _scale), i = Mathf.Max(1, Mathf.RoundToInt(inner * _scale));
+                return (i + ((o - i) & 1)) / _scale;
+            }
+            float w = Fit(width, r.width), h = Fit(height, r.height);
+            return new Rect(r.center.x - w / 2, r.center.y - h / 2, w, h);
+        }
+
+        public static bool IconButton(Rect r, Symbol symbol, Color color, bool enabled = true)
+        {
+            bool clicked = Button(r, "", color, enabled);
+            Icon(Centered(r, 20, 20), symbol, enabled ? Text : Muted);
+            return clicked;
+        }
+
+        /// <summary>Case à cocher. Vrai si elle vient d'être cliquée.</summary>
+        public static bool Check(Rect r, string text, bool on)
+        {
+            bool clicked = Button(r, "", Line);
+            const float size = 24, gap = 10;
+            float width = TextWidth(text, 19, true) + 2, x = Mathf.Round(r.center.x - (size + gap + width) / 2);
+            var box = new Rect(x, r.center.y - size / 2, size, size);
+            Round(box, on ? Good : Well);
+            Outline(box, on ? Good : Fade(Muted, 0.7f));
+            if (on) Icon(new Rect(box.x + 3, box.y + 3, size - 6, size - 6), Symbol.Check, Hex(0x10131F));
+            Label(new Rect(x + size + gap, r.y, width, r.height), text, 19, Text, true);
+            return clicked;
+        }
+
+        /// <summary>Petite étiquette encadrée, centrée verticalement dans la ligne. Renvoie sa largeur.</summary>
+        public static float Badge(Rect line, string text, Color color)
+        {
+            float width = TextWidth(text, 14, true) + 16;
+            var r = new Rect(line.x, line.center.y - 12, width, 24);
+            Round(r, Fade(color, 0.14f));
+            Outline(r, Fade(color, 0.7f));
+            Label(r, text, 14, color, true, TextAnchor.MiddleCenter);
+            return width;
+        }
+
+        // ---- Libellés partagés ----
+
+        public static readonly string[] WinConditions = { "Max combo", "Accuracy", "X-Accuracy" };
+        public static readonly string[] Difficulties = { "Lenient", "Normal", "Strict" };
+        public static readonly string[] Limits = { "Any hit", "Perfects only", "Pure only" };
+        public static readonly string[] HoldRules = { "Normal", "Tap to end", "No holding" };
+
+        public static Color Of(Judgement j)
+        {
+            switch (j)
+            {
+                case Judgement.XPerfect: return Hex(0x6FE9FF);
+                case Judgement.PerfectMinus:
+                case Judgement.PerfectPlus: return Hex(0x60FF4E);
+                case Judgement.EarlyPerfect:
+                case Judgement.LatePerfect: return Hex(0xD4FF4E);
+                case Judgement.VeryEarly:
+                case Judgement.VeryLate: return Hex(0xFF9A3D);
+                case Judgement.TooEarly:
+                case Judgement.TooLate: return Hex(0xFF4B4B);
+                default: return Hex(0xD958FF);
+            }
+        }
+
+        public static string NameOf(Judgement j)
+        {
+            switch (j)
+            {
+                case Judgement.XPerfect: return "X-Perfect";
+                case Judgement.PerfectMinus: return "Perfect -";
+                case Judgement.PerfectPlus: return "Perfect +";
+                case Judgement.EarlyPerfect: return "EPerfect";
+                case Judgement.LatePerfect: return "LPerfect";
+                case Judgement.VeryEarly: return "Early";
+                case Judgement.VeryLate: return "Late";
+                case Judgement.TooEarly: return "Too early";
+                case Judgement.TooLate: return "Too late";
+                case Judgement.Miss: return "Miss";
+                default: return "Overload";
+            }
+        }
+
+        public static readonly string[] OffOn = { "Off", "On" };
+
+        public static string Percent(float ratio) => (ratio * 100f).ToString("0.00", CultureInfo.InvariantCulture) + "%";
+        public static string Speed(float speed) => "x" + speed.ToString("0.00", CultureInfo.InvariantCulture);
+        public static string Ms(float ms) => ms.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " ms";
+    }
+}

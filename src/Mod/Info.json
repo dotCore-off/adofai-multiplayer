@@ -1,0 +1,9 @@
+{
+  "Id": "TournoiDelom",
+  "DisplayName": "TournoiDelom - Multiplayer",
+  "Author": "TournoiDelom",
+  "Version": "1.8.0",
+  "ManagerVersion": "0.27.0",
+  "AssemblyName": "TournoiDelom.dll",
+  "EntryMethod": "TournoiDelom.UmmEntry.Load"
+}

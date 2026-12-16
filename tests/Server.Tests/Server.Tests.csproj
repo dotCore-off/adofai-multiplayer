@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <ProjectReference Include="..\..\src\Server\Server.csproj" />
+    <!-- Sources liées : le bot embarque sa propre copie du protocole, on réutilise ici celle du serveur. -->
+    <Compile Include="..\..\src\Mod\Net\NetClient.cs" Link="NetClient.cs" />
+    <Compile Include="..\..\src\Mod\Game\Mappool.cs" Link="Mappool.cs" />
+    <Compile Include="..\..\src\Mod\Game\FunTitles.cs" Link="FunTitles.cs" />
+    <Compile Include="..\..\src\Mod\Net\PanelServer.cs" Link="PanelServer.cs" />
+    <Compile Include="..\..\src\Mod\Net\DemoServer.cs" Link="DemoServer.cs" />
+    <Compile Include="..\..\src\Mod\Game\Invitation.cs" Link="Invitation.cs" />
+    <Compile Include="..\..\src\Installer\ModInstaller.cs" Link="ModInstaller.cs" />
+    <Compile Include="..\..\src\Installer\Release.cs" Link="Release.cs" />
+    <Compile Include="..\..\src\Installer\SteamLibrary.cs" Link="SteamLibrary.cs" />
+    <Compile Include="..\..\tools\Bot\BotPlayer.cs" Link="BotPlayer.cs" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

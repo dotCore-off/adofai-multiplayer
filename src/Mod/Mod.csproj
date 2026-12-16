@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>TournoiDelom</AssemblyName>
+    <RootNamespace>TournoiDelom</RootNamespace>
+    <Managed>$(GameDir)\A Dance of Fire and Ice_Data\Managed</Managed>
+    <DistDir>$(MSBuildThisFileDirectory)..\..\dist\TournoiDelom</DistDir>
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- Le jeu fournit ses propres versions de ces bibliothèques. -->
+    <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Managed)\Assembly-CSharp.dll')" Text="Game not found in &quot;$(GameDir)&quot;. Pass -p:GameDir=&quot;...&quot; or create Directory.Build.local.props." />
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="..\Protocol\*.cs" LinkBase="Protocol" />
+    <Compile Include="..\Installer\Release.cs" LinkBase="Game" />
+    <EmbeddedResource Include="UI\Emotes\*.png" LogicalName="Emotes.%(Filename)" />
+    <EmbeddedResource Include="UI\Panel\index.html" LogicalName="Panel.index.html" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Fourni à l'exécution par Unity Mod Manager, ou par l'installeur quand il n'y a pas de gestionnaire de mods. -->
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" />
+    <Reference Include="$(Managed)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="$(Managed)\RDTools.dll" Private="false" />
+    <Reference Include="$(Managed)\Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(Managed)\DOTween.dll" Private="false" />
+    <Reference Include="$(Managed)\netstandard.dll" Private="false" />
+    <Reference Include="$(Managed)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine*.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="Package" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)Info.json;$(MSBuildThisFileDirectory)UI\Emotes\NotoEmoji-LICENSE.txt" DestinationFolder="$(DistDir)" />
+  </Target>
+  <!-- dotnet build src/Mod -t:Install : copie le mod dans le dossier Mods du jeu. -->
+  <Target Name="Install" DependsOnTargets="Build">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)Info.json;$(MSBuildThisFileDirectory)UI\Emotes\NotoEmoji-LICENSE.txt" DestinationFolder="$(GameDir)\Mods\TournoiDelom" />
+    <Message Importance="high" Text="Installed in $(GameDir)\Mods\TournoiDelom" />
+  </Target>
+</Project>

@@ -1,0 +1,27 @@
+[Unit]
+Description=TournoiDelom game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 7777
+Restart=always
+RestartSec=3
+
+# Le serveur n'écrit aucun fichier : il tourne sous un utilisateur temporaire, sans accès au reste de la machine.
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=512M
+Environment=DOTNET_EnableDiagnostics=0
+
+[Install]
+WantedBy=multi-user.target

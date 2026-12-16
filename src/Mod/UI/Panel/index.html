@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream controls</title>
+<style>
+:root {
+  --bg: #0b0e1a; --panel: #161b2e; --well: #0c1020; --line: #323b5c; --hover: #3c4770;
+  --text: #f2f4fb; --muted: #98a2c4; --red: #ff5b3a; --blue: #3db8ff; --good: #57e389; --warn: #ffc145; --bad: #ff5c6c; --gold: #ffd75e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.35 "Segoe UI", system-ui, sans-serif; }
+body { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 300px; }
+[hidden] { display: none !important; }
+h1 { font-size: 20px; margin: 0; flex: 1; min-width: 0; }
+h2 { font-size: 13px; font-weight: 600; margin: 0; color: var(--muted); flex: 1; min-width: 0; }
+h1, .cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+section { background: var(--panel); border: 1px solid #262e4a; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+button {
+  font: inherit; font-weight: 600; color: var(--text); background: var(--line); border: 1px solid #ffffff22; border-radius: 8px;
+  min-height: 34px; padding: 4px 12px; cursor: pointer; white-space: nowrap;
+}
+button:hover:not(:disabled) { background: var(--hover); }
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+button.main { background: var(--red); }
+button.main:hover:not(:disabled) { background: #ff7a5f; }
+button.sure { background: var(--bad); color: #10131f; }
+.seg { display: flex; background: var(--well); border-radius: 9px; padding: 3px; }
+.seg button { border: 0; background: none; color: var(--muted); flex: 1; min-height: 30px; }
+.seg button[aria-pressed=true] { background: var(--blue); color: #10131f; }
+.step { display: flex; align-items: center; background: var(--well); border-radius: 9px; padding: 3px; }
+.step button { min-height: 30px; width: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.step output { min-width: 62px; text-align: center; font-weight: 600; }
+.team { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px; border-left: 4px solid var(--c); padding-left: 10px; }
+.team b { color: var(--c); }
+.red { --c: var(--red); } .blue { --c: var(--blue); } .none { --c: var(--muted); }
+.player { background: var(--well); border-radius: 8px; padding: 8px 10px; border-left: 4px solid var(--c); }
+.player:hover { background: #141a30; }
+.emotes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; }
+.emotes button { padding: 3px; min-height: 0; background: none; border-color: transparent; display: flex; justify-content: center; }
+.emotes img { width: 100%; max-width: 34px; display: block; transition: transform .08s; }
+.emotes button:hover img { transform: scale(1.18); }
+.emotes button:active img { transform: scale(.9); }
+.map { background: var(--well); border-radius: 8px; padding: 7px 10px; display: flex; align-items: center; gap: 8px; border: 1px solid transparent; }
+.map.Picked { border-color: var(--c); }
+.map.Banned .title { opacity: .45; text-decoration: line-through; }
+.tag { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 0; width: 44px; text-align: center; background: var(--tag); color: #fff; flex: none; }
+.tag:empty { display: none; }
+.map button { min-height: 28px; padding: 2px 9px; font-size: 13px; }
+.map button.t { background: color-mix(in srgb, var(--c) 26%, var(--well)); border-color: var(--c); }
+.map button.t:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 50%, var(--well)); }
+.chip { color: var(--c); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#chat { height: 130px; overflow-y: auto; background: var(--well); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+input { font: inherit; color: var(--text); background: var(--well); border: 1px solid #98a2c455; border-radius: 8px; padding: 6px 10px; min-height: 34px; min-width: 0; flex: 1; }
+#notice { background: #3a2f12; border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; }
+.player .row button { min-height: 26px; padding: 1px 9px; font-size: 13px; }
+@media (max-width: 540px) {
+  .map { flex-wrap: wrap; }
+  .map .title { flex-basis: calc(100% - 60px); }
+  #tools h2 { flex-basis: 100%; }
+}
+#off { margin: auto; text-align: center; padding: 60px 20px; }
+#off p { color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="off" hidden><h1></h1><p></p><button data-do="stream" data-on="1" hidden>Turn stream mode on</button></div>
+<template id="app">
+  <div class="row"><h1 id="room"></h1><span id="status" class="muted small cut"></span></div>
+  <div id="notice" role="status" hidden></div>
+  <section id="away" hidden>
+    <div class="row"><span class="grow">The game is showing the room settings.</span><button data-do="view" class="main">Back to the tournament view</button></div>
+  </section>
+  <section>
+    <div class="seg" id="scene">
+      <button data-do="scene" data-mappool="0" title="Shortcut: M">Match</button>
+      <button data-do="scene" data-mappool="1" title="Shortcut: M">Mappool</button>
+    </div>
+    <div class="row wrap" id="teams"></div>
+    <div class="row"><div class="grow cut" id="map"></div><button data-do="roulette" id="spin" class="main" title="Picks a random map among the available ones of the mappool. Tiebreakers are left out.">Surprise!</button></div>
+  </section>
+  <section>
+    <div class="row"><h2>Emotes</h2><span class="muted small">Click, or point at a player and press 1 to 0</span></div>
+    <div id="players" class="row" style="flex-direction:column;align-items:stretch"></div>
+  </section>
+  <section>
+    <div class="row wrap" id="tools"><h2>Mappool</h2><button data-do="next" id="next" title="Team that gets the next map put in the room"></button><button data-do="edit" id="edit"></button><button data-do="reset" data-sure id="reset">Reset all</button></div>
+    <div id="pool" style="display:flex;flex-direction:column;gap:5px"></div>
+  </section>
+  <section>
+    <h2>Chat</h2>
+    <div id="chat"></div>
+    <form class="row" id="say"><input maxlength="200" placeholder="Write a message…" aria-label="Message" autocomplete="off"><button>Send</button></form>
+  </section>
+  <section>
+    <h2>On the stream</h2>
+    <div class="seg" id="bare">
+      <button data-do="bare" data-on="0">Full layout</button>
+      <button data-do="bare" data-on="1">Player screens only</button>
+    </div>
+    <div class="row wrap">
+      <span class="grow">Screens per team</span>
+      <div class="step"><button data-do="screens" data-d="-1" aria-label="Fewer">−</button><output id="screens"></output><button data-do="screens" data-d="1" aria-label="More">+</button></div>
+    </div>
+    <div class="row wrap">
+      <span class="grow" title="How far the view runs behind the players. Applies from the next map.">Delay</span>
+      <div class="step"><button data-do="delay" data-d="-1" aria-label="Shorter">−</button><output id="delay"></output><button data-do="delay" data-d="1" aria-label="Longer">+</button></div>
+    </div>
+    <div class="row wrap">
+      <button data-do="settings" id="settings">Map and settings</button>
+      <button data-do="stop" data-sure id="stop">Stop match</button>
+      <button data-do="leave" data-sure>Leave room</button>
+      <span class="grow"></span>
+      <button data-do="stream" data-on="0">Stream mode off</button>
+    </div>
+  </section>
+</template>
+<script>
+'use strict';
+const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn'];
+const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring'];
+const $ = id => document.getElementById(id);
+const seen = {};
+let state = null, hovered = 0, noticeTimer = 0;
+
+function el(tag, props, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'data') Object.assign(e.dataset, v);
+    else if (k === 'style') for (const [n, c] of Object.entries(v)) e.style.setProperty(n, c);
+    else e[k] = v;
+  }
+  e.append(...children);
+  return e;
+}
+const send = action => fetch('action', { method: 'POST', body: JSON.stringify(action) }).catch(() => {});
+/** Reconstruit une partie de la page seulement si ses données ont changé : sinon un clic en cours serait perdu. */
+function when(id, data, render) {
+  const json = JSON.stringify(data);
+  if (seen[id] === json) return;
+  seen[id] = json;
+  render(data);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-do]');
+  if (!b) return;
+  if ('sure' in b.dataset && !b.classList.contains('sure')) {
+    const text = b.textContent;
+    b.classList.add('sure');
+    b.textContent = 'Sure?';
+    setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 3000);
+    return;
+  }
+  send({ ...b.dataset });
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input') || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !state) return;
+  if (e.key.toLowerCase() === 'm') send({ do: 'scene', mappool: state.mappool ? 0 : 1 });
+  else if (/^[0-9]$/.test(e.key) && hovered) send({ do: 'emote', player: hovered, emote: (+e.key + 9) % 10 });
+});
+
+function showOff(title, text, canStart) {
+  const off = $('off');
+  for (const e of [...document.body.children]) if (e.dataset.app) e.remove();
+  for (const k in seen) delete seen[k];
+  state = null;
+  off.hidden = false;
+  off.querySelector('h1').textContent = title;
+  off.querySelector('p').textContent = text;
+  off.querySelector('button').hidden = !canStart;
+}
+function showApp() {
+  if (state) return;
+  $('off').hidden = true;
+  const content = $('app').content.cloneNode(true);
+  for (const e of content.children) e.dataset.app = 1;
+  document.body.append(content);
+  $('say').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('say').querySelector('input'), text = input.value.trim();
+    if (text) send({ do: 'chat', text });
+    input.value = '';
+  });
+}
+
+function render(s) {
+  if (!s.on) return showOff('Stream mode is off', 'You can close this window.', true);
+  if (!s.room) return showOff('No room yet', 'Join a room in the game and open the tournament view.', false);
+  showApp();
+  state = s;
+  $('room').textContent = s.room;
+  $('status').textContent = s.status;
+  $('away').hidden = s.view;
+  when('notice', s.notice, n => {
+    if (!n) return;
+    $('notice').textContent = n.text;
+    $('notice').hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { const e = $('notice'); if (e) e.hidden = true; }, 7000);
+  });
+  const press = (id, on) => [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', i === (on ? 1 : 0)));
+  press('scene', s.mappool);
+  press('bare', s.bare);
+  when('teams', [s.teams, s.host], ([t, host]) => {
+    $('teams').hidden = !t;
+    $('teams').replaceChildren(...(t ? ['red', 'blue'].map(c => {
+      const points = el('div', { className: 'step' });
+      if (host) points.append(el('button', { textContent: '−', ariaLabel: 'Remove a point', disabled: t[c].points <= 0, data: { do: 'points', team: c, d: -1 } }));
+      points.append(el('output', { textContent: t[c].points + ' / ' + t.needed }));
+      if (host) points.append(el('button', { textContent: '+', ariaLabel: 'Add a point', disabled: t[c].points >= t.needed, data: { do: 'points', team: c, d: 1 } }));
+      return el('div', { className: 'team ' + c }, el('b', { className: 'grow cut', textContent: t[c].name, title: t[c].name }), points);
+    }) : []));
+  });
+  $('map').textContent = s.download || s.map;
+  $('spin').hidden = !s.host;
+  $('spin').disabled = !s.canSpin;
+  players(s.players);
+  when('pool', [s.pool, s.host, s.teams && [s.teams.red.name, s.teams.blue.name], s.canRoom], pool);
+  $('next').hidden = !s.teams;
+  $('next').textContent = 'Next pick: ' + (s.next === 'Red' ? 'red' : 'blue');
+  $('next').style.borderColor = s.next === 'Red' ? 'var(--red)' : 'var(--blue)';
+  $('edit').textContent = s.editing ? 'Done editing' : 'Edit in the game';
+  $('reset').disabled = !s.pool.length;
+  when('chat', s.chat, lines => {
+    const box = $('chat'), end = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.replaceChildren(...lines.map(l => el('div', { className: l.n ? '' : 'muted' }, ...(l.n ? [el('b', { textContent: l.n + ': ', style: { color: l.c } })] : []), l.t)));
+    if (end) box.scrollTop = box.scrollHeight;
+  });
+  $('screens').textContent = s.screens ? s.screens : 'Auto (' + s.autoScreens + ')';
+  $('delay').textContent = s.delay + ' s';
+  $('settings').hidden = !s.host || !s.lobby || !s.view;
+  $('stop').hidden = !s.host || s.lobby;
+}
+
+function players(list) {
+  const box = $('players');
+  for (const row of [...box.children]) if (!list.some(p => p.id == row.dataset.id)) row.remove();
+  list.forEach((p, i) => {
+    let row = box.querySelector('[data-id="' + p.id + '"]');
+    if (!row) {
+      row = el('div', { data: { id: p.id } },
+        el('div', { className: 'row' }, el('b', { className: 'cut' }), el('span', { className: 'small cut grow' }),
+          el('button', { textContent: 'Show another', title: 'Replace this player on the stream with the next one of the same side', data: { do: 'swap', player: p.id } })),
+        el('div', { className: 'emotes' }, ...EMOTES.map((name, n) =>
+          el('button', { title: TIPS[n] + '  (' + (n + 1) % 10 + ')', data: { do: 'emote', player: p.id, emote: n } }, el('img', { src: name + '.png', alt: TIPS[n] })))));
+      row.addEventListener('mouseenter', () => hovered = p.id);
+      row.addEventListener('mouseleave', () => hovered = 0);
+      box.append(row);
+    }
+    row.className = 'player ' + p.team.toLowerCase();
+    row.style.order = i;
+    const [name, status, swap] = row.firstChild.children;
+    if (name.textContent !== p.name) name.textContent = p.name;
+    if (status.textContent !== p.status) status.textContent = p.status;
+    status.style.color = p.color;
+    swap.hidden = !p.swap;
+  });
+  box.hidden = !list.length;
+}
+
+function pool([maps, host, names, canRoom]) {
+  const teams = names ? [['Red', names[0]], ['Blue', names[1]]] : [['None', '']];
+  $('pool').replaceChildren(...(maps.length ? maps.map(m => {
+    const act = (text, title, tool, extra) => el('button', { textContent: text, title, ...extra, data: { do: 'pool', map: m.id, tool } });
+    const row = el('div', { className: 'map ' + m.state + ' ' + m.team.toLowerCase() },
+      el('span', { className: 'tag', textContent: m.label, style: { '--tag': m.color } }),
+      el('span', { className: 'grow cut title', textContent: m.title, title: m.title }));
+    if (m.current) row.append(el('span', { className: 'chip', textContent: 'IN THE ROOM', style: { '--c': 'var(--gold)' } }));
+    if (m.state === 'Available') {
+      for (const [verb, tool] of [['Pick', 'Pick'], ['Ban', 'Ban']])
+        for (const [team, name] of teams)
+          row.append(act(verb, names ? verb + ' for ' + name : verb, tool + (team === 'Blue' ? 'Blue' : 'Red'), { className: 't ' + team.toLowerCase() }));
+    } else {
+      const by = names && m.team !== 'None' ? ' by ' + names[m.team === 'Red' ? 0 : 1] : '';
+      row.append(el('span', { className: 'chip cut', textContent: m.state + by }), act('Clear', 'Make it available again', 'Clear'));
+    }
+    if (host && !m.current) row.append(act('To room', 'Put this map in the room. It is downloaded first if needed.', 'Room', { disabled: !canRoom }));
+    return row;
+  }) : [el('div', { className: 'muted', textContent: 'The mappool is empty. Click "Edit in the game" to add maps.' })]));
+}
+
+(async () => {
+  let version = 0, failures = 0, wasOn = false;
+  for (;;) {
+    let answer = null;
+    try {
+      const r = await fetch('state?v=' + version);
+      if (r.ok) answer = await r.json();
+    } catch (e) { /* jeu fermé */ }
+    if (!answer) {
+      version = 0;
+      if (++failures === 2) showOff('The game is not responding', 'This window reconnects by itself once stream mode is on again.', false);
+      if (failures === 12 && wasOn) window.close();
+      await new Promise(done => setTimeout(done, 1000));
+      continue;
+    }
+    failures = 0;
+    if (answer.v === version) continue;
+    version = answer.v;
+    render(answer.s);
+    // Ferme la fenêtre avec le mode. Sans effet dans un dock OBS, qui se rallumera tout seul.
+    if (wasOn && !answer.s.on) {
+      window.close();
+      await new Promise(done => setTimeout(done, 500)); // une dernière demande ferait croire que la fenêtre reste ouverte
+    }
+    wasOn = !!answer.s.on;
+  }
+})();
+</script>
+</body>
+</html>

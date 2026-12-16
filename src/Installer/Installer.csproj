@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>TournoiDelom-Installer</AssemblyName>
+    <AssemblyTitle>TournoiDelom installer</AssemblyTitle>
+    <Product>TournoiDelom</Product>
+    <RootNamespace>TournoiDelom.Installer</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- L'installeur tient en un seul fichier : pas de .config à côté. -->
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <!-- Toujours la version Release : la version Debug du mod laisse choisir le serveur. -->
+    <ModOutput>..\Mod\bin\Release\</ModOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="all" GeneratePathProperty="true" />
+    <!-- Construit le mod d'abord ; ses fichiers sont embarqués ci-dessous. -->
+    <ProjectReference Include="..\Mod\Mod.csproj" ReferenceOutputAssembly="false" AdditionalProperties="Configuration=Release" />
+    <EmbeddedResource Include="$(ModOutput)TournoiDelom.dll" LogicalName="mod/TournoiDelom.dll" />
+    <EmbeddedResource Include="..\Mod\Info.json" LogicalName="mod/Info.json" />
+    <EmbeddedResource Include="..\Mod\UI\Emotes\NotoEmoji-LICENSE.txt" LogicalName="mod/NotoEmoji-LICENSE.txt" />
+    <EmbeddedResource Include="$(PkgLib_Harmony)\lib\net48\0Harmony.dll" LogicalName="loader/0Harmony.dll" />
+    <EmbeddedResource Include="Loader\Harmony-LICENSE.txt" LogicalName="loader/Harmony-LICENSE.txt" />
+    <EmbeddedResource Include="Loader\Doorstop-LICENSE.txt" LogicalName="loader/Doorstop-LICENSE.txt" />
+    <!-- Unity Doorstop 4.6.0, x64, tel que publié : https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.6.0 -->
+    <EmbeddedResource Include="Loader\winhttp.dll" LogicalName="winhttp.dll" />
+  </ItemGroup>
+
+  <Target Name="Package" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\dist" />
+  </Target>
+</Project>
