@@ -18,7 +18,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Server.Tests
+      - name: Test
+        run: |
+          dotnet test tests/Server.Tests | Tee-Object -Variable log
+          $code = $LASTEXITCODE
+          $log | Select-String '\[FAIL\]' | ForEach-Object { "::error::$_" }
+          exit $code
 
   server:
     runs-on: ubuntu-24.04

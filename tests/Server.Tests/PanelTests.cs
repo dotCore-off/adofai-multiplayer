@@ -38,14 +38,14 @@ public sealed class PanelTests : IDisposable
     public async Task L_etat_est_retenu_jusqu_au_changement()
     {
         _panel.Publish("1");
-        var clock = Stopwatch.StartNew();
         var waiting = Get("state?v=2");
         await Task.Delay(200);
         Assert.False(waiting.IsCompleted);
         _panel.Publish("1"); // identique : rien à envoyer
+        var clock = Stopwatch.StartNew();
         _panel.Publish("2");
         Assert.Equal("""{"v":3,"s":2}""", await waiting);
-        Assert.InRange(clock.ElapsedMilliseconds, 150, 900);
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 750); // tout de suite, et non au bout de la seconde d'attente
         Assert.Equal("""{"v":3,"s":2}""", await Get("state?v=3")); // sans changement, répond au bout d'une seconde
     }
 

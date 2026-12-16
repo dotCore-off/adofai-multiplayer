@@ -134,6 +134,7 @@ namespace TournoiDelom.Net
             if (!Read(stream, out string method, out string target, out string host, out string body))
             {
                 Respond(stream, "400 Bad Request", "text/plain", null);
+                DiscardRest(client, stream);
                 return;
             }
             // L'hôte est vérifié aussi : un site ne doit pas pouvoir passer par un nom de domaine qui mène ici.
@@ -162,6 +163,15 @@ namespace TournoiDelom.Net
                 if (file == null) Respond(stream, "404 Not Found", "text/plain", null);
                 else Respond(stream, "200 OK", path.EndsWith(".png") ? "image/png" : "text/html; charset=utf-8", file);
             }
+        }
+
+        /// <summary>Fermer avec des données non lues couperait la connexion avant que la réponse arrive. On en lit donc le reste, dans une certaine limite.</summary>
+        private static void DiscardRest(TcpClient client, Stream stream)
+        {
+            client.Client.Shutdown(SocketShutdown.Send);
+            client.ReceiveTimeout = 500;
+            var rest = new byte[4096];
+            for (int i = 0; i < 16 && stream.Read(rest, 0, rest.Length) > 0; i++) { }
         }
 
         /// <summary>« v=12 » : attend une version différente de celle que la page connaît déjà.</summary>
