@@ -72,22 +72,19 @@ namespace TournoiDelom.UI
         /// <summary>Edge est présent sur tous les Windows et sait afficher une page comme une simple fenêtre. Sinon, le navigateur habituel.</summary>
         private void OpenPanel()
         {
-            foreach (var folder in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
+            try
             {
-                string edge = Path.Combine(Environment.GetFolderPath(folder), "Microsoft", "Edge", "Application", "msedge.exe");
-                if (!File.Exists(edge)) continue;
-                try
-                {
-                    OutsideSteam.Start(edge, "--app=" + _panel.Url + " --window-size=640,1000 --no-first-run");
-                    return;
-                }
-                catch (Exception e) { Main.LogError(e); }
+                string edge = new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles }
+                    .Select(f => Path.Combine(Environment.GetFolderPath(f), "Microsoft", "Edge", "Application", "msedge.exe")).FirstOrDefault(File.Exists);
+                if (edge != null) OutsideSteam.Start(edge, "--app=" + _panel.Url + " --window-size=640,1000 --no-first-run");
+                else OutsideSteam.Start(_panel.Url);
             }
-            try { OutsideSteam.OpenUrl(_panel.Url); }
             catch (Exception e)
             {
+                // Surtout pas d'ouverture depuis le jeu : Steam le croirait ouvert tant que le navigateur tourne.
                 Main.LogError(e);
-                Application.OpenURL(_panel.Url);
+                GUIUtility.systemCopyBuffer = _panel.Url;
+                _session.Notify("The stream window could not be opened. Its address is copied: paste it in your browser.");
             }
         }
 

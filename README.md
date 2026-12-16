@@ -268,6 +268,7 @@ The installer contains two libraries, unmodified. Their licenses are installed i
 
 ## Limits
 
+- If Steam still shows the game as running after you close it, restart the computer once. Up to version 1.13.0, opening the stream window left a hidden Microsoft Edge that Steam took for the game.
 - The tournament view runs the map once and draws it once per screen, so it needs a better graphics card than playing does. Fewer screens cost less.
 - Its screens don't show the text that the game draws over the map, such as the song title.
 - In free-roam sections, every screen shows the same movement: these sections have no hits to replay.

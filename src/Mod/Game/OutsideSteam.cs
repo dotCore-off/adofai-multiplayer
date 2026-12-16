@@ -1,149 +1,94 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Steam considère le jeu comme ouvert tant qu'un programme issu du jeu tourne encore, même lancé indirectement.
-    /// Tout ce que le mod ouvre passe donc par ici, et plus rien ne doit naître du jeu pendant qu'il se ferme.
+    /// Ouvre un programme sans qu'il appartienne au jeu : c'est le bureau de Windows qui le lance, à notre demande.
+    /// Steam considère le jeu comme ouvert tant qu'un programme issu du jeu tourne, et Edge reste en arrière-plan une fois sa fenêtre
+    /// fermée. Le lancer d'ici en déclarant un autre parent ne suffit pas : l'overlay de Steam intercepte toute création de processus
+    /// dans le jeu, s'ajoute au programme et lui redonne l'environnement du jeu.
     /// </summary>
     internal static class OutsideSteam
     {
-        /// <summary>Lance un programme comme si l'utilisateur l'avait ouvert depuis le bureau : il n'appartient pas au jeu.</summary>
+        /// <param name="program">Programme, ou adresse à ouvrir dans le navigateur habituel.</param>
         public static void Start(string program, string arguments = "")
         {
-            IntPtr parent = IntPtr.Zero, token = IntPtr.Zero, environment = IntPtr.Zero, attributes = IntPtr.Zero, value = IntPtr.Zero;
-            bool initialized = false;
+            int initialized = CoInitializeEx(IntPtr.Zero, 2);
+            IntPtr windows = IntPtr.Zero, desktop = IntPtr.Zero, provider = IntPtr.Zero, browser = IntPtr.Zero, view = IntPtr.Zero,
+                folder = IntPtr.Zero, dual = IntPtr.Zero, application = IntPtr.Zero, shell = IntPtr.Zero, file = IntPtr.Zero;
+            IntPtr empty = Marshal.AllocCoTaskMem(VariantSize), text = Marshal.AllocCoTaskMem(VariantSize);
             try
             {
+                for (int i = 0; i < VariantSize; i++)
+                {
+                    Marshal.WriteByte(empty, i, 0);
+                    Marshal.WriteByte(text, i, 0);
+                }
+                // La fenêtre du bureau, puis l'objet « Shell.Application » qui vit dans son processus.
+                Check(CoCreateInstance(ref ShellWindows, IntPtr.Zero, LocalServer, ref IShellWindows, out windows));
+                Check(Method<FindWindow>(windows, 15)(windows, empty, empty, DesktopWindow, out _, NeedObject, out desktop));
+                provider = Query(desktop, IServiceProvider);
+                Check(Method<QueryService>(provider, 3)(provider, ref TopLevelBrowser, ref IShellBrowser, out browser));
+                Check(Method<GetObject>(browser, 15)(browser, out view));
+                Check(Method<GetItem>(view, 15)(view, 0, ref IDispatch, out folder));
+                dual = Query(folder, IShellFolderViewDual);
+                Check(Method<GetObject>(dual, 7)(dual, out application));
+                shell = Query(application, IShellDispatch2);
+
                 GetWindowThreadProcessId(GetShellWindow(), out int explorer);
-                parent = OpenProcess(ProcessCreateProcess | ProcessQueryLimitedInformation, false, explorer);
-                Check(parent != IntPtr.Zero);
-                // L'environnement du bureau, sans les variables par lesquelles Steam reconnaît ses jeux.
-                Check(OpenProcessToken(parent, TokenQuery | TokenDuplicate, out token));
-                Check(CreateEnvironmentBlock(out environment, token, false));
-
-                var size = IntPtr.Zero;
-                InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size); // donne seulement la taille
-                attributes = Marshal.AllocHGlobal(size);
-                initialized = InitializeProcThreadAttributeList(attributes, 1, 0, ref size);
-                Check(initialized);
-                value = Marshal.AllocHGlobal(IntPtr.Size);
-                Marshal.WriteIntPtr(value, parent);
-                Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)AttributeParentProcess, value, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero));
-
-                var startup = new StartupInfoEx { Size = Marshal.SizeOf(typeof(StartupInfoEx)), Attributes = attributes };
-                var command = new StringBuilder("\"" + program + "\" " + arguments);
-                Check(CreateProcess(program, command, IntPtr.Zero, IntPtr.Zero, false, ExtendedStartupInfoPresent | CreateUnicodeEnvironment,
-                    environment, Path.GetDirectoryName(program), ref startup, out var created));
-                CloseHandle(created.Thread);
-                CloseHandle(created.Process);
+                AllowSetForegroundWindow(explorer); // sinon la fenêtre s'ouvrirait derrière le jeu
+                file = Marshal.StringToBSTR(program);
+                Marshal.WriteInt16(text, 8); // VT_BSTR
+                Marshal.WriteIntPtr(text, 8, Marshal.StringToBSTR(arguments));
+                Check(Method<ShellExecute>(shell, 31)(shell, file, text, empty, empty, empty));
             }
             finally
             {
-                if (initialized) DeleteProcThreadAttributeList(attributes);
-                Marshal.FreeHGlobal(attributes);
-                Marshal.FreeHGlobal(value);
-                if (environment != IntPtr.Zero) DestroyEnvironmentBlock(environment);
-                if (token != IntPtr.Zero) CloseHandle(token);
-                if (parent != IntPtr.Zero) CloseHandle(parent);
+                foreach (var pointer in new[] { shell, application, dual, folder, view, browser, provider, desktop, windows })
+                    if (pointer != IntPtr.Zero) Marshal.Release(pointer);
+                Marshal.FreeBSTR(Marshal.ReadIntPtr(text, 8));
+                Marshal.FreeBSTR(file);
+                Marshal.FreeCoTaskMem(empty);
+                Marshal.FreeCoTaskMem(text);
+                if (initialized >= 0) CoUninitialize();
             }
         }
 
-        /// <summary>Ouvre une adresse dans le navigateur habituel.</summary>
-        public static void OpenUrl(string url) =>
-            Start(Path.Combine(Environment.SystemDirectory, "rundll32.exe"), "url.dll,FileProtocolHandler " + url);
+        // Appels directs aux interfaces du bureau, par leur rang dans la table des méthodes : Mono ne sait pas s'en servir autrement.
 
-        /// <summary>
-        /// Quand le jeu se ferme, le gestionnaire de plantages d'Unity se relance pour quelques millisecondes. Si Steam voit passer
-        /// ce processus, il peut rester bloqué dessus. L'arrêter avant évite cette relance ; le jeu n'en a plus besoin à ce stade.
-        /// </summary>
-        public static void StopCrashHandler()
-        {
-            int game;
-            using (var current = Process.GetCurrentProcess()) game = current.Id;
-            foreach (int id in Children(game, "UnityCrashHandler"))
-            {
-                var handler = OpenProcess(ProcessTerminate, false, id);
-                if (handler == IntPtr.Zero) continue;
-                TerminateProcess(handler, 0);
-                CloseHandle(handler);
-            }
-        }
+        private static T Method<T>(IntPtr target, int index) where T : Delegate =>
+            Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(target), index * IntPtr.Size));
 
-        private static List<int> Children(int parent, string name)
+        private static IntPtr Query(IntPtr target, Guid type)
         {
-            var found = new List<int>();
-            var snapshot = CreateToolhelp32Snapshot(SnapProcess, 0);
-            if (snapshot == InvalidHandle) return found;
-            var entry = new ProcessEntry { Size = Marshal.SizeOf(typeof(ProcessEntry)) };
-            for (bool more = Process32First(snapshot, ref entry); more; more = Process32Next(snapshot, ref entry))
-                if (entry.ParentId == parent && entry.File.StartsWith(name, StringComparison.OrdinalIgnoreCase)) found.Add(entry.Id);
-            CloseHandle(snapshot);
+            Check(Marshal.QueryInterface(target, ref type, out var found));
             return found;
         }
 
-        private static void Check(bool success)
+        private static void Check(int result)
         {
-            if (!success) throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (result != 0) throw new InvalidOperationException("The Windows desktop did not answer (0x" + result.ToString("X8") + ").");
         }
 
-        // ---- Windows ----
+        private const int VariantSize = 24, LocalServer = 4, DesktopWindow = 8, NeedObject = 1;
+        private static Guid ShellWindows = new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"), IShellWindows = new Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85"),
+            IServiceProvider = new Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), TopLevelBrowser = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"),
+            IShellBrowser = new Guid("000214E2-0000-0000-C000-000000000046"), IDispatch = new Guid("00020400-0000-0000-C000-000000000046"),
+            IShellFolderViewDual = new Guid("E7A1AF80-4D96-11CF-960C-0080C7F4EE85"), IShellDispatch2 = new Guid("A4C6892C-3BA9-11D2-9DEA-00C04FB16162");
 
-        private const int ProcessTerminate = 0x1, ProcessCreateProcess = 0x80, ProcessQueryLimitedInformation = 0x1000;
-        private const int TokenDuplicate = 0x2, TokenQuery = 0x8;
-        private const int AttributeParentProcess = 0x20000;
-        private const int CreateUnicodeEnvironment = 0x400, ExtendedStartupInfoPresent = 0x80000;
-        private const int SnapProcess = 0x2;
-        private static readonly IntPtr InvalidHandle = new IntPtr(-1);
+        private delegate int FindWindow(IntPtr self, IntPtr location, IntPtr root, int kind, out int window, int options, out IntPtr found);
+        private delegate int QueryService(IntPtr self, ref Guid service, ref Guid type, out IntPtr found);
+        private delegate int GetObject(IntPtr self, out IntPtr found);
+        private delegate int GetItem(IntPtr self, int item, ref Guid type, out IntPtr found);
+        /// <summary>Les quatre VARIANT sont passés par valeur, ce qui revient à leur adresse en 64 bits.</summary>
+        private delegate int ShellExecute(IntPtr self, IntPtr file, IntPtr arguments, IntPtr folder, IntPtr verb, IntPtr show);
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct StartupInfoEx
-        {
-            public int Size;
-            public IntPtr Reserved, Desktop, Title;
-            public int X, Y, Width, Height, CharsX, CharsY, Fill, Flags;
-            public short Show, Reserved2Size;
-            public IntPtr Reserved2, Input, Output, Error, Attributes;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct ProcessInformation
-        {
-            public IntPtr Process, Thread;
-            public int ProcessId, ThreadId;
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct ProcessEntry
-        {
-            public int Size, Usage, Id;
-            public IntPtr Heap;
-            public int Module, Threads, ParentId, Priority, Flags;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string File;
-        }
-
+        [DllImport("ole32.dll")] private static extern int CoInitializeEx(IntPtr reserved, int model);
+        [DllImport("ole32.dll")] private static extern void CoUninitialize();
+        [DllImport("ole32.dll")] private static extern int CoCreateInstance(ref Guid type, IntPtr outer, int context, ref Guid wanted, out IntPtr created);
         [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr window, out int process);
-        [DllImport("kernel32.dll", SetLastError = true)] private static extern IntPtr OpenProcess(int access, bool inherit, int id);
-        [DllImport("kernel32.dll")] private static extern bool TerminateProcess(IntPtr process, int exitCode);
-        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
-        [DllImport("advapi32.dll", SetLastError = true)] private static extern bool OpenProcessToken(IntPtr process, int access, out IntPtr token);
-        [DllImport("userenv.dll", SetLastError = true)] private static extern bool CreateEnvironmentBlock(out IntPtr environment, IntPtr token, bool inherit);
-        [DllImport("userenv.dll")] private static extern bool DestroyEnvironmentBlock(IntPtr environment);
-        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
-        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr attribute, IntPtr value, IntPtr size, IntPtr previous, IntPtr returned);
-        [DllImport("kernel32.dll")] private static extern void DeleteProcThreadAttributeList(IntPtr list);
-        [DllImport("kernel32.dll", EntryPoint = "CreateProcessW", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool CreateProcess(string program, StringBuilder command, IntPtr processSecurity, IntPtr threadSecurity, bool inherit,
-            int flags, IntPtr environment, string folder, ref StartupInfoEx startup, out ProcessInformation created);
-        [DllImport("kernel32.dll")] private static extern IntPtr CreateToolhelp32Snapshot(int flags, int process);
-        [DllImport("kernel32.dll", EntryPoint = "Process32FirstW", CharSet = CharSet.Unicode)] private static extern bool Process32First(IntPtr snapshot, ref ProcessEntry entry);
-        [DllImport("kernel32.dll", EntryPoint = "Process32NextW", CharSet = CharSet.Unicode)] private static extern bool Process32Next(IntPtr snapshot, ref ProcessEntry entry);
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int process);
     }
 }
