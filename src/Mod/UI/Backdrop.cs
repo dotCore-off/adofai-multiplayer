@@ -16,6 +16,10 @@ namespace TournoiDelom.UI
         private readonly List<Camera> _cameras = new List<Camera>();
         private RenderTexture _scene, _picture;
         private Texture _wantedPicture, _blurredPicture;
+        /// <summary>Copie de <see cref="_picture"/> sans vert, pour les panneaux du mode stream, et l'image dont elle vient.</summary>
+        private Texture2D _panels;
+        private Texture _panelsPicture;
+        private bool _wantsPanels;
         private int _sceneWantedAt = -10;
         private float _nextScene;
         private bool _failed;
@@ -27,6 +31,7 @@ namespace TournoiDelom.UI
             Application.onBeforeRender -= Render;
             Release(ref _scene);
             Release(ref _picture);
+            if (_panels != null) UnityEngine.Object.Destroy(_panels);
         }
 
         /// <summary>Le jeu, flouté en direct, derrière les menus.</summary>
@@ -45,6 +50,15 @@ namespace TournoiDelom.UI
             if (Event.current.type != EventType.Repaint) return;
             _wantedPicture = picture;
             Draw(picture != null && picture == _blurredPicture ? _picture : null, left, right, 0.62f);
+        }
+
+        /// <summary>La même image floutée, à mettre dans des panneaux posés sur fond vert. Null tant qu'elle n'est pas prête.</summary>
+        public Texture ForPanels(Texture picture)
+        {
+            if (Event.current.type != EventType.Repaint) return null;
+            _wantedPicture = picture;
+            _wantsPanels = true;
+            return picture != null && picture == _panelsPicture ? _panels : null;
         }
 
         private static void Draw(Texture image, Color left, Color right, float dim)
@@ -78,6 +92,8 @@ namespace TournoiDelom.UI
                     _blurredPicture = _wantedPicture;
                     if (_wantedPicture != null) Blur(_wantedPicture, ref _picture);
                 }
+                if (_wantsPanels && _blurredPicture != null && _panelsPicture != _blurredPicture) RemoveGreen();
+                _wantsPanels = false;
                 if (Time.frameCount - _sceneWantedAt > 1 || Time.realtimeSinceStartup < _nextScene) return;
                 _nextScene = Time.realtimeSinceStartup + SceneInterval;
                 RenderScene();
@@ -112,6 +128,33 @@ namespace TournoiDelom.UI
                 Blur(shot, ref _scene);
             }
             finally { RenderTexture.ReleaseTemporary(shot); }
+        }
+
+        /// <summary>
+        /// Le filtre d'incrustation compare les teintes, même sombres : un fond verdâtre, jaune ou cyan percerait les panneaux.
+        /// Le vert est donc limité à la moyenne du rouge et du bleu, ce qui tient chaque teinte aussi loin du vert pur qu'un gris.
+        /// L'image est petite et n'est relue qu'une fois par map.
+        /// </summary>
+        private void RemoveGreen()
+        {
+            if (_panels == null || _panels.width != _picture.width)
+            {
+                if (_panels != null) UnityEngine.Object.Destroy(_panels);
+                _panels = new Texture2D(_picture.width, _picture.height, TextureFormat.RGBA32, false)
+                    { name = "TournoiDelom Panels", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            }
+            RenderTexture.active = _picture;
+            _panels.ReadPixels(new Rect(0, 0, _picture.width, _picture.height), 0, 0, false);
+            var pixels = _panels.GetPixels32();
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var p = pixels[i];
+                // Opaque : une image transparente laisserait passer le fond vert.
+                pixels[i] = new Color32(p.r, (byte)Math.Min(p.g, (p.r + p.b) / 2), p.b, 255);
+            }
+            _panels.SetPixels32(pixels);
+            _panels.Apply(false);
+            _panelsPicture = _blurredPicture;
         }
 
         private static int WidthFor(float aspect) => Mathf.Clamp(Mathf.RoundToInt(Height * aspect), 16, Height * 4);

@@ -32,8 +32,6 @@ namespace TournoiDelom.Game
         private const double MaxOutroSeconds = 4;
         /// <summary>Une musique absente ou illisible ne doit pas bloquer le départ.</summary>
         private const double MaxSongSeconds = 15;
-        /// <summary>Temps laissé à la fin d'une map montrée avant de revenir au menu.</summary>
-        private const double ShowcaseOutroSeconds = 3;
         /// <summary>Bornes du retard de la vue tournoi, en secondes. Le serveur attend les spectateurs plus longtemps que le maximum.</summary>
         public const int MinTournamentDelay = 2, MaxTournamentDelay = 10;
 
@@ -391,12 +389,13 @@ namespace TournoiDelom.Game
             _hits.Add(new HitInfo { J = judgement, Ms = (float)Math.Round(ms, 1), F = floor, L = landed });
         }
 
-        /// <summary>Différé à la prochaine frame : le jeu met encore à jour ses compteurs pendant l'appel.</summary>
+        /// <summary>
+        /// Différé à la prochaine frame : le jeu met encore à jour ses compteurs pendant l'appel.
+        /// Un spectateur attend la fin de la partie, et une map montrée reste à l'écran jusqu'à ce qu'on l'arrête.
+        /// </summary>
         internal void OnLevelEnded(PlayStatus status)
         {
-            if (Phase != LocalPhase.Playing) return;
-            if (_showcase) _leaveAt = _leaveAt ?? Now + ShowcaseOutroSeconds;
-            else if (!_spectating && _pendingEnd == null) _pendingEnd = status;
+            if (Phase == LocalPhase.Playing && !_spectating && _pendingEnd == null) _pendingEnd = status;
         }
 
         internal void TogglePrompt()

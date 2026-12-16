@@ -62,6 +62,8 @@ namespace TournoiDelom.Game.Tournament
         /// <summary>Le niveau du jeu est celui de <see cref="Map"/>, ou le devient.</summary>
         private bool IsLoaded => !_wanted && _match.IsShowcasing && _match.Stage.Active;
         public bool IsPlaying => IsLoaded && _match.IsReplaying;
+        /// <summary>La dernière tuile est atteinte : la map reste à l'écran jusqu'à ce qu'on l'arrête ou qu'on en choisisse une autre.</summary>
+        public bool IsOver => IsPlaying && Details.Seconds > 0 && Details.Elapsed >= Details.Seconds;
 
         /// <summary>Ce qui se passe quand rien n'est joué, ou null.</summary>
         public string Status =>
@@ -132,8 +134,6 @@ namespace TournoiDelom.Game.Tournament
             }
             if (IsActive && (!visible || !CanPlay)) Stop();
             Details.Update(Map, _path, _searched, IsPlaying);
-            // Certaines maps ne finissent pas sur un portail : la dernière tuile compte aussi comme la fin.
-            if (IsPlaying && Details.Seconds > 0 && Details.Elapsed >= Details.Seconds) _match.OnLevelEnded(PlayStatus.Finished);
             if (!visible || !CanPlay)
             {
                 _downloading = false; // le délai d'un téléchargement ne court pas pendant qu'on ne le suit plus

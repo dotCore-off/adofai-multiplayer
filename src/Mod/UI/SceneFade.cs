@@ -6,7 +6,7 @@ namespace TournoiDelom.UI
 {
     /// <summary>
     /// Fondu enchaîné : une photo de l'écran est prise juste avant le changement, puis s'efface par-dessus la nouvelle scène.
-    /// Là où les deux scènes ont le même fond vert, il le reste pendant tout le fondu.
+    /// Pas sur fond vert : les teintes intermédiaires entre le vert et les panneaux échapperaient en partie à l'incrustation.
     /// </summary>
     internal sealed class SceneFade
     {
@@ -34,12 +34,14 @@ namespace TournoiDelom.UI
         }
 
         /// <summary>L'image est entièrement dessinée : c'est le moment de la photo.</summary>
-        public void EndOfFrame()
+        /// <param name="cut">La nouvelle scène remplace l'ancienne d'un coup, sans fondu.</param>
+        public void EndOfFrame(bool cut)
         {
             if (_change == null) return;
             var change = _change;
             _change = null;
-            _left = _drawnFrame == Time.frameCount && Take() ? 1 : 0;
+            _left = !cut && _drawnFrame == Time.frameCount && Take() ? 1 : 0;
+            if (cut) Release(); // un fondu commencé juste avant s'arrête là
             change();
         }
 

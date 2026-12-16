@@ -93,7 +93,7 @@ The best team earns a point. A tie, a match stopped by the host or a map played 
 
 ### Tournament view
 
-A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the messages of the chat. To write in the chat from this view, use the window of the stream mode. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade. The song plays only once, for all the screens.
+A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the messages of the chat. To write in the chat from this view, use the window of the stream mode. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade, or a clean cut in stream mode. The song plays only once, for all the screens.
 
 There are two ways to open it:
 
@@ -122,7 +122,7 @@ Without teams, players are split between the two sides and the center shows the 
 Tick **Stream mode** in the controls of the tournament view before you go live:
 
 - **The controls move to a separate window**: start and forced start, emotes, mappool, showcase, roulette, points, chat, screens and delay. Nothing shows up in the game when you use them, not even the mouse pointer. If you close the window, the controls come back in the game, with a button to open it again.
-- **The background turns green** (`#00FF00`), and the panels become opaque. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
+- **The background turns green** (`#00FF00`), and the panels become opaque, with the blurred picture of the map behind them. The greens of that picture are toned down, so that the panels are not keyed out. The scenes change without a fade, which would mix the green with the panels. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
 - **The map panel takes the full width** while the players play, in place of the chat and of the ranking.
 - **Player screens only**, in the window, hides everything else and makes the screens bigger, for a stream that has its own layout.
 
@@ -158,7 +158,7 @@ The pool and its picks and bans are saved in `Mappool.json`, in the folder of th
 
 The third scene presents a map between two matches, with its picture, its numbers, its place in the mappool and the preview of its song. Then **Play map** plays it on a big screen in autoplay, with the rules of the room (speed, judgement...) and its progress above.
 
-- It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool selects another one and plays its preview. **Stop** goes back from the autoplay to the preview.
+- It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool selects another one and plays its preview. At the end, the map stays on screen: **Stop** goes back from the autoplay to the preview.
 - Official levels have no preview, and the preview follows the **map music** button.
 - The **Show** button next to each map in the stream window, and the **Showcase** tool of the mappool scene, select a map from any scene. It starts only once you click **Play map**.
 - A map shown here is not put in the room, so it is not marked as picked and the players don't load it. It is downloaded first if needed.
@@ -177,7 +177,7 @@ The other metrics break ties. If everything is identical, the win is shared. A p
 
 ## Host the server
 
-[This guide](deploy/GUIDE.md) (in French) installs and updates the server on Debian 13.
+[This guide](deploy/GUIDE.md) installs and updates the server on Debian 13.
 
 The address of the server is written in `src/Mod/Net/GameServer.cs`. To move the server, change it there and release a new version of the mod.
 

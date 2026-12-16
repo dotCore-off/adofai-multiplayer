@@ -276,7 +276,7 @@ namespace TournoiDelom.UI
         {
             map = _showcase.Map == null ? null : MapLibrary.DisplayTitle(_showcase.Map),
             id = Labels().Find(l => l.Map.Is(_showcase.Map)).Map?.Uid,
-            status = ShowcaseText() ?? (_showcase.IsPlaying ? "Playing" : "Ready to play"),
+            status = ShowcaseText() ?? (_showcase.IsOver ? "Finished" : _showcase.IsPlaying ? "Playing" : "Ready to play"),
             active = _showcase.IsActive,
             canPlay = _showcase.CanPlay,
             canShow = _showcase.CanShow

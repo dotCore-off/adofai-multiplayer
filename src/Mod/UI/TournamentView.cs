@@ -108,7 +108,7 @@ namespace TournoiDelom.UI
         /// <summary>À appeler à chaque image tant qu'une room est ouverte, même si la vue est masquée : une map montrée s'arrête avec elle.</summary>
         public void UpdateShowcase(bool shown) => _showcase.Update(shown && _scene == Scene.Showcase);
 
-        public void EndOfFrame() => _fade.EndOfFrame();
+        public void EndOfFrame() => _fade.EndOfFrame(cut: Streaming);
 
         /// <summary>L'extrait à jouer est celui de la map présentée, et non de celle de la room.</summary>
         public bool IsShowcase => _scene == Scene.Showcase;
@@ -204,8 +204,13 @@ namespace TournoiDelom.UI
         {
             float middle = Theme.Width / 2;
             bool teams = Rules.Teams, controls = ShowsControls, repaint = Event.current.type == EventType.Repaint;
-            if (Streaming) Theme.Fill(new Rect(0, 0, Theme.Width, Theme.Height), Theme.Chroma);
-            else _backdrop.DrawPicture(_scene == Scene.Showcase ? _showcase.Details.Image : _details.Image, Theme.Fire, Theme.Ice);
+            var picture = _scene == Scene.Showcase ? _showcase.Details.Image : _details.Image;
+            if (Streaming)
+            {
+                Theme.Fill(new Rect(0, 0, Theme.Width, Theme.Height), Theme.Chroma);
+                Theme.Behind = _backdrop.ForPanels(picture);
+            }
+            else _backdrop.DrawPicture(picture, Theme.Fire, Theme.Ice);
             if (_scene == Scene.Showcase)
             {
                 DrawShowcase(controls, repaint);

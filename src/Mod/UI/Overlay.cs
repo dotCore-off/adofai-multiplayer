@@ -215,6 +215,7 @@ namespace TournoiDelom.UI
             GUI.depth = -100;
             Theme.Begin();
             Theme.Solid = _tournament.Streaming && ShowsTournament;
+            Theme.Behind = null; // la vue tournoi donne la sienne
             // Dessiné en dernier pour passer au-dessus, mais servi en premier pour les clics.
             bool repaint = Event.current.type == EventType.Repaint;
             if (!repaint) _debug.Draw();

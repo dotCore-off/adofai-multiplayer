@@ -36,6 +36,10 @@ namespace TournoiDelom.UI
         public static readonly Color Chroma = new Color(0, 1, 0);
         /// <summary>Sur fond vert : panneaux opaques et aucune lueur, car le vert qui transparaît ferait des trous dans l'image.</summary>
         public static bool Solid { get; set; }
+        /// <summary>Sur fond vert : image floutée qui sert de fond à chaque panneau, ou null pour une couleur unie.</summary>
+        public static Texture Behind { get; set; }
+        /// <summary>Part de la couleur du panneau par-dessus cette image : le texte reste lisible même si elle est très claire.</summary>
+        private const float PaneOverPicture = 0.78f;
 
         public static Color Of(Protocol.Team team) => team == Protocol.Team.Red ? Fire : team == Protocol.Team.Blue ? Ice : Text;
 
@@ -166,7 +170,9 @@ namespace TournoiDelom.UI
         public static void Glass(Rect r, float opacity = 0.62f)
         {
             Halo(r, new Color(0, 0, 0, 0.4f));
-            Round(r, Fade(Pane, Solid ? 1 : opacity));
+            bool picture = Solid && Behind != null;
+            if (picture) Picture(r, Behind);
+            Round(r, Fade(Pane, picture ? PaneOverPicture : Solid ? 1 : opacity));
             Outline(r, new Color(0.72f, 0.8f, 1f, 0.16f));
         }
 

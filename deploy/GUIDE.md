@@ -1,20 +1,20 @@
-# Installer le serveur sur Debian 13
+# Install the server on Debian 13
 
-Le mod se connecte toujours à `57.128.22.118`, sur le port TCP **27500**. Ce guide installe le serveur sur cette machine. Il n'y a rien à compiler, et pas besoin d'installer .NET : il est inclus.
+The mod always connects to `57.128.22.118`, on TCP port **27500**. This guide installs the server on that machine. There is nothing to compile, and no need to install .NET: it is included.
 
-## 1. Se connecter à la machine
+## 1. Connect to the machine
 
-Depuis votre PC, dans PowerShell :
+From your PC, in PowerShell:
 
 ```
 ssh debian@57.128.22.118
 ```
 
-Remplacez `debian` par votre utilisateur si ce n'est pas celui-là. Il doit pouvoir utiliser `sudo`.
+Replace `debian` with your own user if it is a different one. This user must be allowed to use `sudo`.
 
-## 2. Installer
+## 2. Install
 
-Sur la machine, collez ces trois lignes :
+On the machine, paste these three lines:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y curl
@@ -22,11 +22,11 @@ curl -fL https://github.com/dotCore-off/adofai-multiplayer/releases/latest/downl
 sudo bash tournoidelom-server/install.sh
 ```
 
-L'installation se termine par « Le serveur tourne sur le port 27500. » Le serveur redémarre ensuite tout seul, après un plantage comme après un redémarrage de la machine.
+The installation ends with "The server is running on port 27500." From then on, the server restarts by itself, after a crash as well as after a reboot of the machine.
 
-### Ou avec Docker
+### Or with Docker
 
-Choisissez l'une ou l'autre méthode, pas les deux : elles utilisent le même port.
+Choose one method or the other, not both: they use the same port.
 
 ```bash
 sudo apt-get install -y git
@@ -36,7 +36,7 @@ sudo docker build -f src/Server/Dockerfile -t tournoidelom .
 sudo docker run -d --name tournoidelom --restart unless-stopped -p 27500:27500 tournoidelom
 ```
 
-Pour mettre à jour, dans le même dossier :
+To update, in the same folder:
 
 ```bash
 git pull
@@ -45,50 +45,50 @@ sudo docker rm -f tournoidelom
 sudo docker run -d --name tournoidelom --restart unless-stopped -p 27500:27500 tournoidelom
 ```
 
-`sudo docker logs -f tournoidelom` affiche ce qu'il se passe.
+`sudo docker logs -f tournoidelom` shows what is going on.
 
-**« permission denied while trying to connect to the docker API »** : votre utilisateur n'a pas le droit d'utiliser Docker. Ajoutez `sudo` devant la commande, comme ci-dessus.
+**"permission denied while trying to connect to the docker API"**: your user is not allowed to use Docker. Add `sudo` before the command, as above.
 
-## 3. Ouvrir le port 27500
+## 3. Open port 27500
 
-- **`ufw` sur la machine** : s'il est actif, le script a déjà ouvert le port. Docker l'ouvre lui-même, sans passer par `ufw`.
-- **Autre pare-feu sur la machine** (nftables, iptables) : autorisez le port TCP 27500 en entrée.
-- **Pare-feu de l'hébergeur** : s'il est activé dans son espace client, ajoutez-y une règle qui autorise le port TCP 27500.
+- **`ufw` on the machine**: if it is active, the script has already opened the port. Docker opens it by itself, without going through `ufw`.
+- **Another firewall on the machine** (nftables, iptables): allow incoming connections on TCP port 27500.
+- **Firewall of the hosting provider**: if it is turned on in your customer account, add a rule that allows TCP port 27500.
 
-## 4. Vérifier depuis votre PC
+## 4. Check from your PC
 
-Dans PowerShell :
+In PowerShell:
 
 ```
 Test-NetConnection 57.128.22.118 -Port 27500
 ```
 
-`TcpTestSucceeded : True` veut dire que les joueurs peuvent se connecter. Lancez le jeu, appuyez sur F8, entrez un nom et cliquez sur **Connect**.
+`TcpTestSucceeded : True` means that players can connect. Start the game, press F8, enter a name and click **Connect**.
 
-## Mettre à jour
+## Update
 
-Avec Docker, les commandes sont à l'étape 2. Sinon, reprenez les deux dernières lignes de l'étape 2. Les rooms ouvertes sont fermées, donc évitez de le faire pendant un match.
+With Docker, the commands are in step 2. Otherwise, run the last two lines of step 2 again. This closes the open rooms, so avoid doing it during a match.
 
-Le mod et le serveur doivent parler la même version du protocole. Si ce n'est plus le cas, le serveur l'annonce au joueur au moment de la connexion : mettez à jour les deux.
+The mod and the server must use the same version of the protocol. When they no longer do, the server tells players as they connect: update both.
 
-## Au quotidien
+## Day to day
 
-Ces commandes, comme celles de la suite, sont pour l'installation sans Docker.
+These commands, like those in the rest of this guide, are for the installation without Docker.
 
-| Besoin | Commande |
+| To do | Command |
 |---|---|
-| Voir si le serveur tourne | `systemctl status tournoidelom` |
-| Suivre ce qu'il se passe | `journalctl -u tournoidelom -f` |
-| Redémarrer | `sudo systemctl restart tournoidelom` |
-| Arrêter | `sudo systemctl stop tournoidelom` |
+| See whether the server is running | `systemctl status tournoidelom` |
+| Follow what is going on | `journalctl -u tournoidelom -f` |
+| Restart | `sudo systemctl restart tournoidelom` |
+| Stop | `sudo systemctl stop tournoidelom` |
 
-## Si ça ne marche pas
+## If it doesn't work
 
-- **`TcpTestSucceeded : False` alors que le serveur tourne** : un pare-feu bloque le port, voir l'étape 3.
-- **Le serveur ne démarre pas** : `journalctl -u tournoidelom -n 50` donne la raison. « Cannot open port 27500 » veut dire qu'un autre programme utilise déjà ce port ; `sudo ss -ltnp 'sport = :27500'` montre lequel.
-- **Le port répond mais le jeu ne se connecte pas** : `python3 tournoidelom-server/check.py 127.0.0.1 27500`, sur la machine, se connecte comme un joueur et crée une room.
+- **`TcpTestSucceeded : False` although the server is running**: a firewall blocks the port, see step 3.
+- **The server doesn't start**: `journalctl -u tournoidelom -n 50` gives the reason. "Cannot open port 27500" means that another program already uses this port; `sudo ss -ltnp 'sport = :27500'` shows which one.
+- **The port answers but the game doesn't connect**: on the machine, `python3 tournoidelom-server/check.py 127.0.0.1 27500` connects like a player and creates a room.
 
-## Désinstaller
+## Uninstall
 
 ```bash
 sudo systemctl disable --now tournoidelom
@@ -96,4 +96,4 @@ sudo rm -r /opt/tournoidelom /etc/systemd/system/tournoidelom.service
 sudo systemctl daemon-reload
 ```
 
-`ufw` garde sa règle : `sudo ufw delete allow 27500/tcp` la retire.
+`ufw` keeps its rule: `sudo ufw delete allow 27500/tcp` removes it.
