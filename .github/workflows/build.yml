@@ -49,8 +49,10 @@ jobs:
           journalctl -u tournoidelom --no-pager | grep "Server stopped"
       - name: Run on Debian 13, with only what install.sh installs
         run: |
+          # Docker's own errors become annotations, which are readable without signing in to GitHub.
+          for i in 1 2 3; do error=$(docker pull -q debian:13 2>&1) && break; echo "::warning::$(echo "$error" | tr '\n' ' ')"; sleep 15; done
           docker run -d --name debian --network host -v "$PWD/out/tournoidelom-server:/server:ro" debian:13 \
-            bash -c "apt-get update -qq && apt-get install -y -qq libssl3t64 libstdc++6 iproute2 >/dev/null && exec bash -c 'cp /server/TournoiDelom.Server /tmp/s && chmod +x /tmp/s && exec /tmp/s --port 7778'"
+            bash -c "apt-get update -qq && apt-get install -y -qq libssl3t64 libstdc++6 iproute2 >/dev/null && exec bash -c 'cp /server/TournoiDelom.Server /tmp/s && chmod +x /tmp/s && exec /tmp/s --port 7778'" 2>error.txt || { echo "::error::$(tr '\n' ' ' <error.txt)"; exit 1; }
           for i in $(seq 60); do docker logs debian 2>&1 | grep -q "ready on port" && break; sleep 1; done
           docker logs debian
           python3 deploy/check.py 127.0.0.1 7778
