@@ -93,7 +93,7 @@ The best team earns a point. A tie, a match stopped by the host or a map played 
 
 ### Tournament view
 
-A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the messages of the chat. To write in the chat from this view, use the window of the stream mode. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade, or a clean cut in stream mode. The song plays only once, for all the screens.
+A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the messages of the chat. To write in the chat from this view, use the window of the stream mode. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade. The song plays only once, for all the screens.
 
 There are two ways to open it:
 
@@ -122,7 +122,8 @@ Without teams, players are split between the two sides and the center shows the 
 Tick **Stream mode** in the controls of the tournament view before you go live:
 
 - **The controls move to a separate window**: start and forced start, emotes, mappool, showcase, roulette, points, chat, screens and delay. Nothing shows up in the game when you use them, not even the mouse pointer. If you close the window, the controls come back in the game, with a button to open it again.
-- **The background turns green** (`#00FF00`), and the panels become opaque, with the blurred picture of the map behind them. The greens of that picture are toned down, so that the panels are not keyed out. The scenes change without a fade, which would mix the green with the panels. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
+- **The background turns green** (`#00FF00`), and the panels become opaque, with the blurred picture of the map behind them. The greens of that picture are toned down, so that the panels are not keyed out. When the scene changes, only what isn't green fades. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
+- **The header only keeps the two teams**: their color, their name if you changed it, and one box per point needed to win. Empty boxes let your own background through. Without teams and in the Showcase scene, there is no header and the rest gets the room.
 - **The map panel takes the full width** while the players play, in place of the chat and of the ranking.
 - **Player screens only**, in the window, hides everything else and makes the screens bigger, for a stream that has its own layout.
 

@@ -251,6 +251,7 @@ namespace TournoiDelom.UI
             var category = Theme.OfCategory(map.Category);
 
             float glow = current ? 0.75f + 0.25f * Mathf.Sin(Time.realtimeSinceStartup * 3) : 0.7f;
+            Theme.MarkOpaque(r);
             Theme.Halo(r, picked ? Theme.Fade(team, glow) : new Color(0, 0, 0, 0.4f));
             Theme.Round(r, Color.Lerp(new Color(0.06f, 0.08f, 0.15f), category, 0.22f));
             if (item.Image != null) Theme.Picture(r, item.Image);

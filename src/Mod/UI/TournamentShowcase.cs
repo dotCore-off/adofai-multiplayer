@@ -41,8 +41,8 @@ namespace TournoiDelom.UI
             else
             {
                 float cards = Theme.Height - 16 - ShowCardHeight;
-                DrawShowcaseTitle(new Rect(16, 12, Theme.Width - 32, ShowTitleHeight));
-                float top = 12 + ShowTitleHeight + 10 + ShowBarHeight + 6;
+                if (!Streaming) DrawShowcaseTitle(new Rect(16, 12, Theme.Width - 32, ShowTitleHeight));
+                float top = (Streaming ? 16 : 12 + ShowTitleHeight + 10) + ShowBarHeight + 6;
                 var screen = Fit(Rect.MinMaxRect(16, top, Theme.Width - 16, cards - 12), aspect);
                 DrawShowcaseProgress(new Rect(screen.x, top - ShowBarHeight - 6, screen.width, ShowBarHeight));
                 DrawMainScreen(screen);
@@ -60,7 +60,6 @@ namespace TournoiDelom.UI
 
         private void DrawShowcaseTitle(Rect r)
         {
-            if (Streaming) Theme.Glass(r);
             Theme.Label(new Rect(r.x + 20, r.y + 8, r.width - 40, 48), Room.Name, 38, Theme.Text, true, TextAnchor.MiddleCenter);
             Theme.Label(new Rect(r.x + 20, r.y + 56, r.width - 40, 28), "Map showcase", 21, Theme.Muted, false, TextAnchor.MiddleCenter);
         }
@@ -83,6 +82,7 @@ namespace TournoiDelom.UI
 
         private void DrawMainScreen(Rect r)
         {
+            Theme.MarkOpaque(r);
             Theme.Halo(r, new Color(0, 0, 0, 0.4f));
             Texture image = null;
             if (_showcase.IsPlaying && Event.current.type == EventType.Repaint)

@@ -108,7 +108,7 @@ namespace TournoiDelom.UI
         /// <summary>To call every frame while a room is open, even when the view is hidden: a showcased map stops with it.</summary>
         public void UpdateShowcase(bool shown) => _showcase.Update(shown && _scene == Scene.Showcase);
 
-        public void EndOfFrame() => _fade.EndOfFrame(cut: Streaming);
+        public void EndOfFrame() => _fade.EndOfFrame();
 
         public bool IsShowcase => _scene == Scene.Showcase;
         /// <summary>Map whose preview goes with the current scene, and its speed.</summary>
@@ -196,7 +196,7 @@ namespace TournoiDelom.UI
         {
             HandleKeys();
             DrawScene();
-            _fade.Draw();
+            _fade.Draw(Streaming ? Theme.OpaqueAreas : null);
         }
 
         private void DrawScene()
@@ -208,6 +208,7 @@ namespace TournoiDelom.UI
             {
                 Theme.Fill(new Rect(0, 0, Theme.Width, Theme.Height), Theme.Chroma);
                 Theme.Behind = _backdrop.ForPanels(picture);
+                if (repaint) Theme.OpaqueAreas.Clear();
             }
             else _backdrop.DrawPicture(picture, Theme.Fire, Theme.Ice);
             if (_scene == Scene.Showcase)
@@ -217,8 +218,8 @@ namespace TournoiDelom.UI
             }
             if (!ScreensOnly || _scene == Scene.Mappool)
             {
-                if (Streaming) Theme.Glass(new Rect(16, 12, Theme.Width - 32, 132));
-                DrawHeader(teams);
+                if (!Streaming) DrawHeader(teams);
+                else if (teams) DrawScoreboard();
             }
             if (_scene == Scene.Mappool)
             {
@@ -254,11 +255,14 @@ namespace TournoiDelom.UI
             if (controls && repaint) DrawControls(screens);
         }
 
+        /// <summary>Bottom of the header. In stream mode, there is none without teams.</summary>
+        private float Top => Streaming && !Rules.Teams ? 16 : GridTop;
+
         /// <summary>Area of the screens of one side: the full height when nothing else is shown.</summary>
         private Rect Grid(bool left)
         {
-            float middle = Theme.Width / 2, top = ScreensOnly ? 16 : GridTop;
-            return new Rect(left ? 16 : middle + 8, top, middle - 24, ScreensOnly ? Theme.Height - 32 : GridHeight);
+            float middle = Theme.Width / 2, top = ScreensOnly ? 16 : Top;
+            return new Rect(left ? 16 : middle + 8, top, middle - 24, ScreensOnly ? Theme.Height - 32 : GridTop + GridHeight - top);
         }
 
         /// <summary>Between two teams, at the end of the match: confetti on one side, tomatoes on the other. Otherwise, confetti after every map.</summary>
@@ -294,7 +298,7 @@ namespace TournoiDelom.UI
         {
             const float bar = 64;
             var strip = new Rect(16, Theme.Height - bar - 16, Theme.Width - 32, bar);
-            _mappool.Draw(new Rect(40, GridTop + 8, Theme.Width - 80, strip.y - GridTop - 26), controls);
+            _mappool.Draw(new Rect(40, Top + 8, Theme.Width - 80, strip.y - Top - 26), controls);
             if (!controls) return;
             KeepControls(strip);
             Theme.Glass(strip);
@@ -368,6 +372,45 @@ namespace TournoiDelom.UI
                 Theme.Round(box, won ? color : Theme.Well);
                 Theme.Outline(box, won ? Color.white : Theme.Fade(color, 0.6f));
             }
+        }
+
+        private static readonly Color TagRed = new Color(0.73f, 0.11f, 0.13f), TagBlue = new Color(0.09f, 0.37f, 0.69f);
+        private static readonly Color PointWon = new Color(1, 0.9f, 0.7f), PointLeft = new Color(0.78f, 0.78f, 0.82f), NameText = new Color(0.07f, 0.07f, 0.1f);
+
+        /// <summary>
+        /// Header of stream mode: the two teams and their points, straight on the green background. It is the same in the match and the mappool, so
+        /// it isn't marked as opaque and stays still during a fade between them.
+        /// </summary>
+        private void DrawScoreboard()
+        {
+            int needed = Rules.PointsToWin;
+            DrawTeamTag(true, "TEAM RED", Room.Red.Name, _points.Red, needed, TagRed);
+            DrawTeamTag(false, "TEAM BLUE", Room.Blue.Name, _points.Blue, needed, TagBlue);
+        }
+
+        private static void DrawTeamTag(bool left, string label, string name, int points, int needed, Color color)
+        {
+            const float margin = 16, height = 52, box = 44, gap = 8;
+            float Place(float offset, float width) => Mathf.Round(left ? margin + offset : Theme.Width - margin - offset - width);
+
+            bool named = !string.IsNullOrWhiteSpace(name) && !name.Trim().Equals(label, StringComparison.OrdinalIgnoreCase);
+            float y = named ? 22 : 50, tagWidth = Mathf.Round(Theme.TextWidth(label, 32, true)) + 36;
+            var tag = new Rect(Place(0, tagWidth), y, tagWidth, height);
+            Theme.Fill(tag, color);
+            Theme.Label(tag, label, 32, Color.white, true, TextAnchor.MiddleCenter);
+            for (int i = 0; i < needed; i++)
+            {
+                var r = new Rect(Place(tagWidth + 12 + i * (box + gap), box), y + (height - box) / 2, box, box);
+                if (i < points) Theme.Fill(r, PointWon);
+                else Theme.Frame(r, 4, PointLeft);
+            }
+            if (!named) return;
+            float most = Theme.Width / 2 - 80;
+            int size = Theme.SizeToFit(name, most - 32, 34, 24, true);
+            float width = Mathf.Min(most, Mathf.Round(Theme.TextWidth(name, size, true)) + 32);
+            var plate = new Rect(Place(0, width), y + height + 4, width, height);
+            Theme.Fill(plate, Color.white);
+            Theme.Label(new Rect(plate.x + 14, plate.y, plate.width - 28, plate.height), name, size, NameText, true, TextAnchor.MiddleCenter);
         }
 
         // ---- Screens ----
@@ -452,6 +495,7 @@ namespace TournoiDelom.UI
 
             // The picture requested here is rendered before the next frame, at the exact size of the screen.
             Texture image = null;
+            Theme.MarkOpaque(r);
             Theme.Halo(r, entry == null ? new Color(0, 0, 0, 0.3f) : Theme.Fade(color, Rules.Teams ? 0.3f : 0.15f));
             if (entry?.Slot != null && _match.IsReplaying && Event.current.type == EventType.Repaint)
                 image = Stage.Screen(entry.Slot, Mathf.RoundToInt(r.height * Screen.height / Theme.Height));

@@ -39,6 +39,16 @@ namespace TournoiDelom.UI
         public static Texture Behind { get; set; }
         /// <summary>Share of the panel color over this picture, so that text stays readable even on a very bright one.</summary>
         private const float PaneOverPicture = 0.78f;
+        /// <summary>On green: opaque areas of the current scene, without those inside another. A fade must stay within them.</summary>
+        public static readonly List<Rect> OpaqueAreas = new List<Rect>();
+
+        public static void MarkOpaque(Rect r)
+        {
+            if (!Solid || Event.current.type != EventType.Repaint) return;
+            foreach (var o in OpaqueAreas)
+                if (r.x >= o.x - 0.5f && r.y >= o.y - 0.5f && r.xMax <= o.xMax + 0.5f && r.yMax <= o.yMax + 0.5f) return;
+            OpaqueAreas.Add(r);
+        }
 
         public static Color Of(Protocol.Team team) => team == Protocol.Team.Red ? Fire : team == Protocol.Team.Blue ? Ice : Text;
 
@@ -168,6 +178,7 @@ namespace TournoiDelom.UI
         /// <param name="opacity">Higher when the panel lies on a sharp picture.</param>
         public static void Glass(Rect r, float opacity = 0.62f)
         {
+            MarkOpaque(r);
             Halo(r, new Color(0, 0, 0, 0.4f));
             bool picture = Solid && Behind != null;
             if (picture) Picture(r, Behind);
@@ -239,6 +250,15 @@ namespace TournoiDelom.UI
         {
             Fill(r, Line);
             Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(value), r.height), color);
+        }
+
+        /// <summary>Square outline, drawn inwards. Not smoothed: on green, blended edges would be keyed out.</summary>
+        public static void Frame(Rect r, float thickness, Color color)
+        {
+            Fill(new Rect(r.x, r.y, r.width, thickness), color);
+            Fill(new Rect(r.x, r.yMax - thickness, r.width, thickness), color);
+            Fill(new Rect(r.x, r.y + thickness, thickness, r.height - 2 * thickness), color);
+            Fill(new Rect(r.xMax - thickness, r.y + thickness, thickness, r.height - 2 * thickness), color);
         }
 
         // ---- Icons ----
