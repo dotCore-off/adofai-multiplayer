@@ -63,7 +63,29 @@ In PowerShell:
 Test-NetConnection 57.128.22.118 -Port 27500
 ```
 
-`TcpTestSucceeded : True` means that players can connect. Start the game, press F8, enter a name and click **Connect**.
+`TcpTestSucceeded : True` means that players can connect. Start the game, press F8, enter a name and click **Connect**. With Steam accounts (step 5), the game connects by itself.
+
+## 5. Steam accounts (optional)
+
+By default, players type the name they want. With Steam accounts, the mod uses their Steam name and connects by itself, and the server only lets in players who own the game on Steam. To turn them on:
+
+```bash
+echo 'OPTIONS=--steam' | sudo tee /etc/default/tournoidelom
+sudo systemctl restart tournoidelom
+```
+
+To go back to typed names:
+
+```bash
+sudo rm /etc/default/tournoidelom
+sudo systemctl restart tournoidelom
+```
+
+Updates keep this choice. With Docker, add `--steam` at the very end of the `docker run` command instead, also when you update.
+
+Restarting closes the open rooms. Players need version 1.14.0 of the mod or later: older versions are told to update. `journalctl -u tournoidelom -n 5` shows which accounts the server uses.
+
+The server checks a ticket signed by Steam, on its own: it needs no Steam key and contacts nobody. The ticket proves that the player owns the game. The name itself comes from the mod, so a modified mod could still send another one.
 
 ## Update
 
@@ -86,13 +108,16 @@ These commands, like those in the rest of this guide, are for the installation w
 
 - **`TcpTestSucceeded : False` although the server is running**: a firewall blocks the port, see step 3.
 - **The server doesn't start**: `journalctl -u tournoidelom -n 50` gives the reason. "Cannot open port 27500" means that another program already uses this port; `sudo ss -ltnp 'sport = :27500'` shows which one.
-- **The port answers but the game doesn't connect**: on the machine, `python3 tournoidelom-server/check.py 127.0.0.1 27500` connects like a player and creates a room.
+- **The port answers but the game doesn't connect**: on the machine, `python3 tournoidelom-server/check.py 127.0.0.1 27500` connects like a player and creates a room. With Steam accounts, it stops at the connection.
+
+- **"Steam doesn't confirm that you own the game"**: the player restarts Steam while online, then the game. If it happens to everyone, check the date of the machine with `date`, or go back to typed names (step 5).
 
 ## Uninstall
 
 ```bash
 sudo systemctl disable --now tournoidelom
 sudo rm -r /opt/tournoidelom /etc/systemd/system/tournoidelom.service
+sudo rm -f /etc/default/tournoidelom
 sudo systemctl daemon-reload
 ```
 

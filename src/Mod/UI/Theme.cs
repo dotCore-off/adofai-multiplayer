@@ -263,9 +263,9 @@ namespace TournoiDelom.UI
 
         // ---- Icons ----
 
-        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted, Gear }
+        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted, Gear, Play, Eye, Dice, Leave }
 
-        private static readonly Texture2D[] Icons = new Texture2D[12];
+        private static readonly Texture2D[] Icons = new Texture2D[16];
 
         public static void Icon(Rect r, Symbol symbol, Color color)
         {
@@ -327,6 +327,19 @@ namespace TournoiDelom.UI
                     // Narrower at the tip than at the base.
                     float tooth = Mathf.Max(along - 29, (across - 6.5f + (along - 20) * 0.22f) * 0.98f, 14 - along);
                     return Mathf.Max(Mathf.Min(radius - 21.5f, tooth), 9.5f - radius);
+                case Symbol.Play: return Shape(x, y, 19, 11, 19, 53, 53, 32) - 2;
+                case Symbol.Eye:
+                    // Two arcs that cross at the corners, around the pupil.
+                    float lens = Mathf.Max(new Vector2(x - 32, y - 17).magnitude, new Vector2(x - 32, y - 47).magnitude) - 33;
+                    return Mathf.Min(Mathf.Abs(lens + 2.5f) - 2.5f, new Vector2(x - 32, y - 32).magnitude - 7.5f);
+                case Symbol.Dice:
+                    // A face with five dots: folded onto a quarter, only two are left.
+                    float dx = Mathf.Abs(x - 32), dy = Mathf.Abs(y - 32);
+                    return Mathf.Max(Box(32, 32, 26, 26), 5 - Mathf.Min(new Vector2(dx, dy).magnitude, new Vector2(dx - 13.5f, dy - 13.5f).magnitude));
+                case Symbol.Leave:
+                    // An open door frame, and an arrow going out.
+                    float frame = Mathf.Min(Segment(12, 11, 12, 53), Mathf.Min(Segment(12, 11, 31, 11), Segment(12, 53, 31, 53)));
+                    return Mathf.Min(frame, Mathf.Min(Segment(27, 32, 54, 32), Mathf.Min(Segment(43, 43, 54, 32), Segment(43, 21, 54, 32))));
                 default: return StarDistance(new Vector2(x - 32, y - 29.3f), 29, 0.48f);
             }
         }
@@ -575,11 +588,11 @@ namespace TournoiDelom.UI
             return true;
         }
 
-        public static string Field(Rect r, string id, string value, int maxLength, string placeholder = "", bool password = false)
+        public static string Field(Rect r, string id, string value, int maxLength, string placeholder = "", bool password = false, Color? border = null)
         {
             bool focused = GUI.GetNameOfFocusedControl() == id;
             Round(r, Well);
-            Outline(r, focused ? Ice : Fade(Muted, 0.35f));
+            Outline(r, border is Color own ? focused ? Color.Lerp(own, Color.white, 0.5f) : own : focused ? Ice : Fade(Muted, 0.35f));
             GUI.SetNextControlName(id);
             value = password
                 ? GUI.PasswordField(r, value ?? "", '•', maxLength, _fieldText)
@@ -590,7 +603,7 @@ namespace TournoiDelom.UI
 
         /// <summary>Exclusive choice as adjoining buttons. Returns the chosen index.</summary>
         /// <param name="count">Number of options offered, if not all.</param>
-        public static int Segments(Rect r, string[] options, int selected, bool enabled = true, int size = 20, string[] tips = null, int count = 0)
+        public static int Segments(Rect r, string[] options, int selected, bool enabled = true, int size = 20, string[] tips = null, int count = 0, Symbol[] icons = null)
         {
             Round(r, Well);
             if (count == 0) count = options.Length;
@@ -602,7 +615,15 @@ namespace TournoiDelom.UI
                 bool hover = enabled && !active && cell.Contains(Event.current.mousePosition);
                 if (active) Round(cell, enabled ? Ice : Line);
                 else if (hover) Round(cell, Hover);
-                Label(cell, options[i], size, active ? enabled ? Hex(0x10131F) : Text : Muted, active, TextAnchor.MiddleCenter);
+                var color = active ? enabled ? Hex(0x10131F) : Text : Muted;
+                if (icons == null) Label(cell, options[i], size, color, active, TextAnchor.MiddleCenter);
+                else
+                {
+                    const float gap = 10;
+                    float width = TextWidth(options[i], size, active) + 2, x = Mathf.Round(cell.center.x - (size + gap + width) / 2);
+                    Icon(new Rect(x, cell.center.y - size / 2f, size, size), icons[i], color);
+                    Label(new Rect(x + size + gap, cell.y, width, cell.height), options[i], size, color, active);
+                }
                 if (tips != null) Tip(cell, tips[i]);
                 if (enabled && !active && Clicked(cell)) return i;
             }
@@ -642,10 +663,10 @@ namespace TournoiDelom.UI
             return new Rect(r.center.x - w / 2, r.center.y - h / 2, w, h);
         }
 
-        public static bool IconButton(Rect r, Symbol symbol, Color color, bool enabled = true)
+        public static bool IconButton(Rect r, Symbol symbol, Color color, bool enabled = true, float size = 20)
         {
             bool clicked = Button(r, "", color, enabled);
-            Icon(Centered(r, 20, 20), symbol, !enabled ? Muted : color.grayscale > 0.65f ? Hex(0x10131F) : Text);
+            Icon(Centered(r, size, size), symbol, !enabled ? Muted : color.grayscale > 0.65f ? Hex(0x10131F) : Text);
             return clicked;
         }
 
@@ -663,16 +684,16 @@ namespace TournoiDelom.UI
             return clicked;
         }
 
-        /// <summary>Small outlined label, vertically centered in the line. Returns its width.</summary>
-        public static float Badge(Rect line, string text, Color color)
+        /// <summary>Small outlined drawing, vertically centered in the line.</summary>
+        public static void Badge(Rect line, Symbol symbol, Color color)
         {
-            float width = TextWidth(text, 14, true) + 16;
-            var r = new Rect(line.x, line.center.y - 12, width, 24);
+            var r = new Rect(line.x, line.center.y - 12, BadgeWidth, 24);
             Round(r, Fade(color, 0.14f));
             Outline(r, Fade(color, 0.7f));
-            Label(r, text, 14, color, true, TextAnchor.MiddleCenter);
-            return width;
+            Icon(Centered(r, 16, 16), symbol, color);
         }
+
+        public const float BadgeWidth = 32;
 
         // ---- Shared labels ----
 

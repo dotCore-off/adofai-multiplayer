@@ -736,7 +736,7 @@ namespace TournoiDelom.UI
         {
             if (!_session.IsHost)
             {
-                if (Theme.Button(button, "Leave room", Theme.Line, true, 19)) _session.Send(new LeaveRoom());
+                if (RoomView.DrawLeaveButton(new Rect(button.xMax - button.height, button.y, button.height, button.height))) _session.Send(new LeaveRoom());
             }
             else if (Room.Phase != RoomPhase.Lobby)
             {
@@ -772,7 +772,7 @@ namespace TournoiDelom.UI
         private void DrawStreamBar(Rect main)
         {
             bool reopen = Streaming && !_panel.IsWatched, roulette = _session.IsHost;
-            const float check = 190, open = 180, spin = 140, music = 48;
+            const float check = 190, open = 180, spin = 48, music = 48;
             float width = 24 + check + music + 10 + (reopen ? open + 10 : 0) + (roulette ? spin + 10 : 0) + StartWidth;
             var r = new Rect(main.xMax - width, main.yMax + 8, width, 64);
             KeepControls(r);
@@ -781,9 +781,7 @@ namespace TournoiDelom.UI
             DrawStart(ref x, y);
             if (roulette)
             {
-                var button = new Rect(x, y, spin, 48);
-                Theme.Tip(button, Help.PoolRoulette);
-                if (Theme.Button(button, "Surprise!", Theme.Fire, CanSpin, 19)) _mappool.Spin();
+                if (RoomView.DrawDiceButton(new Rect(x, y, spin, 48), Help.PoolRoulette, CanSpin)) _mappool.Spin();
                 x += spin + 10;
             }
             if (reopen)

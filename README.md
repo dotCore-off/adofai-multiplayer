@@ -15,7 +15,7 @@ The mod was written for version r150 of the game (Steam, Windows). A game update
 2. Click **Install**.
 3. Click **Start the game**, then press **F8** in the menu. You can change the key with the gear button, in the top right corner of the multiplayer menu.
 
-**To update**, click **Update** at the top of the multiplayer menu. The button appears when a new version is out: it downloads it, closes the game and installs it. You can also open any version of the installer, which finds the latest one by itself. Your settings and your mappool are kept.
+**To update**, click **Update** in the top left corner of the multiplayer menu. The button appears when a new version is out: it downloads it, closes the game and installs it. You can also open any version of the installer, which finds the latest one by itself. Your settings and your mappool are kept.
 
 To find new versions, the mod asks GitHub once per game session, when you open the multiplayer menu.
 
@@ -31,7 +31,7 @@ Some features need a recent server: the crown that names a new host appears only
 
 ## Play
 
-1. Choose a name and click **Connect**. There is only one server, and the mod knows its address.
+1. Choose a name and click **Connect**. There is only one server, and the mod knows its address. If the server uses Steam accounts, skip this step: you are connected under your Steam name as soon as you open the menu.
 2. Create a room, or join one from an invite, from the list or with its code. A private room asks for a password.
 3. The host picks the map and the settings. Hover over a setting to see what it does.
 4. Every other player clicks **Ready**. The host then clicks **Start match**, which stays greyed out until everyone is ready.
@@ -58,7 +58,7 @@ The **Start match** button needs a server and a host in version 1.11.0 or later.
 
 To find invites, the mod reads the clipboard while the game is in the foreground and you are not in a room. It looks only for an invite, and the text is never stored or sent. The password of a private room is never part of an invite.
 
-**Map roulette.** The host clicks **Surprise!** to let chance pick the map. Everyone sees the same wheel spin. From the room, it picks among the host's installed Workshop maps, or among the official levels if there are fewer than two. From the tournament view, it picks among the maps of the mappool that are still available, without the tiebreakers.
+**Map roulette.** The host clicks the dice to let chance pick the map. Everyone sees the same wheel spin. From the room, it picks among the host's installed Workshop maps, or among the official levels if there are fewer than two. From the tournament view, it picks among the maps of the mappool that are still available, without the tiebreakers.
 
 **End of a match.** Every player gets a title based on their hits, such as "Always early", "So close it hurts" or "Human metronome". On the score table, hover over a title to see why. The winner gets confetti, and the last player gets tomatoes. With teams, this happens when a team wins the whole match.
 
@@ -110,7 +110,7 @@ Move the mouse to show its controls:
 | Click on a screen | Shows another player of the same team, when there are more players than screens |
 | Start match | Host only. Available once every player is ready and the tournament view has the map |
 | Force start | Host only. Starts without waiting for anyone, after a second click to confirm. Players who don't have the map stay out of this match and follow the scores |
-| Points, Surprise!, Stop match, Map and settings | Host only |
+| Points, dice (random map), Stop match, Map and settings | Host only |
 | Stream mode | Moves the controls to a separate window and turns the background green |
 
 **Synchronization.** Unless the host forces it, a match can't start while a tournament client is still downloading the map. Once every player has loaded it, the server waits for the tournament clients and the spectators to load it too, 20 seconds at most, then starts everyone together. The view then starts after its own delay, so every hit has already arrived when it is shown. Scores follow the picture, and the point of a map appears only once its replay is over. If you see "Hits arriving late" on a screen, raise the delay.
@@ -188,6 +188,8 @@ With Docker:
 docker build -f src/Server/Dockerfile -t tournoidelom .
 docker run -d --name tournoidelom --restart unless-stopped -p 27500:27500 tournoidelom
 ```
+
+Add `--steam` at the end of the last command to use Steam accounts: the server then only lets in players who own the game on Steam, under their Steam name. Otherwise, they type the name they want. The guide explains how to change it on Debian.
 
 Open TCP port 27500 in the firewall. Rooms are kept in memory: restarting the server closes them.
 

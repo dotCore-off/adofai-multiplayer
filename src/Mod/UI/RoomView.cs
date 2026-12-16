@@ -85,10 +85,10 @@ namespace TournoiDelom.UI
             var me = _session.Me;
             if (me == null) return;
 
-            Theme.Label(new Rect(area.x, area.y, area.width - 760, 56), room.Name, 40, Theme.Text, true);
-            DrawCode(new Rect(area.xMax - 450, area.y + 4, 234, 48), room.Id);
-            Theme.Label(new Rect(area.xMax - 620, area.y, 150, 56), room.IsPrivate ? "Private" : "Public", 22, Theme.Muted, true, TextAnchor.MiddleRight);
-            if (Theme.Button(new Rect(area.xMax - 200, area.y + 4, 200, 48), "Leave room", Theme.Line, true, 20)) _session.Send(new LeaveRoom());
+            Theme.Label(new Rect(area.x, area.y, area.width - 608, 56), room.Name, 40, Theme.Text, true);
+            DrawCode(new Rect(area.xMax - 298, area.y + 4, 234, 48), room.Id);
+            Theme.Label(new Rect(area.xMax - 468, area.y, 150, 56), room.IsPrivate ? "Private" : "Public", 22, Theme.Muted, true, TextAnchor.MiddleRight);
+            if (DrawLeaveButton(new Rect(area.xMax - 48, area.y + 4, 48, 48))) _session.Send(new LeaveRoom());
 
             float side = 640;
             float left = area.width - side - 30, height = area.height - 190, players = Mathf.Round(height * 0.57f);
@@ -98,6 +98,19 @@ namespace TournoiDelom.UI
             DrawMap(panel, room);
             DrawSettings(new Rect(area.xMax - side, area.y + 360, side, area.height - 470), room);
             DrawFooter(new Rect(area.x, area.yMax - 80, area.width, 80), room, me);
+        }
+
+        internal static bool DrawLeaveButton(Rect r)
+        {
+            Theme.Tip(r, Help.LeaveRoom);
+            return Theme.IconButton(r, Theme.Symbol.Leave, Theme.Bad, size: 24);
+        }
+
+        /// <summary>Draws a map at random.</summary>
+        internal static bool DrawDiceButton(Rect r, string tip, bool enabled)
+        {
+            Theme.Tip(r, tip);
+            return Theme.IconButton(r, Theme.Symbol.Dice, Theme.Line, enabled, 26);
         }
 
         /// <summary>Room code: a click copies an invitation link, which also holds the server address.</summary>
@@ -152,9 +165,12 @@ namespace TournoiDelom.UI
                 float x = row.x + 34 + indent, status = Mathf.Min(280, Theme.TextWidth(text, 22, true) + 2);
                 Theme.Label(new Rect(right - status, row.y, status, row.height), text, 22, color, true, TextAnchor.MiddleRight);
 
-                float nameWidth = Mathf.Min(Theme.TextWidth(m.Name, 26, true), right - status - 16 - x - (m.IsHost ? 80 : 0));
+                float nameWidth = Mathf.Min(Theme.TextWidth(m.Name, 26, true), right - status - 16 - x - (m.IsHost ? 14 + Theme.BadgeWidth : 0));
                 Theme.Label(new Rect(x, row.y, nameWidth, row.height), m.Name, 26, m.Id == _session.PlayerId ? Theme.Ice : Theme.Text, true);
-                if (m.IsHost) Theme.Badge(new Rect(x + 14 + nameWidth, row.y, 80, row.height), "HOST", Theme.Gold);
+                if (!m.IsHost) continue;
+                var badge = new Rect(x + 14 + nameWidth, row.y, Theme.BadgeWidth, row.height);
+                Theme.Badge(badge, Theme.Symbol.Crown, Theme.Gold);
+                Theme.Tip(badge, Help.Host);
             }
             GUI.EndScrollView();
         }
@@ -213,7 +229,6 @@ namespace TournoiDelom.UI
 
         private void DrawTeamName(Rect r, int index, TeamInfo info, Color color)
         {
-            Theme.Fill(new Rect(r.x, r.yMax + 3, r.width, 3), color);
             if (!_session.IsHost)
             {
                 Theme.Label(r, info.Name, 22, color, true, TextAnchor.MiddleCenter);
@@ -222,7 +237,7 @@ namespace TournoiDelom.UI
             string id = "team" + index;
             // When not typing, show the name kept by the server.
             if (_teamNames[index] == null || (GUI.GetNameOfFocusedControl() != id && _sendNamesAt == float.MaxValue)) _teamNames[index] = info.Name;
-            string edited = Theme.Field(r, id, _teamNames[index], ProtocolInfo.TeamNameMaxLength, "Team name");
+            string edited = Theme.Field(r, id, _teamNames[index], ProtocolInfo.TeamNameMaxLength, "Team name", border: color);
             if (edited == _teamNames[index]) return;
             _teamNames[index] = edited;
             _sendNamesAt = Time.realtimeSinceStartup + 0.8f;
@@ -279,11 +294,9 @@ namespace TournoiDelom.UI
                     var (hostText, hostColor) = LocalMapStatus(room);
                     Theme.Label(new Rect(x, r.y + 139, w, 26), hostText, 20, hostColor);
                 }
-                var surprise = new Rect(button.xMax - 170, button.y, 170, button.height);
-                Theme.Tip(surprise, Help.Roulette);
-                if (Theme.Button(surprise, _roulette.IsBusy ? "Shuffling…" : "Surprise!", Theme.Fire, !_roulette.IsBusy, 22)) _roulette.SpinInstalled();
-                button.width -= 182;
-                if (!Theme.Button(button, room.Map == null ? "Choose a map" : "Change map", Theme.Ice, !_roulette.IsBusy)) return;
+                if (DrawDiceButton(new Rect(button.xMax - button.height, button.y, button.height, button.height), Help.Roulette, !_roulette.IsBusy)) _roulette.SpinInstalled();
+                button.width -= button.height + 12;
+                if (!Theme.Button(button, _roulette.IsBusy ? "Shuffling…" : room.Map == null ? "Choose a map" : "Change map", Theme.Ice, !_roulette.IsBusy)) return;
                 _picking = true;
                 _maps.Refresh();
                 return;
@@ -373,14 +386,16 @@ namespace TournoiDelom.UI
             && a.Difficulty == b.Difficulty && a.Limit == b.Limit && a.Holds == b.Holds
             && a.Teams == b.Teams && a.BestOf == b.BestOf;
 
+        private static readonly string[] Roles = { "Play", "Spectate" };
+        private static readonly Theme.Symbol[] RoleIcons = { Theme.Symbol.Play, Theme.Symbol.Eye };
+
         private void DrawFooter(Rect r, RoomInfo room, MemberInfo me)
         {
             float x = r.x;
             // A former host who was watching must be able to play again.
             if (me.IsHost || (me.IsSpectator && !me.IsTournament))
             {
-                Theme.Label(new Rect(x, r.y + 10, 130, 60), "I am", 22, Theme.Muted);
-                bool spectator = Theme.Segments(new Rect(x + 96, r.y + 10, 340, 60), new[] { "Playing", "Spectating" }, me.IsSpectator ? 1 : 0, true, 20, me.IsHost ? Help.Roles : Help.FormerHostRoles) == 1;
+                bool spectator = Theme.Segments(new Rect(x, r.y + 10, 340, 60), Roles, me.IsSpectator ? 1 : 0, true, 20, me.IsHost ? Help.Roles : Help.FormerHostRoles, icons: RoleIcons) == 1;
                 if (spectator != me.IsSpectator) _session.Send(new SetSpectator { Spectator = spectator });
             }
 
@@ -397,7 +412,7 @@ namespace TournoiDelom.UI
                 status = !room.CanStart ? "Waiting for the tournament view to get the map." : me.IsHost ? "Everyone is ready." : "Everyone is ready. Waiting for the host to start.";
             else status = $"{players.Count(m => m.IsReady)} / {players.Count} ready. " + (!room.ManualStart ? "The map starts when everyone is ready." : me.IsHost ? "" : "The host starts the match.");
             bool starts = me.IsHost && room.ManualStart; // a spectating host has two buttons on the right
-            Theme.Label(new Rect(r.x + 460, r.y, r.width - 460 - (starts && me.IsSpectator ? 640 : 360), r.height), status, 22, color, color == Theme.Good, TextAnchor.MiddleCenter);
+            Theme.Label(new Rect(r.x + 360, r.y, r.width - 360 - (starts && me.IsSpectator ? 640 : 360), r.height), status, 22, color, color == Theme.Good, TextAnchor.MiddleCenter);
 
             var button = new Rect(r.xMax - 340, r.y + 5, 340, 70);
             if (starts)

@@ -34,7 +34,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Access to the Workshop. The only class that depends on the Steam library.</summary>
+    /// <summary>Access to the Workshop. With <see cref="SteamAccount"/>, the only class that depends on the Steam library.</summary>
     internal static class SteamMaps
     {
         private const int TrendDays = 30;

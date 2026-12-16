@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TournoiDelom.Game;
 using TournoiDelom.Protocol;
 using UnityEngine;
 
@@ -39,11 +40,18 @@ namespace TournoiDelom.Net
         // UI preview: a fake server takes the place of the connection.
         private Func<Message, bool> _demo;
         private readonly Queue<Message> _demoInbox = new Queue<Message>();
+        /// <summary>Connection without a name: the server is asked which accounts it uses.</summary>
+        private bool _asking;
+        private bool _signedIn;
 
         public bool IsDemo => _demo != null;
         public bool IsConnecting => _net != null && PlayerId == 0;
         public bool IsConnected => _net != null && PlayerId != 0;
         public int PlayerId { get; private set; }
+        /// <summary>The server takes the Steam account of the player, instead of a name of their choice. Null until it has said so.</summary>
+        public bool? UsesSteam { get; private set; }
+        /// <summary>Why the last connection failed, or null.</summary>
+        public string Error { get; private set; }
         /// <summary>False with a server older than the mod.</summary>
         public bool CanSetHost { get; private set; }
         public string PlayerName { get; private set; }
@@ -75,9 +83,13 @@ namespace TournoiDelom.Net
         /// <summary>End of a match: results, or null if it was cancelled.</summary>
         public event Action<MatchResults> MatchOver;
 
-        public void Connect(string address, string name)
+        /// <param name="name">Name typed by the player. Without one, the server says in <see cref="UsesSteam"/> whether it needs it.</param>
+        public void Connect(string address, string name = null)
         {
             Disconnect();
+            Error = null;
+            _asking = name == null;
+            _signedIn = false;
             if (!GameServer.IsDevelopment) address = GameServer.Address;
             if (!TryParseAddress(address, out string host, out int port))
             {
@@ -85,7 +97,7 @@ namespace TournoiDelom.Net
                 return;
             }
             Address = address.Trim();
-            _net = new NetClient(host, port, name);
+            _net = new NetClient(host, port, name, knowsAccounts: true);
         }
 
         public static bool TryParseAddress(string address, out string host, out int port)
@@ -142,24 +154,54 @@ namespace TournoiDelom.Net
             bool closed = _net != null && _net.IsClosed;
             while (_net != null && _net.TryReceive(out var message)) Handle(message);
             if (_net == null || !closed) return;
-            string reason = _net.CloseReason;
+            Fail(_net.CloseReason);
+        }
+
+        /// <summary>A connection that the player didn't ask for fails without a message: the lobby shows <see cref="Error"/>.</summary>
+        private void Fail(string reason)
+        {
+            bool quiet = _asking && PlayerId == 0;
             Disconnect();
-            Notice?.Invoke(reason);
+            Error = reason;
+            if (!quiet) Notice?.Invoke(reason);
+        }
+
+        private void OnAccounts(bool steam)
+        {
+            UsesSteam = steam;
+            if (!steam)
+            {
+                Disconnect();
+                return;
+            }
+            var ticket = _signedIn ? null : SteamAccount.GetTicket();
+            if (ticket == null)
+            {
+                Fail("This server uses Steam accounts. Start the game from Steam to join.");
+                return;
+            }
+            _signedIn = true;
+            Send(new Hello { Protocol = ProtocolInfo.Version, Name = SteamAccount.Name, SteamTicket = ticket, StartsManually = true, KnowsAccounts = true });
         }
 
         private void Handle(Message message)
         {
             switch (message)
             {
+                case Accounts m:
+                    OnAccounts(m.Steam);
+                    break;
                 case Welcome m:
+                    UsesSteam = _signedIn;
                     PlayerId = m.PlayerId;
                     PlayerName = m.Name;
                     CanSetHost = m.CanSetHost;
                     Send(new ListRooms());
                     break;
                 case ServerError m:
-                    if (m.Fatal) Disconnect();
-                    Notice?.Invoke(m.Text);
+                    if (!m.Fatal) Notice?.Invoke(m.Text);
+                    else if (_asking && !_signedIn && PlayerId == 0) OnAccounts(steam: false); // before 1.14.0, a server only refuses the missing name
+                    else Fail(m.Text);
                     break;
                 case RoomList m:
                     Rooms = m.Rooms ?? new List<RoomSummary>();

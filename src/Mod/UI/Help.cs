@@ -77,6 +77,8 @@ namespace TournoiDelom.UI
         public const string MakeHostConfirm = "Click again to confirm.";
         public const string MapMusic = "Plays the song of the selected map while you wait in the room or in the tournament view, Showcase scene included. Only you hear the change.";
         public const string Invite = "Click to copy an invite, then send it to your friends. Once they copy it, their game offers to join this room.";
+        public const string Host = "Host of the room.";
+        public const string LeaveRoom = "Leave the room.";
         public const string Roulette = "Picks a random map among your installed Workshop maps. Everyone sees the roulette spin.";
         public const string PoolRoulette = "Picks a random map among the available ones and puts it in the room. Tiebreakers are left out. Everyone sees the roulette spin.";
         public const string Teams = "Red team against blue team. Each map won gives one point to the team.";

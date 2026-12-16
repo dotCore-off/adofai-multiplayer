@@ -348,9 +348,7 @@ namespace TournoiDelom.UI
 
             if (_session.IsHost)
             {
-                var surprise = new Rect(x -= 130, r.y, 120, r.height);
-                Theme.Tip(surprise, Help.PoolRoulette);
-                if (Theme.Button(surprise, "Surprise!", Theme.Fire, CanPutInRoom, 19)) Spin();
+                if (RoomView.DrawDiceButton(new Rect(x -= r.height + 10, r.y, r.height, r.height), Help.PoolRoulette, CanPutInRoom)) Spin();
             }
 
             bool teams = Room.Settings.Teams;

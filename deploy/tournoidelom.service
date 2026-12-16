@@ -4,7 +4,9 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 27500
+# Options of this machine, such as OPTIONS=--steam. An update leaves this file alone.
+EnvironmentFile=-/etc/default/tournoidelom
+ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 27500 $OPTIONS
 Restart=always
 RestartSec=3
 

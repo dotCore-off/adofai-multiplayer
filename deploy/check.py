@@ -13,7 +13,7 @@ with socket.create_connection((host, port), timeout=5) as s, s.makefile("rb") as
         body = json.dumps({"t": kind, "d": data}).encode()
         s.sendall(struct.pack(">I", len(body)) + body)
 
-    def wait(kind):
+    def wait(*kinds):
         while True:
             header = stream.read(4)
             if len(header) < 4:
@@ -21,10 +21,12 @@ with socket.create_connection((host, port), timeout=5) as s, s.makefile("rb") as
             message = json.loads(stream.read(struct.unpack(">I", header)[0]))
             if message["t"] == "ServerError":
                 sys.exit("Refused: " + json.dumps(message["d"]))
-            if message["t"] == kind:
-                return message["d"]
+            if message["t"] in kinds:
+                return message["t"], message["d"]
 
-    send("Hello", Protocol=PROTOCOL, Name="Check")
-    wait("Welcome")
+    send("Hello", Protocol=PROTOCOL, Name="Check", KnowsAccounts=True)
+    if wait("Welcome", "Accounts")[0] == "Accounts":
+        print("OK, the server answers. It uses Steam accounts, so only the game can go further.")
+        sys.exit()
     send("CreateRoom", Name="Check", IsPrivate=True, Password="check", MaxPlayers=2, Settings={})
-    print("OK, room", wait("RoomState")["Room"]["Id"])
+    print("OK, room", wait("RoomState")[1]["Room"]["Id"])

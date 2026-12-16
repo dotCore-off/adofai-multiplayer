@@ -31,7 +31,8 @@ public sealed class Session(int id, IPeer peer, long now)
 }
 
 /// <summary>All the logic of the server, without a network or a clock of its own. Not thread-safe: the caller must use a single thread.</summary>
-public sealed class Hub(int maxRooms = 200)
+/// <param name="steam">Only lets in players who own the game, or null to let anyone choose a name.</param>
+public sealed class Hub(int maxRooms = 200, SteamTickets steam = null)
 {
     private const string RoomIdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private const int HelloTimeoutMs = 10_000;
@@ -108,7 +109,7 @@ public sealed class Hub(int maxRooms = 200)
         FlushRooms(now);
     }
 
-    private static void OnHello(Session session, Hello hello)
+    private void OnHello(Session session, Hello hello)
     {
         if (hello.Protocol != ProtocolInfo.Version)
         {
@@ -116,8 +117,28 @@ public sealed class Hub(int maxRooms = 200)
             return;
         }
         string name = Validation.Text(hello.Name, ProtocolInfo.NameMaxLength);
-        if (name.Length < ProtocolInfo.NameMinLength)
+        if (steam != null)
         {
+            if (hello.SteamTicket == null)
+            {
+                if (hello.KnowsAccounts) session.Send(new Accounts { Steam = true });
+                else Reject(session, "This server uses Steam accounts: update the mod to join.");
+                return;
+            }
+            if (!steam.ProvesOwnership(hello.SteamTicket, DateTimeOffset.UtcNow))
+            {
+                Reject(session, "Steam doesn't confirm that you own the game. Restart Steam, then try again.");
+                return;
+            }
+            if (name.Length < ProtocolInfo.NameMinLength) name = "Player"; // Steam accepts names that the cleanup empties
+        }
+        else if (name.Length < ProtocolInfo.NameMinLength)
+        {
+            if (hello.KnowsAccounts && string.IsNullOrEmpty(hello.Name))
+            {
+                session.Send(new Accounts());
+                return;
+            }
             Reject(session, $"Your name must be {ProtocolInfo.NameMinLength} to {ProtocolInfo.NameMaxLength} characters long.");
             return;
         }

@@ -280,7 +280,7 @@ namespace TournoiDelom.UI
             {
                 var gear = new Rect(Theme.Width - 48, 8, 38, 38);
                 _settings.DrawButton(gear);
-                if (_session.Room == null && _session.Results == null) DrawUpdate(new Rect(Mathf.Min(area.xMax, gear.x - 12) - 200, 8, 200, 34));
+                if (_session.Room == null && _session.Results == null) DrawUpdate(new Rect(10, gear.center.y - 17, 200, 34));
             }
             SwallowClicks();
         }

@@ -36,6 +36,9 @@ button.main:hover:not(:disabled) { background: #ff7a5f; }
 button.go { background: var(--good); color: #10131f; }
 button.go:hover:not(:disabled) { background: #7deda4; }
 button.sure { background: var(--bad); color: #10131f; }
+button.icon { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; }
+button.bad { background: var(--bad); }
+button.bad:hover:not(:disabled) { background: #ff7d8a; }
 .seg { display: flex; background: var(--well); border-radius: 9px; padding: 3px; }
 .seg button { border: 0; background: none; color: var(--muted); flex: 1; min-height: 30px; }
 .seg button[aria-pressed=true] { background: var(--blue); color: #10131f; }
@@ -101,7 +104,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
       <button data-do="scene" data-scene="Showcase" title="One big screen that presents a map, then plays it in autoplay with the rules of the room">Showcase</button>
     </div>
     <div class="row wrap" id="teams"></div>
-    <div class="row"><div class="grow cut" id="map"></div><button data-do="roulette" id="spin" class="main" title="Picks a random map among the available ones of the mappool. Tiebreakers are left out.">Surprise!</button></div>
+    <div class="row"><div class="grow cut" id="map"></div><button data-do="roulette" id="spin" class="icon" aria-label="Random map" title="Picks a random map among the available ones of the mappool. Tiebreakers are left out."><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zm2 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></button></div>
     <div class="row wrap" id="start" hidden>
       <button data-do="start" id="go" class="go" title="Starts the match once every player is ready and the tournament view has the map">Start match</button>
       <button data-do="start" data-force="1" data-sure id="force" title="Starts without waiting for anyone. Players who don't have the map stay out of this match.">Force start</button>
@@ -149,7 +152,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
     <div class="row wrap">
       <button data-do="settings" id="settings">Map and settings</button>
       <button data-do="stop" data-sure id="stop">Stop match</button>
-      <button data-do="leave" data-sure>Leave room</button>
+      <button data-do="leave" data-sure class="icon bad" aria-label="Leave the room" title="Leave the room"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 4H4.5v16h7M10 12h10M16 8l4 4-4 4"/></svg></button>
       <span class="grow"></span>
       <button data-do="stream" data-on="0">Stream mode off</button>
     </div>
@@ -189,10 +192,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-do]');
   if (!b) return;
   if ('sure' in b.dataset && !b.classList.contains('sure')) {
-    const text = b.textContent;
+    const content = [...b.childNodes];
     b.classList.add('sure');
     b.textContent = 'Sure?';
-    setTimeout(() => { b.classList.remove('sure'); b.textContent = text; }, 3000);
+    setTimeout(() => { b.classList.remove('sure'); b.replaceChildren(...content); }, 3000);
     return;
   }
   send({ ...b.dataset });

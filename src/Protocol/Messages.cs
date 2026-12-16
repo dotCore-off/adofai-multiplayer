@@ -12,6 +12,10 @@ namespace TournoiDelom.Protocol
         public string Name;
         /// <summary>The client can send StartMatch. False before 1.11.0: the rooms it hosts start by themselves.</summary>
         public bool StartsManually;
+        /// <summary>The client understands Accounts: without a name or a ticket, the server answers with it. False before 1.14.0.</summary>
+        public bool KnowsAccounts;
+        /// <summary>Proof that the player owns the game, for a server with Steam accounts.</summary>
+        public byte[] SteamTicket;
     }
     public sealed class Pong : Message { public long Stamp; }
     public sealed class ListRooms : Message { }
@@ -73,6 +77,8 @@ namespace TournoiDelom.Protocol
         /// <summary>The server knows SetHost. False before 1.9.0, where receiving it would close the connection.</summary>
         public bool CanSetHost;
     }
+    /// <summary>Answer to a Hello that lacks what the server wants: a Steam ticket, or otherwise a name. A new Hello is expected.</summary>
+    public sealed class Accounts : Message { public bool Steam; }
     public sealed class Ping : Message { public long Stamp; }
     public sealed class ServerError : Message { public string Text; public bool Fatal; }
     public sealed class RoomList : Message { public List<RoomSummary> Rooms; }

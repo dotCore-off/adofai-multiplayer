@@ -12,6 +12,8 @@ namespace TournoiDelom.UI
 
         private readonly Session _session;
         private string _name, _server;
+        /// <summary>The server was asked for its accounts, with no success since.</summary>
+        private bool _asked;
         private float _nextRefresh;
         private Vector2 _scroll;
 
@@ -38,8 +40,13 @@ namespace TournoiDelom.UI
 
         public void Draw(Rect area)
         {
-            if (_session.IsConnected) DrawBrowser(area);
-            else DrawConnect(area);
+            if (_session.IsConnected)
+            {
+                _asked = false;
+                DrawBrowser(area);
+            }
+            else if (_session.UsesSteam == false || (GameServer.IsDevelopment && _asked && !_session.IsConnecting)) DrawConnect(area);
+            else DrawSignIn(area);
         }
 
         private bool Invited => _invites.Found != null || _invites.IsJoining;
@@ -53,12 +60,31 @@ namespace TournoiDelom.UI
 
         private void Remember(string name, string server)
         {
-            Main.Settings.PlayerName = _name = name;
+            if (_session.UsesSteam != true) Main.Settings.PlayerName = _name = name;
             if (GameServer.IsDevelopment) Main.Settings.Server = _server = server;
             Main.SaveSettings();
         }
 
         // ---- Connection ----
+
+        /// <summary>Connects by itself: with Steam accounts, the player has nothing to type.</summary>
+        private void DrawSignIn(Rect area)
+        {
+            bool retry = false;
+            if (_asked && !_session.IsConnecting)
+            {
+                var card = new Rect(area.center.x - 330, area.center.y - 130, 660, 260);
+                Theme.Glass(card);
+                float x = card.x + 50, w = card.width - 100;
+                Theme.Label(new Rect(x, card.y + 30, w, 50), "Not connected", 34, Theme.Text, true);
+                Theme.Paragraph(new Rect(x, card.y + 90, w, 60), _session.Error ?? "", Theme.Warn);
+                retry = Theme.Button(new Rect(x, card.yMax - 94, w, 60), "Try again", Theme.Fire);
+            }
+            else Theme.Label(area, "Connecting…", 28, Theme.Muted, false, TextAnchor.MiddleCenter);
+            if (_asked && !retry) return;
+            _asked = true;
+            _session.Connect(_server);
+        }
 
         private void DrawConnect(Rect area)
         {
@@ -78,7 +104,7 @@ namespace TournoiDelom.UI
                 _server = Theme.Field(new Rect(x, card.y + 262, w, 58), "server", _server, 128, "address:port");
             }
 
-            bool valid = _name.Trim().Length >= ProtocolInfo.NameMinLength && Session.TryParseAddress(_server, out _, out _);
+            bool valid = (_name.Trim().Length >= ProtocolInfo.NameMinLength || _session.UsesSteam == true) && Session.TryParseAddress(_server, out _, out _);
             string label = _session.IsConnecting ? "Connecting…" : "Connect";
             bool submit = Theme.Button(new Rect(x, card.yMax - 140, w, 70), label, Theme.Fire, valid && !_session.IsConnecting, 28);
             if (!submit && !(valid && !_session.IsConnecting && EnterPressed())) return;
@@ -109,8 +135,13 @@ namespace TournoiDelom.UI
             else
             {
                 Theme.Label(new Rect(area.x, area.y, 600, 56), "Rooms", 40, Theme.Text, true);
-                Theme.Label(new Rect(area.x + 600, area.y, area.width - 820, 56), _session.PlayerName, 24, Theme.Ice, true, TextAnchor.MiddleRight);
-                if (Theme.Button(new Rect(area.xMax - 200, area.y + 4, 200, 48), "Disconnect", Theme.Line, true, 20)) _session.Disconnect();
+                bool leaves = _session.UsesSteam != true || GameServer.IsDevelopment; // a Steam account would connect again at once
+                Theme.Label(new Rect(area.x + 600, area.y, area.width - (leaves ? 820 : 600), 56), _session.PlayerName, 24, Theme.Ice, true, TextAnchor.MiddleRight);
+                if (leaves && Theme.Button(new Rect(area.xMax - 200, area.y + 4, 200, 48), "Disconnect", Theme.Line, true, 20))
+                {
+                    _asked = true;
+                    _session.Disconnect();
+                }
             }
 
             float side = 560;
@@ -204,7 +235,7 @@ namespace TournoiDelom.UI
             _settings.NoFail = Theme.Segments(new Rect(x + w - 260, y, 260, 50), Theme.OffOn, _settings.NoFail ? 1 : 0, true, 20, Help.NoFailOptions) == 1;
 
             bool ok = !_private || _roomPassword.Length > 0;
-            if (Theme.Button(new Rect(x, r.yMax - 84, w, 60), "Create", Theme.Fire, ok))
+            if (Theme.Button(new Rect(x, r.yMax - 84, w, 60), "Create", Theme.Good, ok))
                 _session.Send(new CreateRoom
                 {
                     Name = _roomName,

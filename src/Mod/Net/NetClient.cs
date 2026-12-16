@@ -25,9 +25,9 @@ namespace TournoiDelom.Net
         public string CloseReason { get; private set; }
         public bool IsClosed => Volatile.Read(ref _closed) != 0;
 
-        public NetClient(string host, int port, string name)
+        public NetClient(string host, int port, string name, bool knowsAccounts = false)
         {
-            _outbox.Add(new Hello { Protocol = ProtocolInfo.Version, Name = name, StartsManually = true });
+            _outbox.Add(new Hello { Protocol = ProtocolInfo.Version, Name = name, StartsManually = true, KnowsAccounts = knowsAccounts });
             new Thread(() => Run(host, port)) { IsBackground = true, Name = "TournoiDelom network" }.Start();
         }
 
