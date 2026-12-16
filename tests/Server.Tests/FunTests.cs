@@ -82,7 +82,7 @@ public class FunTitleTests
 public class InvitationTests
 {
     [Theory]
-    [InlineData("tournoidelom://play.example.com:7777/ABC23", "play.example.com:7777", "ABC23")]
+    [InlineData("tournoidelom://play.example.com:27500/ABC23", "play.example.com:27500", "ABC23")]
     [InlineData("Viens jouer ! <tournoidelom://1.2.3.4:80/abc23> vite", "1.2.3.4:80", "ABC23")]
     [InlineData("a\r\ntournoidelom://host/ABC23\r\nb", "host", "ABC23")]
     public void Lien_retrouve_dans_un_message(string text, string address, string code)
@@ -97,8 +97,8 @@ public class InvitationTests
     [InlineData("")]
     [InlineData("ABC23")]
     [InlineData("https://example.com/ABC23")]
-    [InlineData("tournoidelom://host:7777/ABC")]
-    [InlineData("tournoidelom://host:7777/ABCDEF")]
+    [InlineData("tournoidelom://host:27500/ABC")]
+    [InlineData("tournoidelom://host:27500/ABCDEF")]
     [InlineData("tournoidelom:///ABC23")]
     public void Autre_texte_ignore(string text) => Assert.Null(Invitation.Find(text));
 

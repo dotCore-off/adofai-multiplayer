@@ -37,7 +37,7 @@ jobs:
           mkdir "$RUNNER_TEMP/try" && tar -C "$RUNNER_TEMP/try" -xzf TournoiDelom-Server-linux-x64.tar.gz
           for i in 1 2; do
             sudo bash "$RUNNER_TEMP/try/tournoidelom-server/install.sh"
-            python3 deploy/check.py 127.0.0.1 7777
+            python3 deploy/check.py 127.0.0.1 27500
           done
           systemctl status tournoidelom --no-pager
           sudo systemctl stop tournoidelom
@@ -49,6 +49,13 @@ jobs:
           for i in $(seq 60); do docker logs debian 2>&1 | grep -q "ready on port" && break; sleep 1; done
           docker logs debian
           python3 deploy/check.py 127.0.0.1 7778
+      - name: Run the Docker image
+        run: |
+          docker build -f src/Server/Dockerfile -t tournoidelom .
+          docker run -d --name tournoidelom --restart unless-stopped -p 27500:27500 tournoidelom
+          for i in $(seq 30); do docker logs tournoidelom 2>&1 | grep -q "ready on port" && break; sleep 1; done
+          docker logs tournoidelom
+          python3 deploy/check.py 127.0.0.1 27500
       - uses: actions/upload-artifact@v7
         with:
           name: server

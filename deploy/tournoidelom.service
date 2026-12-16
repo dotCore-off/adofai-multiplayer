@@ -4,7 +4,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 7777
+ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 27500
 Restart=always
 RestartSec=3
 

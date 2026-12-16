@@ -10,5 +10,5 @@ FROM mcr.microsoft.com/dotnet/runtime:10.0
 WORKDIR /app
 COPY --from=build /app .
 USER app
-EXPOSE 7777
+EXPOSE 27500
 ENTRYPOINT ["dotnet", "TournoiDelom.Server.dll"]

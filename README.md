@@ -158,10 +158,10 @@ With Docker:
 
 ```
 docker build -f src/Server/Dockerfile -t tournoidelom .
-docker run -p 7777:7777 tournoidelom
+docker run -d --name tournoidelom --restart unless-stopped -p 27500:27500 tournoidelom
 ```
 
-Open TCP port 7777 in the firewall. Rooms are kept in memory: restarting the server closes them.
+Open TCP port 27500 in the firewall. Rooms are kept in memory: restarting the server closes them.
 
 ## Build
 
@@ -187,7 +187,7 @@ dotnet test tests/Server.Tests               # tests
 A Debug build of the mod shows a **Server** field and accepts any address, so that you can try it against a server on your own computer. It never looks for updates. Players can't get it by mistake: the installer always contains the Release build, which has no such field.
 
 ```
-dotnet run --project src/Server              # server on 127.0.0.1:7777
+dotnet run --project src/Server              # server on 127.0.0.1:27500
 dotnet build src/Mod -t:Install              # close the game first; the installer must have been used once
 ```
 

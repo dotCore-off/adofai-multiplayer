@@ -22,7 +22,7 @@ for (int i = 0; i + 1 < args.Length; i += 2)
 }
 if (room == null)
 {
-    Console.Error.WriteLine("Usage: TournoiDelom.Bot --room CODE [--password PWD] [--server 127.0.0.1:7777] [--count 3] [--seconds 30] [--interval 200]");
+    Console.Error.WriteLine("Usage: TournoiDelom.Bot --room CODE [--password PWD] [--server 127.0.0.1:27500] [--count 3] [--seconds 30] [--interval 200]");
     return 1;
 }
 

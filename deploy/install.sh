@@ -24,15 +24,15 @@ systemctl restart tournoidelom
 
 echo "4/4  Pare-feu"
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-    ufw allow 7777/tcp
+    ufw allow 27500/tcp
 else
     echo "     ufw n'est pas actif : rien à ouvrir de ce côté."
 fi
 
 for _ in $(seq 15); do
-    if ss -ltnH 'sport = :7777' | grep -q . && systemctl is-active --quiet tournoidelom; then
+    if ss -ltnH 'sport = :27500' | grep -q . && systemctl is-active --quiet tournoidelom; then
         echo
-        echo "Le serveur tourne sur le port 7777."
+        echo "Le serveur tourne sur le port 27500."
         exit 0
     fi
     sleep 1

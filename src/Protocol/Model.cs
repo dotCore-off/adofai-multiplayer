@@ -8,7 +8,7 @@ namespace TournoiDelom.Protocol
     {
         /// <summary>À incrémenter dès qu'un message change : client et serveur doivent avoir la même valeur.</summary>
         public const int Version = 6;
-        public const int DefaultPort = 7777;
+        public const int DefaultPort = 27500;
         public const int MaxFrameBytes = 64 * 1024;
 
         public const int NameMinLength = 2;

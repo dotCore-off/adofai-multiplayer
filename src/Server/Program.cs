@@ -12,7 +12,7 @@ for (int i = 0; i < args.Length; i++)
         case "--port" when int.TryParse(value, out int p) && p is > 0 and < 65536: port = p; i++; break;
         case "--max-rooms" when int.TryParse(value, out int r) && r > 0: maxRooms = r; i++; break;
         default:
-            Console.Error.WriteLine("Usage: TournoiDelom.Server [--port 7777] [--max-rooms 200]");
+            Console.Error.WriteLine("Usage: TournoiDelom.Server [--port 27500] [--max-rooms 200]");
             return 1;
     }
 }
