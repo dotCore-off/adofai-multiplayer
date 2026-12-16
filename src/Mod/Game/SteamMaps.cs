@@ -10,19 +10,18 @@ namespace TournoiDelom.Game
 {
     public enum WorkshopSort { Trending, MostSubscribed, Newest }
 
-    /// <summary>Une map trouvée sur le Workshop.</summary>
     public sealed class WorkshopMap
     {
         public ulong Id;
         public string Title;
         public string PreviewUrl;
         public ulong Subscribers;
-        /// <summary>D'après les étiquettes : une fourchette.</summary>
+        /// <summary>A range, from the tags.</summary>
         public MapRating Rating;
         internal Friend Owner;
         private string _author;
 
-        /// <summary>Steam charge les noms en arrière-plan : vide tant qu'il ne connaît pas celui-ci.</summary>
+        /// <summary>Steam loads names in the background: empty until it knows this one.</summary>
         public string Author
         {
             get
@@ -35,9 +34,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>
-    /// Accès au Workshop. Isolé ici : c'est la seule classe qui dépend de la bibliothèque Steam.
-    /// </summary>
+    /// <summary>Access to the Workshop. The only class that depends on the Steam library.</summary>
     internal static class SteamMaps
     {
         private const int TrendDays = 30;
@@ -53,7 +50,7 @@ namespace TournoiDelom.Game
             return result;
         }
 
-        /// <summary>Dossier de la map si elle est installée et à jour, sinon null.</summary>
+        /// <summary>Folder of the map if it is installed and up to date, otherwise null.</summary>
         public static string FindDirectory(ulong id)
         {
             if (!Available) return null;
@@ -64,7 +61,7 @@ namespace TournoiDelom.Game
         private static bool IsUpToDate(Item item) =>
             item.IsInstalled && !item.NeedsUpdate && !item.IsDownloading && !item.IsDownloadPending;
 
-        /// <summary>Abonne le joueur à la map et demande son téléchargement en priorité.</summary>
+        /// <summary>Subscribes the player to the map and downloads it first.</summary>
         public static async void Download(ulong id)
         {
             try
@@ -88,8 +85,8 @@ namespace TournoiDelom.Game
             return item.IsDownloading ? item.DownloadAmount : 0f;
         }
 
-        /// <summary>Une page de résultats (numérotée à partir de 1) et le nombre total de maps trouvées.</summary>
-        /// <param name="level">Tranche de difficulté, 0 pour toutes.</param>
+        /// <summary>A page of results (starting at 1) and the total number of maps found.</summary>
+        /// <param name="level">Difficulty range, 0 for all.</param>
         public static async Task<(List<WorkshopMap> Maps, int Total)> Search(string text, WorkshopSort sort, int level, int page)
         {
             var query = Query.Items;
@@ -97,12 +94,12 @@ namespace TournoiDelom.Game
             else if (sort == WorkshopSort.Trending) query = query.RankedByTrend().WithTrendDays(TrendDays);
             else if (sort == WorkshopSort.MostSubscribed) query = query.RankedByTotalUniqueSubscriptions();
             else query = query.RankedByPublicationDate();
-            // Étiquettes ajoutées par l'éditeur du jeu. « Normal » est l'ancien nom de « Medium ».
+            // Tags added by the editor of the game. "Normal" is the old name of "Medium".
             if (level == 1) query = query.WithTag("Easy");
             else if (level == 2) query = query.WithTag("Medium").WithTag("Normal").MatchAnyTag();
             else if (level == 3) query = query.WithTag("Tough");
             else if (level == 4) query = query.WithTag("Very Tough");
-            // Une map qui demande un DLC absent serait injouable pour l'host.
+            // The host couldn't play a map that needs a missing DLC.
             foreach (var dlc in DLCManager.DLCManagers)
                 if (!string.IsNullOrEmpty(dlc.steamWorkshopTag) && !dlc.installed) query = query.WithoutTag(dlc.steamWorkshopTag);
             return await Run(query, page);

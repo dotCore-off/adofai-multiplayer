@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace TournoiDelom.Game
 {
-    /// <summary>Lien d'invitation : serveur et code de room en un seul texte, à envoyer à un ami par n'importe quel moyen.</summary>
+    /// <summary>Invitation link: server and room code in a single text, to send to a friend by any means.</summary>
     public sealed class Invitation
     {
         private const int MaxTextLength = 2000;
@@ -20,7 +20,7 @@ namespace TournoiDelom.Game
 
         public override string ToString() => "tournoidelom://" + Address + "/" + Code;
 
-        /// <summary>Cherche un lien n'importe où dans le texte : il est souvent copié avec le reste du message. Null s'il n'y en a pas.</summary>
+        /// <summary>Finds a link anywhere in the text, as it is often copied with the rest of the message. Null if there is none.</summary>
         public static Invitation Find(string text)
         {
             if (string.IsNullOrEmpty(text) || text.Length > MaxTextLength) return null;

@@ -8,7 +8,7 @@ ExecStart=/opt/tournoidelom/TournoiDelom.Server --port 27500
 Restart=always
 RestartSec=3
 
-# Le serveur n'écrit aucun fichier : il tourne sous un utilisateur temporaire, sans accès au reste de la machine.
+# The server writes no files: it runs as a temporary user, without access to the rest of the machine.
 DynamicUser=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=

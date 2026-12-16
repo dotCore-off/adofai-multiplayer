@@ -7,8 +7,8 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Outil de debug de l'interface : montre les écrans et les animations avec de fausses données, sans serveur ni partie.
-    /// Activé dans les réglages du mod, puis ouvert avec F9.
+    /// UI preview tool: shows the screens and animations with fake data, without a server or a match. Turned on in the settings of the mod, then
+    /// opened with F9.
     /// </summary>
     internal sealed class DebugView
     {
@@ -47,8 +47,8 @@ namespace TournoiDelom.UI
 
         public bool IsVisible => _visible && Main.Settings.DebugTools;
 
-        /// <param name="show">Appelé quand une situation vient d'être préparée.</param>
-        /// <param name="end">Appelé quand l'aperçu est terminé.</param>
+        /// <param name="show">Called when a situation is ready.</param>
+        /// <param name="end">Called when the preview is over.</param>
         public DebugView(Session session, EmoteView emotes, Action<DemoScene> show, Action end)
         {
             _session = session;
@@ -80,7 +80,7 @@ namespace TournoiDelom.UI
             _show(scene);
         }
 
-        /// <summary>Joueur visé par les emotes : soi-même sur les écrans de joueur, sinon quelqu'un au hasard.</summary>
+        /// <summary>Target of the emotes: yourself on the player screens, otherwise someone at random.</summary>
         private int Target()
         {
             if (!DemoServer.IsTournament(_scene)) return DemoServer.PlayerId;
@@ -88,7 +88,7 @@ namespace TournoiDelom.UI
             return players[UnityEngine.Random.Range(0, players.Count)].Id;
         }
 
-        /// <summary>Dessiné par-dessus tout le reste, mais servi en premier pour les clics.</summary>
+        /// <summary>Drawn on top of everything else, but served first for clicks.</summary>
         public void Draw()
         {
             if (!IsVisible) return;
@@ -155,7 +155,7 @@ namespace TournoiDelom.UI
             bool second = false;
             foreach (var (scene, name) in scenes)
             {
-                // Deux par ligne, sauf les noms longs.
+                // Two per line, except for long names.
                 bool wide = name.Length > 12;
                 if (wide && second)
                 {
@@ -170,7 +170,7 @@ namespace TournoiDelom.UI
             return y + (second ? Step : 0) + 4;
         }
 
-        /// <summary>Un clic sur le panneau n'atteint pas l'écran dessiné dessous.</summary>
+        /// <summary>A click on the panel doesn't reach the screen below.</summary>
         private static void Swallow(Rect r)
         {
             if (Event.current.isMouse && r.Contains(Event.current.mousePosition)) Event.current.Use();

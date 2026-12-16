@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Par-dessus la map du spectateur : statistiques de tous les joueurs et joueur observé. Pas de chat tant que la map est en cours.</summary>
+    /// <summary>On top of the spectator's map: statistics of every player, and the watched player. No chat while the map is running.</summary>
     internal sealed class SpectatorView
     {
         private const float PanelWidth = 520f;
@@ -77,12 +77,12 @@ namespace TournoiDelom.UI
             _match.Spectator.Observe(order[(i + delta + order.Count) % order.Count].Player.PlayerId);
         }
 
-        // ---- Tous les joueurs ----
+        // ---- All players ----
 
         private void DrawPlayers(List<LiveScore> order)
         {
             var s = _match.Settings;
-            const float top = 108; // titre, règles et progression
+            const float top = 108; // title, rules and progress
             float rowHeight = Mathf.Clamp((Theme.Height - 194) / Mathf.Max(1, order.Count), 50, 72);
             var panel = new Rect(24, 24, PanelWidth, top + 10 + order.Count * rowHeight);
             Theme.Glass(panel, 0.8f);
@@ -100,11 +100,11 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Temps écoulé, barre et durée de la map, à la vitesse de la partie.</summary>
+        /// <summary>Elapsed time, bar and length of the map, at the speed of the match.</summary>
         private void DrawProgress(Rect r, float speed)
         {
             double total = _details.Seconds, elapsed = _match.Phase == LocalPhase.Playing ? _details.Elapsed : 0;
-            const float time = 52; // « 12:34 » y tient : la barre ne bouge pas quand les chiffres changent
+            const float time = 52; // "12:34" fits: the bar doesn't move when the digits change
             Theme.Label(new Rect(r.x, r.y, time, r.height), Theme.Time(elapsed / speed), 18, Theme.Text, true);
             if (total > 0) Theme.Label(new Rect(r.xMax - time, r.y, time, r.height), Theme.Time(total / speed), 18, Theme.Muted, true, TextAnchor.MiddleRight);
             var bar = new Rect(r.x + time + 6, r.center.y - 4, r.width - 2 * (time + 6), 8);
@@ -152,7 +152,7 @@ namespace TournoiDelom.UI
             Theme.Bar(new Rect(row.x + 10, row.yMax - 5, row.width - 20, 3), score.Progress, color);
         }
 
-        // ---- Joueur observé ----
+        // ---- Watched player ----
 
         private void DrawObserved(LiveScore live)
         {
@@ -186,7 +186,7 @@ namespace TournoiDelom.UI
             if (Theme.Button(new Rect(x -= 232, 24, 220, 48), "Full scores  (Tab)", Theme.Line, true, 19)) _table = true;
         }
 
-        // ---- Repères sur la map ----
+        // ---- Markers on the map ----
 
         private void DrawTags(Spectator spectator)
         {

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Fin de rencontre : confettis pour les gagnants, tomates pour les perdants, et une bannière. Jouée une seule fois par
-    /// résultat, puis les scores redeviennent lisibles. Comme les emotes, tout se déduit de l'âge de l'effet.
+    /// End of a match: confetti for the winners, tomatoes for the losers, and a banner. Played once per result, then the scores are readable again.
+    /// Like the emotes, everything follows from the age of the effect.
     /// </summary>
     internal sealed class Celebration
     {
@@ -20,7 +20,7 @@ namespace TournoiDelom.UI
 
         public Celebration(EmoteView emotes) { _emotes = emotes; }
 
-        /// <summary>Temps écoulé depuis la première fois que ce résultat est fêté.</summary>
+        /// <summary>Time since this result was first celebrated.</summary>
         private float Begin(MatchResults results)
         {
             if (!ReferenceEquals(results, _results))
@@ -31,9 +31,9 @@ namespace TournoiDelom.UI
             return Time.realtimeSinceStartup - _start;
         }
 
-        /// <param name="winners">Zone qui reçoit les confettis, ou null.</param>
-        /// <param name="losers">Zone qui reçoit les tomates, ou null.</param>
-        /// <param name="banner">Texte affiché en travers de l'écran, ou null.</param>
+        /// <param name="winners">Area that gets the confetti, or null.</param>
+        /// <param name="losers">Area that gets the tomatoes, or null.</param>
+        /// <param name="banner">Text across the screen, or null.</param>
         public void Draw(MatchResults results, Rect? winners, Rect? losers, string banner, string subtitle, Color color)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -48,7 +48,7 @@ namespace TournoiDelom.UI
         private static void Banner(string text, string subtitle, Color color, float t)
         {
             float fade = Mathf.Clamp01(t / 0.2f) * Mathf.Clamp01((BannerSeconds - t) / 0.5f), y = Theme.Height * 0.36f;
-            // Sur fond vert, le bandeau est opaque : il s'ouvre au lieu d'apparaître en fondu.
+            // On green, the band is opaque: it opens instead of fading in.
             float open = Theme.Solid ? 240 * fade : 240;
             var band = new Rect(0, y - open / 2, Theme.Width, open);
             Theme.Fill(band, new Color(0.01f, 0.015f, 0.05f, Theme.Solid ? 1 : 0.82f * fade));
@@ -58,10 +58,10 @@ namespace TournoiDelom.UI
 
             if (Theme.Solid && fade < 1) return;
 
-            // Agrandi par la matrice : une taille de police par image remplirait la mémoire de la police.
+            // Scaled by the matrix: one font size per frame would fill the memory of the font.
             var matrix = GUI.matrix;
             var center = new Vector3(Theme.Width / 2, y - 14);
-            float scale = Mathf.Max(0.01f, EmoteView.Pop(t / 0.45f) * (1 + 0.02f * Mathf.Sin(t * 5))); // une matrice nulle est refusée
+            float scale = Mathf.Max(0.01f, EmoteView.Pop(t / 0.45f) * (1 + 0.02f * Mathf.Sin(t * 5))); // a zero matrix is refused
             GUI.matrix = matrix * Matrix4x4.Translate(center) * Matrix4x4.Scale(new Vector3(scale, scale, 1)) * Matrix4x4.Translate(-center);
             Theme.Label(new Rect(40, y - 84, Theme.Width - 80, 140), text, 84, Theme.Fade(color, fade), true, TextAnchor.MiddleCenter);
             GUI.matrix = matrix;
@@ -78,7 +78,7 @@ namespace TournoiDelom.UI
                 float x = r.x + r.width * EmoteView.Noise(seed, i + 300) + Mathf.Sin(local * 2.4f + i) * 34;
                 Piece(r, new Vector2(x, r.y + local * (190 + 160 * EmoteView.Noise(seed, i + 600))), seed, i, local, fade, colors);
             }
-            // Deux canons dans les coins du bas. L'air freine les confettis, puis ils retombent.
+            // Two cannons in the bottom corners. Air slows the confetti down, then it falls.
             for (int i = 0; i < Shot; i++)
             {
                 float local = t - 0.05f - 0.25f * EmoteView.Noise(seed, i + 900);
@@ -91,14 +91,14 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Un rectangle de papier qui tourne sur lui-même : il s'affine puis s'élargit.</summary>
+        /// <summary>A spinning piece of paper: it gets thinner, then wider.</summary>
         private static void Piece(Rect r, Vector2 at, int seed, int i, float t, float fade, Color[] colors)
         {
             if (!r.Contains(at)) return;
             float width = 12 + 8 * EmoteView.Noise(seed, i + 3000), height = 8, spin = 3 + 6 * EmoteView.Noise(seed, i + 3300);
             float flip = Mathf.Cos(t * spin + i);
             var color = Color.Lerp(colors[i % colors.Length], Color.black, flip < 0 ? 0.25f : 0);
-            if (Theme.Solid && color.g > color.r && color.g > color.b) color = Theme.Gold; // un confetti vert serait incrusté
+            if (Theme.Solid && color.g > color.r && color.g > color.b) color = Theme.Gold; // green confetti would be keyed out
             var matrix = GUI.matrix;
             GUI.matrix = matrix * Matrix4x4.Translate(at) * Matrix4x4.Rotate(Quaternion.Euler(0, 0, (t * spin * 40 + i * 47) % 360));
             Theme.Fill(new Rect(-width / 2, -height * Mathf.Abs(flip) / 2, width, Mathf.Max(1, height * Mathf.Abs(flip))), Theme.Fade(color, fade));

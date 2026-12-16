@@ -4,14 +4,13 @@ using System.Runtime.InteropServices;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Ouvre un programme sans qu'il appartienne au jeu : c'est le bureau de Windows qui le lance, à notre demande.
-    /// Steam considère le jeu comme ouvert tant qu'un programme issu du jeu tourne, et Edge reste en arrière-plan une fois sa fenêtre
-    /// fermée. Le lancer d'ici en déclarant un autre parent ne suffit pas : l'overlay de Steam intercepte toute création de processus
-    /// dans le jeu, s'ajoute au programme et lui redonne l'environnement du jeu.
+    /// Has the Windows desktop start a program, so that it doesn't belong to the game. Steam sees the game as running while any program started by it
+    /// lives, and Edge stays in the background once its window is closed. Declaring another parent process isn't enough: the Steam overlay hooks
+    /// every process creation in the game, and gives the program the environment of the game.
     /// </summary>
     internal static class OutsideSteam
     {
-        /// <param name="program">Programme, ou adresse à ouvrir dans le navigateur habituel.</param>
+        /// <param name="program">Program, or address to open in the default browser.</param>
         public static void Start(string program, string arguments = "")
         {
             int initialized = CoInitializeEx(IntPtr.Zero, 2);
@@ -25,7 +24,7 @@ namespace TournoiDelom.Game
                     Marshal.WriteByte(empty, i, 0);
                     Marshal.WriteByte(text, i, 0);
                 }
-                // La fenêtre du bureau, puis l'objet « Shell.Application » qui vit dans son processus.
+                // The desktop window, then the "Shell.Application" object that lives in its process.
                 Check(CoCreateInstance(ref ShellWindows, IntPtr.Zero, LocalServer, ref IShellWindows, out windows));
                 Check(Method<FindWindow>(windows, 15)(windows, empty, empty, DesktopWindow, out _, NeedObject, out desktop));
                 provider = Query(desktop, IServiceProvider);
@@ -37,7 +36,7 @@ namespace TournoiDelom.Game
                 shell = Query(application, IShellDispatch2);
 
                 GetWindowThreadProcessId(GetShellWindow(), out int explorer);
-                AllowSetForegroundWindow(explorer); // sinon la fenêtre s'ouvrirait derrière le jeu
+                AllowSetForegroundWindow(explorer); // otherwise the window would open behind the game
                 file = Marshal.StringToBSTR(program);
                 Marshal.WriteInt16(text, 8); // VT_BSTR
                 Marshal.WriteIntPtr(text, 8, Marshal.StringToBSTR(arguments));
@@ -55,7 +54,7 @@ namespace TournoiDelom.Game
             }
         }
 
-        // Appels directs aux interfaces du bureau, par leur rang dans la table des méthodes : Mono ne sait pas s'en servir autrement.
+        // Direct calls by rank in the method table: the only way Mono can use these interfaces.
 
         private static T Method<T>(IntPtr target, int index) where T : Delegate =>
             Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(target), index * IntPtr.Size));
@@ -81,7 +80,7 @@ namespace TournoiDelom.Game
         private delegate int QueryService(IntPtr self, ref Guid service, ref Guid type, out IntPtr found);
         private delegate int GetObject(IntPtr self, out IntPtr found);
         private delegate int GetItem(IntPtr self, int item, ref Guid type, out IntPtr found);
-        /// <summary>Les quatre VARIANT sont passés par valeur, ce qui revient à leur adresse en 64 bits.</summary>
+        /// <summary>The four VARIANTs are passed by value, which means by address in 64-bit.</summary>
         private delegate int ShellExecute(IntPtr self, IntPtr file, IntPtr arguments, IntPtr folder, IntPtr verb, IntPtr show);
 
         [DllImport("ole32.dll")] private static extern int CoInitializeEx(IntPtr reserved, int model);

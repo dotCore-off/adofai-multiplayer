@@ -3,12 +3,10 @@ using TournoiDelom.Protocol;
 
 namespace TournoiDelom.Server;
 
-/// <summary>Nettoyage de tout ce qui vient des clients avant stockage ou rediffusion.</summary>
+/// <summary>Cleans everything that comes from clients before it is stored or sent on.</summary>
 public static class Validation
 {
-    /// <summary>
-    /// Retire les caractères de contrôle et, sauf demande contraire, les chevrons (balises « rich text » d'Unity), puis tronque.
-    /// </summary>
+    /// <summary>Removes control characters and, unless told otherwise, angle brackets (Unity rich text tags), then truncates.</summary>
     public static string Text(string value, int maxLength, bool keepBrackets = false)
     {
         if (string.IsNullOrWhiteSpace(value)) return "";
@@ -31,7 +29,7 @@ public static class Validation
         string id = Text(map.Id, 128);
         string hash = (map.Hash ?? "").ToLowerInvariant();
         if (id.Length == 0) return null;
-        // L'identifiant est un nom de dossier côté client : aucun chemin autorisé.
+        // The id is a folder name on the client: no paths allowed.
         if (id.IndexOfAny(['/', '\\', ':']) >= 0 || id.Contains("..")) return null;
         if (map.Kind == MapKind.Custom && (hash.Length != 64 || !hash.All(char.IsAsciiHexDigit))) return null;
         return new MapInfo
@@ -74,7 +72,7 @@ public static class Validation
         return new Score
         {
             Progress = Ratio(s.Progress, 1f),
-            Accuracy = Ratio(s.Accuracy, 100f), // +0,01 % par Perfect : peut dépasser 100 % sur les longues maps
+            Accuracy = Ratio(s.Accuracy, 100f), // +0.01% per Perfect: can exceed 100% on long maps
             XAccuracy = Ratio(s.XAccuracy, 1f),
             Combo = combo,
             MaxCombo = Math.Max(combo, s.MaxCombo),

@@ -9,13 +9,13 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Room en attente : joueurs, map, paramètres, « prêt ». Contient aussi le sélecteur de map de l'host.</summary>
+    /// <summary>Waiting room: players, map, settings, "Ready". Also holds the map picker of the host.</summary>
     internal sealed class RoomView
     {
         private const float RowHeight = 62f;
         private const float WorkshopRowHeight = 92f;
         private const float MapRowHeight = 68f;
-        /// <summary>Colonne de la difficulté, à droite des listes de maps.</summary>
+        /// <summary>Difficulty column, on the right of the map lists.</summary>
         private const float RatingWidth = 84f;
 
         private readonly Session _session;
@@ -36,11 +36,11 @@ namespace TournoiDelom.UI
         private readonly MapSortBar _order;
         private readonly Thumbnails _thumbnails = new Thumbnails();
 
-        // Noms d'équipe en cours de saisie par l'host, envoyés après une courte pause.
+        // Team names being typed by the host, sent after a short pause.
         private readonly string[] _teamNames = new string[2];
         private float _sendNamesAt = float.MaxValue;
         private float _copiedUntil;
-        // Nouvel host proposé, en attente du clic de confirmation.
+        // Proposed new host, waiting for the confirming click.
         private int _nextHost;
         private float _nextHostUntil;
 
@@ -59,7 +59,7 @@ namespace TournoiDelom.UI
             workshop.Selected += () => _picking = false;
         }
 
-        /// <summary>Échap ferme d'abord le sélecteur de map.</summary>
+        /// <summary>Escape closes the map picker first.</summary>
         public bool HandleEscape()
         {
             bool was = _picking && _session.IsHost;
@@ -100,7 +100,7 @@ namespace TournoiDelom.UI
             DrawFooter(new Rect(area.x, area.yMax - 80, area.width, 80), room, me);
         }
 
-        /// <summary>Code de la room : un clic copie un lien d'invitation, qui contient aussi l'adresse du serveur.</summary>
+        /// <summary>Room code: a click copies an invitation link, which also holds the server address.</summary>
         private void DrawCode(Rect r, string code)
         {
             if (Theme.Button(r, "", Theme.Line))
@@ -120,7 +120,7 @@ namespace TournoiDelom.UI
 
         private void DrawPlayers(Rect r, RoomInfo room)
         {
-            const float margin = 24; // la même pour le titre, les équipes et les lignes
+            const float margin = 24; // the same for the title, the teams and the lines
             Theme.Glass(r);
             bool teams = room.Settings.Teams, host = _session.IsHost;
             Theme.Label(new Rect(r.x + margin, r.y + 16, 220, 40), $"Players  {room.Members.Count(m => !m.IsTournament)} / {room.MaxPlayers}", 26, Theme.Text, true);
@@ -138,7 +138,7 @@ namespace TournoiDelom.UI
                 if (teams && !m.IsSpectator) DrawTeamSwitch(new Rect(row.x + 30, row.y + 11, 70, row.height - 22), m);
                 float indent = teams ? 80 : 0;
 
-                // De droite à gauche : les boutons de l'host gardent leur place même sur sa propre ligne, pour que les colonnes s'alignent.
+                // From right to left: the host's buttons keep their place even on their own line, so that the columns line up.
                 float right = row.xMax - 12;
                 if (host)
                 {
@@ -161,7 +161,7 @@ namespace TournoiDelom.UI
 
         private const float CrownWidth = 48, KickWidth = 88;
 
-        /// <summary>Nommer host (en deux clics : on ne peut pas revenir en arrière tout seul) et exclure.</summary>
+        /// <summary>Make host (in two clicks, as you can't undo it alone) and kick.</summary>
         private void DrawHostActions(Rect r, MemberInfo m)
         {
             if (_session.CanSetHost && !m.IsTournament)
@@ -193,7 +193,7 @@ namespace TournoiDelom.UI
             Theme.Tip(r, Help.SwitchTeam);
         }
 
-        /// <summary>Noms des équipes (modifiables par l'host) et score de la rencontre.</summary>
+        /// <summary>Team names (which the host can edit) and score of the match.</summary>
         private void DrawTeams(Rect r, RoomInfo room)
         {
             const float score = 110;
@@ -220,7 +220,7 @@ namespace TournoiDelom.UI
                 return;
             }
             string id = "team" + index;
-            // Hors saisie, on affiche le nom retenu par le serveur.
+            // When not typing, show the name kept by the server.
             if (_teamNames[index] == null || (GUI.GetNameOfFocusedControl() != id && _sendNamesAt == float.MaxValue)) _teamNames[index] = info.Name;
             string edited = Theme.Field(r, id, _teamNames[index], ProtocolInfo.TeamNameMaxLength, "Team name");
             if (edited == _teamNames[index]) return;
@@ -253,7 +253,7 @@ namespace TournoiDelom.UI
         {
             Theme.Glass(r);
             Theme.Cover(r, _details.Image);
-            var soft = _details.Image != null ? Theme.Text : Theme.Muted; // le gris se lit mal sur une image
+            var soft = _details.Image != null ? Theme.Text : Theme.Muted; // gray is hard to read on a picture
             float x = r.x + 28, w = r.width - 56;
             Theme.Label(new Rect(x, r.y + 16, w, 30), "Map", 20, soft);
             Theme.Rating(new Rect(x + 56, r.y + 16, 120, 30), _details.Rating);
@@ -376,7 +376,7 @@ namespace TournoiDelom.UI
         private void DrawFooter(Rect r, RoomInfo room, MemberInfo me)
         {
             float x = r.x;
-            // Un ancien host qui regardait doit pouvoir revenir jouer.
+            // A former host who was watching must be able to play again.
             if (me.IsHost || (me.IsSpectator && !me.IsTournament))
             {
                 Theme.Label(new Rect(x, r.y + 10, 130, 60), "I am", 22, Theme.Muted);
@@ -396,7 +396,7 @@ namespace TournoiDelom.UI
             else if (players.TrueForAll(m => m.IsReady))
                 status = !room.CanStart ? "Waiting for the tournament view to get the map." : me.IsHost ? "Everyone is ready." : "Everyone is ready. Waiting for the host to start.";
             else status = $"{players.Count(m => m.IsReady)} / {players.Count} ready. " + (!room.ManualStart ? "The map starts when everyone is ready." : me.IsHost ? "" : "The host starts the match.");
-            bool starts = me.IsHost && room.ManualStart; // un host spectateur a deux boutons à droite
+            bool starts = me.IsHost && room.ManualStart; // a spectating host has two buttons on the right
             Theme.Label(new Rect(r.x + 460, r.y, r.width - 460 - (starts && me.IsSpectator ? 640 : 360), r.height), status, 22, color, color == Theme.Good, TextAnchor.MiddleCenter);
 
             var button = new Rect(r.xMax - 340, r.y + 5, 340, 70);
@@ -419,7 +419,7 @@ namespace TournoiDelom.UI
                 _session.Send(new SetReady { Ready = true });
         }
 
-        /// <summary>L'host n'a pas de bouton « Ready » : il est prêt puisque c'est lui qui lance.</summary>
+        /// <summary>The host has no "Ready" button: they are ready, since they start the match.</summary>
         private void DrawStartButton(Rect r, RoomInfo room)
         {
             if (_session.StartsAt != null)
@@ -442,7 +442,7 @@ namespace TournoiDelom.UI
             if (Theme.Button(r, _match.PrefersTournament ? "Back to tournament view" : "Tournament view", Theme.Ice, true, 20)) _openTournament();
         }
 
-        // ---- Sélecteur de map (host) ----
+        // ---- Map picker (host) ----
 
         private void DrawPicker(Rect area)
         {
@@ -479,7 +479,7 @@ namespace TournoiDelom.UI
 
             var view = new Rect(list.x + 16, list.y + 16, list.width - 32, list.height - 32);
             Theme.BeginList(view, ref _mapsScroll, maps.Count * MapRowHeight - 8);
-            // Seules les lignes visibles sont dessinées : une bibliothèque peut contenir des milliers de maps.
+            // Only the visible lines are drawn: a library can hold thousands of maps.
             int first = Mathf.Max(0, Mathf.FloorToInt(_mapsScroll.y / MapRowHeight));
             int last = Mathf.Min(maps.Count - 1, Mathf.CeilToInt((_mapsScroll.y + view.height) / MapRowHeight));
             for (int i = first; i <= last; i++)

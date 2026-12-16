@@ -8,8 +8,8 @@ using UnityEngine;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Roulette des maps, côté host : propose des maps au serveur, qui tire la gagnante et lance l'animation chez tout le monde.
-    /// L'host met ensuite la map dans la room, car elle peut devoir être téléchargée d'abord.
+    /// Map roulette, host side: sends maps to the server, which draws the winner and starts the animation for everyone. The host then puts the map in
+    /// the room, since it may have to be downloaded first.
     /// </summary>
     public sealed class MapRoulette
     {
@@ -22,7 +22,7 @@ namespace TournoiDelom.Game
         private float _applyAt;
         private bool _waitsForScan;
 
-        /// <summary>Un tirage est demandé ou en cours.</summary>
+        /// <summary>A draw is requested or running.</summary>
         public bool IsBusy => _waitsForScan || _winner != null;
 
         public MapRoulette(Session session, MapLibrary maps, WorkshopBrowser workshop)
@@ -39,7 +39,7 @@ namespace TournoiDelom.Game
             };
         }
 
-        /// <summary>Tire parmi les maps installées que les autres joueurs peuvent obtenir.</summary>
+        /// <summary>Draws among the installed maps that the other players can get.</summary>
         public void SpinInstalled()
         {
             _maps.Refresh();
@@ -50,7 +50,7 @@ namespace TournoiDelom.Game
         {
             var current = _session.Room?.Map;
             var all = maps.ToList();
-            // Pas deux fois la même de suite, tant qu'il reste du choix.
+            // Never the same twice in a row, as long as there is a choice.
             var others = all.Where(m => m.Key != current?.Key).ToList();
             if (others.Count >= 2) all = others;
             if (all.Count < 2)
@@ -82,7 +82,7 @@ namespace TournoiDelom.Game
             if (_waitsForScan && !_maps.IsScanning)
             {
                 _waitsForScan = false;
-                // Une map hors Workshop ne pourrait pas être téléchargée par les autres.
+                // The others couldn't download a map from outside the Workshop.
                 var maps = _maps.Maps.Where(m => m.WorkshopId != 0).ToList();
                 Spin(maps.Count >= 2 ? maps : _maps.Maps.Where(m => m.Kind == MapKind.Official));
             }

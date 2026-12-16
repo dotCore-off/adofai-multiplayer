@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace TournoiDelom.Game
 {
-    /// <summary>Lance un niveau du jeu avec les paramètres de la room, et remet le jeu en état ensuite.</summary>
+    /// <summary>Starts a level with the settings of the room, then restores the game.</summary>
     internal static class LevelLauncher
     {
         public static void Launch(MapInfo map, string levelPath, RoomSettings settings, bool spectating)
@@ -19,11 +19,11 @@ namespace TournoiDelom.Game
             GCS.useUnlockKeyLimiter = false;
             GCS.loadCustomFromBundle = false;
             GCS.customLevelIndex = 0;
-            GCS.useNoFail = settings.NoFail || spectating; // la vue du spectateur ne doit jamais s'arrêter
+            GCS.useNoFail = settings.NoFail || spectating; // a spectator's view must never stop
             GCS.hitMarginLimit = (HitMarginLimit)settings.Limit;
             GCS.speedTrialMode = !Mathf.Approximately(settings.Speed, 1f);
             GCS.nextSpeedRun = GCS.currentSpeedTrial = settings.Speed;
-            Enforce(settings, autoplay: false); // l'autoplay actif au chargement supprimerait le décompte, et donc la synchro
+            Enforce(settings, autoplay: false); // with autoplay on, the game would skip the countdown, and so the synchronization
 
             if (map.Kind == MapKind.Official)
             {
@@ -48,7 +48,7 @@ namespace TournoiDelom.Game
 
         public static void LoadScene() => ADOBase.loader.LoadSceneWithTransition(WipeDirection.StartsFromRight);
 
-        /// <summary>Réapplique chaque frame ce que le jeu ou le joueur pourrait changer en cours de partie.</summary>
+        /// <summary>Applies again, every frame, what the game or the player could change along the way.</summary>
         public static void Enforce(RoomSettings settings, bool autoplay)
         {
             GCS.difficulty = (Difficulty)settings.Difficulty;

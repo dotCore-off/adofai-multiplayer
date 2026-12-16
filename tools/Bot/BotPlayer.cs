@@ -3,7 +3,7 @@ using TournoiDelom.Protocol;
 
 namespace TournoiDelom.Bot;
 
-/// <summary>Faux joueur : se met prêt, puis simule une partie avec des frappes aléatoires.</summary>
+/// <summary>Fake player: gets ready, then simulates a match with random hits.</summary>
 public sealed class BotPlayer : IDisposable
 {
     private readonly NetClient _net;
@@ -64,10 +64,10 @@ public sealed class BotPlayer : IDisposable
                 if (m.Room.Map == null || me == null || m.Room.Phase != RoomPhase.Lobby || me.IsReady)
                 {
                     _readySent = false;
-                    if (m.Room.Map == null) _reportedMap = null; // la roulette peut redonner la même
+                    if (m.Room.Map == null) _reportedMap = null; // the roulette may draw the same one again
                     break;
                 }
-                // Chaque message provoque un nouvel état de la room : on n'envoie rien deux fois.
+                // Every message causes a new room state: don't send anything twice.
                 if (me.MapStatus != MapStatus.Ready)
                 {
                     if (_reportedMap == m.Room.Map.Key) break;
@@ -130,7 +130,7 @@ public sealed class BotPlayer : IDisposable
         _net.Send(new PlayEnded { MatchId = _matchId, Status = status, Score = Snapshot() });
     }
 
-    /// <summary>Copie : l'envoi se fait sur un autre thread pendant que la partie continue.</summary>
+    /// <summary>Copy: it is sent on another thread while the match goes on.</summary>
     private Score Snapshot() => new()
     {
         Progress = _score.Progress,

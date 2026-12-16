@@ -3,7 +3,7 @@ using TournoiDelom.Server;
 
 namespace TournoiDelom.Tests;
 
-/// <summary>Départ lancé par l'host, normal ou forcé.</summary>
+/// <summary>Start by the host, normal or forced.</summary>
 public class StartTests
 {
     private readonly Fixture _f = new();
@@ -105,7 +105,7 @@ public class StartTests
         Assert.Null(host.Room.StartsInMs);
         guest.Do(new SetReady { Ready = true });
         Countdown();
-        Assert.Null(host.Last<MatchLoad>()); // l'host doit relancer
+        Assert.Null(host.Last<MatchLoad>()); // the host has to start again
     }
 
     [Fact]
@@ -133,14 +133,14 @@ public class StartTests
         Assert.False(host.Room.CanStart);
         Assert.True(host.Room.CanForceStart);
         host.Do(new StartMatch { Force = true });
-        // Ni un nouveau venu ni un changement d'avis ne l'arrêtent.
+        // Neither a newcomer nor a change of mind stops it.
         Connect("Dora").Do(new JoinRoom { RoomId = host.Room.Id });
         guest.Do(new SetReady { Ready = true }).Do(new SetReady { Ready = false });
         Assert.NotNull(host.Room.StartsInMs);
         Countdown();
         Assert.Equal([guest.Id], host.Last<MatchLoad>().Players);
 
-        // Ceux qui n'ont pas la map suivent le tableau des scores.
+        // Those without the map follow the scoreboard.
         guest.Do(new LevelLoaded { MatchId = guest.Last<MatchLoad>().MatchId });
         _f.Advance(Room.WatchersTimeoutMs + 200);
         Assert.Single(late.Last<Scoreboard>().Scores);
@@ -223,7 +223,7 @@ public class StartTests
         guest.GetReady();
         Assert.NotNull(guest.Room.StartsInMs);
 
-        // Le départ suit l'host : le nouveau a le bouton.
+        // The start follows the host: the new one has the button.
         host.Do(new SetHost { PlayerId = guest.Id });
         Assert.True(guest.Room.ManualStart);
         Assert.Null(guest.Room.StartsInMs);

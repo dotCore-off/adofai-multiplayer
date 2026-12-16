@@ -58,7 +58,7 @@ public class MappoolTests : IDisposable
         pool.SetSpeed(pool.Maps[2], 9);
         pool.Save();
         Assert.Equal([1.5f, 1, 2], Load().Maps.Select(m => m.Speed));
-        // Un pool enregistré avant la 1.12 n'a pas de vitesse.
+        // A pool saved before 1.12 has no speed.
         File.WriteAllText(_path, File.ReadAllText(_path).Replace("\"Speed\": 1.5,", "").Replace("\"Speed\": 2.0,", "\"Speed\": -3,"));
         Assert.Equal([1f, 1, 1], Load().Maps.Select(m => m.Speed));
         Assert.True(pool.Follow(Workshop(1, "other version"), teams: true));
@@ -70,12 +70,12 @@ public class MappoolTests : IDisposable
     {
         var pool = Load();
         var picked = new List<(PoolMap, Team)>();
-        pool.Picked += m => picked.Add((m, m.Team)); // l'équipe est déjà connue
+        pool.Picked += m => picked.Add((m, m.Team)); // the team is already known
         pool.Add(Workshop(1), "NM");
         pool.Add(Workshop(2), "NM");
         pool.Follow(Workshop(1), teams: true);
         pool.Follow(Workshop(1), teams: true);
-        pool.Mark(pool.Maps[0], PoolState.Picked, Team.Blue); // correction de l'équipe
+        pool.Mark(pool.Maps[0], PoolState.Picked, Team.Blue); // corrects the team
         pool.Mark(pool.Maps[1], PoolState.Banned, Team.Red);
         pool.Mark(pool.Maps[1], PoolState.Picked, Team.Blue);
         pool.Mark(pool.Maps[1], PoolState.Available, Team.None);
@@ -125,7 +125,7 @@ public class MappoolTests : IDisposable
         var pool = Load();
         pool.Add(Local("a"), "NM");
         Assert.False(pool.Follow(Local("b"), teams: true));
-        // Un dossier local peut porter le même nom qu'une map du Workshop.
+        // A local folder can have the same name as a Workshop map.
         pool.Add(Workshop(7), "NM");
         Assert.False(pool.Follow(Local("7"), teams: true));
         Assert.All(pool.Maps, m => Assert.Equal(PoolState.Available, m.State));

@@ -1,6 +1,6 @@
 namespace TournoiDelom.UI
 {
-    /// <summary>Textes des infobulles. Les tableaux suivent l'ordre des options affichées (et des enums du protocole).</summary>
+    /// <summary>Tooltips. The arrays follow the order of the displayed options (and of the protocol enums).</summary>
     internal static class Help
     {
         public const string Victory = "Decides who wins the match. The host can change it between two matches.";
@@ -56,7 +56,7 @@ namespace TournoiDelom.UI
             "You don't play. You watch the map live, with everyone's stats, and choose which player to follow."
         };
 
-        /// <summary>Après avoir cédé sa place.</summary>
+        /// <summary>After giving up their place.</summary>
         public static readonly string[] FormerHostRoles =
         {
             "You play the map with the others. Only the host can spectate, so you can't come back to spectating by yourself.",

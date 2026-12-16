@@ -7,39 +7,39 @@ using System.Text.RegularExpressions;
 
 namespace TournoiDelom.Installer
 {
-    /// <summary>Ce qui démarre les mods dans le jeu.</summary>
+    /// <summary>What starts the mods in the game.</summary>
     public enum ModLoader
     {
         None,
-        /// <summary>Unity Doorstop, posé par cet installeur.</summary>
+        /// <summary>Unity Doorstop, put there by this installer.</summary>
         Ours,
         UnityModManager,
-        /// <summary>Un autre chargeur (BepInEx…), qu'on ne remplace pas.</summary>
+        /// <summary>Another loader (BepInEx…), which we don't replace.</summary>
         Other
     }
 
-    /// <summary>Une erreur à montrer telle quelle au joueur.</summary>
+    /// <summary>An error to show to the player as is.</summary>
     public sealed class InstallException : Exception
     {
         public InstallException(string message) : base(message) { }
     }
 
     /// <summary>
-    /// Installe, met à jour et retire le mod dans un dossier du jeu. Ne touche qu'à ses propres fichiers.
-    /// Le mod va toujours dans Mods/TournoiDelom ; le chargeur n'est ajouté que si Unity Mod Manager n'est pas là.
+    /// Installs, updates and removes the mod in a game folder, touching only its own files. The mod always goes to Mods/TournoiDelom; the loader is
+    /// added only without Unity Mod Manager.
     /// </summary>
     public sealed class ModInstaller
     {
         public const string GameName = "A Dance of Fire and Ice";
         private const string ModName = "TournoiDelom", Proxy = "winhttp.dll", Config = "doorstop_config.ini";
         private const string ModPrefix = "mod/", LoaderPrefix = "loader/";
-        /// <summary>Fichiers du joueur : gardés à la mise à jour, et à la désinstallation s'il le souhaite.</summary>
+        /// <summary>Kept by an update, and by an uninstall if the player wants to.</summary>
         private static readonly string[] PlayerFiles = { "Settings.xml", "Mappool.json" };
 
         private readonly IReadOnlyDictionary<string, byte[]> _files;
         private readonly string _game, _mod;
 
-        /// <param name="files">Contenu à installer : « mod/… », « loader/… » et « winhttp.dll ».</param>
+        /// <param name="files">What to install: "mod/…", "loader/…" and "winhttp.dll".</param>
         public ModInstaller(string game, IReadOnlyDictionary<string, byte[]> files)
         {
             _game = game;
@@ -55,15 +55,15 @@ namespace TournoiDelom.Installer
         public static bool IsGameFolder(string folder)
         {
             try { return !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, GameName + ".exe")) && File.Exists(Path.Combine(ManagedOf(folder), "Assembly-CSharp.dll")); }
-            catch (ArgumentException) { return false; } // caractères interdits dans le chemin
+            catch (ArgumentException) { return false; } // invalid characters in the path
         }
 
-        // ---- État ----
+        // ---- State ----
 
-        /// <summary>Version fournie par cet installeur.</summary>
+        /// <summary>Version held by this installer.</summary>
         public Version Version => VersionOf(Encoding.UTF8.GetString(_files[ModPrefix + "Info.json"]));
 
-        /// <summary>Version installée, ou null.</summary>
+        /// <summary>Installed version, or null.</summary>
         public Version InstalledVersion
         {
             get
@@ -80,7 +80,7 @@ namespace TournoiDelom.Installer
             return match.Success && Version.TryParse(match.Groups[1].Value, out var version) ? version : null;
         }
 
-        /// <summary>Tous les fichiers sont là et identiques à ceux de cet installeur.</summary>
+        /// <summary>Every file is there and identical to the one of this installer.</summary>
         public bool IsIntact => Targets(Loader).All(f => File.Exists(f.Key) && File.ReadAllBytes(f.Key).SequenceEqual(f.Value));
 
         public ModLoader Loader
@@ -104,7 +104,7 @@ namespace TournoiDelom.Installer
             return match.Success ? match.Groups[1].Value : null;
         }
 
-        /// <summary>L'autre mode d'installation d'Unity Mod Manager : un appel ajouté dans le code du jeu, sans winhttp.dll.</summary>
+        /// <summary>The other way Unity Mod Manager installs itself: a call added to the code of the game, without winhttp.dll.</summary>
         private bool IsPatchedByManager()
         {
             byte[] code = File.ReadAllBytes(Path.Combine(ManagedOf(_game), "Assembly-CSharp.dll")), name = Encoding.ASCII.GetBytes("UnityModManager");
@@ -119,7 +119,7 @@ namespace TournoiDelom.Installer
 
         // ---- Actions ----
 
-        /// <summary>Chemins complets et contenus à écrire pour ce chargeur.</summary>
+        /// <summary>Full paths and contents to write for this loader.</summary>
         private Dictionary<string, byte[]> Targets(ModLoader loader)
         {
             var targets = _files.Where(f => f.Key.StartsWith(ModPrefix)).ToDictionary(f => Path.Combine(_mod, f.Key.Substring(ModPrefix.Length)), f => f.Value);
@@ -135,7 +135,7 @@ namespace TournoiDelom.Installer
             return targets;
         }
 
-        /// <summary>Installation, mise à jour ou réparation : c'est la même opération.</summary>
+        /// <summary>Install, update and repair are the same operation.</summary>
         public void Install()
         {
             var loader = Loader;
@@ -145,7 +145,7 @@ namespace TournoiDelom.Installer
             Directory.CreateDirectory(_mod);
             if (loader != ModLoader.UnityModManager) Directory.CreateDirectory(LoaderFolder);
 
-            // Tout est écrit à côté avant de remplacer quoi que ce soit : un disque plein ou un refus laisse l'ancienne version entière.
+            // Everything is written next to the old files before replacing any: a full disk or a refusal leaves the old version intact.
             try
             {
                 foreach (var f in targets) File.WriteAllBytes(f.Key + ".new", f.Value);
@@ -167,7 +167,7 @@ namespace TournoiDelom.Installer
         {
             if (Loader == ModLoader.Ours)
             {
-                File.Delete(ProxyPath); // d'abord : sans lui, plus rien ne démarre
+                File.Delete(ProxyPath); // first: nothing starts without it
                 File.Delete(ConfigPath);
             }
             if (!Directory.Exists(_mod)) return;
@@ -180,7 +180,7 @@ namespace TournoiDelom.Installer
             if (Loader != ModLoader.UnityModManager) DeleteIfEmpty(Path.GetDirectoryName(_mod));
         }
 
-        /// <summary>Copies de la dll que fait Unity Mod Manager.</summary>
+        /// <summary>Copies of the dll made by Unity Mod Manager.</summary>
         private void DeleteCaches()
         {
             foreach (string f in Directory.GetFiles(_mod, ModName + ".dll.*.cache")) File.Delete(f);

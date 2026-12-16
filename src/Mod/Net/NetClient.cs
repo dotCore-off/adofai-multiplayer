@@ -8,21 +8,20 @@ using TournoiDelom.Protocol;
 namespace TournoiDelom.Net
 {
     /// <summary>
-    /// Connexion au serveur. Les sockets vivent sur des threads dédiés ; l'appelant récupère les messages
-    /// avec <see cref="TryReceive"/> depuis son propre fil (le thread principal d'Unity pour le mod).
-    /// Ne dépend pas d'Unity : réutilisé tel quel par le bot et les tests.
+    /// Connection to the server. Sockets live on their own threads; the caller reads messages with <see cref="TryReceive"/> from its own. Doesn't
+    /// depend on Unity: used as is by the bot and the tests.
     /// </summary>
     public sealed class NetClient : IDisposable
     {
         private const int ConnectTimeoutMs = 6000;
-        private const int SilenceTimeoutMs = 20000; // le serveur envoie un ping toutes les 3 s
+        private const int SilenceTimeoutMs = 20000; // the server sends a ping every 3 s
 
         private readonly ConcurrentQueue<Message> _inbox = new ConcurrentQueue<Message>();
         private readonly BlockingCollection<Message> _outbox = new BlockingCollection<Message>();
         private readonly TcpClient _tcp = new TcpClient();
         private int _closed;
 
-        /// <summary>Raison de la coupure, ou null tant que la connexion vit.</summary>
+        /// <summary>Why the connection was lost, or null while it lives.</summary>
         public string CloseReason { get; private set; }
         public bool IsClosed => Volatile.Read(ref _closed) != 0;
 
@@ -37,7 +36,7 @@ namespace TournoiDelom.Net
         public void Send(Message message)
         {
             try { _outbox.Add(message); }
-            catch (InvalidOperationException) { } // connexion déjà fermée
+            catch (InvalidOperationException) { } // already closed
         }
 
         public void Dispose() => Close("Disconnected.");
@@ -63,7 +62,7 @@ namespace TournoiDelom.Net
                     var body = new byte[Wire.DecodeLength(header)];
                     ReadExactly(stream, body);
                     var message = Wire.Decode(body);
-                    // Répondu ici et non sur le thread principal : un chargement de niveau peut le bloquer longtemps.
+                    // Answered here and not on the main thread, which loading a level can block for a long time.
                     if (message is Ping ping) Send(new Pong { Stamp = ping.Stamp });
                     else _inbox.Enqueue(message);
                 }

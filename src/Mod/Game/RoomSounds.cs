@@ -8,7 +8,7 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.Game
 {
-    /// <summary>Sons de la salle d'attente : extrait de la map choisie, et signal quand tous les joueurs sont prêts.</summary>
+    /// <summary>Sounds of the waiting room: preview of the chosen map, and a chime when everyone is ready.</summary>
     internal sealed class RoomSounds
     {
         private const float Volume = 0.8f, FadeIn = 0.8f, FadeOut = 0.3f, EndFade = 2f, MinSeconds = 5f;
@@ -50,19 +50,19 @@ namespace TournoiDelom.Game
             UnityEngine.Object.Destroy(_root);
         }
 
-        // ---- Tous prêts ----
+        // ---- Everyone ready ----
 
         private void OnRoomChanged()
         {
             var room = _session.Room;
             bool ready = room != null && room.Phase == RoomPhase.Lobby && room.Map != null
-                // L'host qui lance lui-même est prêt dès qu'il a la map : seul, il n'a personne à attendre.
+                // A host who starts the match is ready as soon as they have the map: alone, there is no one to wait for.
                 && room.Members.Exists(m => !m.IsSpectator && !(room.ManualStart && m.IsHost)) && room.Members.TrueForAll(m => m.IsSpectator || m.IsReady);
             if (ready && !_ready) _signal.Play();
             _ready = ready;
         }
 
-        /// <summary>Deux notes de cloche, calculées : aucun fichier à fournir.</summary>
+        /// <summary>Two bell notes, computed so that there is no file to ship.</summary>
         private static AudioClip Chime()
         {
             const int rate = 44100;
@@ -77,8 +77,8 @@ namespace TournoiDelom.Game
                     samples[i] += 0.32f * tone * Mathf.Clamp01(t / 0.004f) * Mathf.Clamp01((length - (float)i / rate) / 0.05f);
                 }
             }
-            Note(0, 783.99f);       // sol
-            Note(second, 1174.66f); // ré
+            Note(0, 783.99f); // G
+            Note(second, 1174.66f); // D
             int position = 0;
             return AudioClip.Create("TournoiDelom Ready", samples.Length, 1, rate, false, data =>
             {
@@ -88,11 +88,11 @@ namespace TournoiDelom.Game
             }, to => position = to);
         }
 
-        // ---- Extrait de la map ----
+        // ---- Map preview ----
 
-        /// <summary>À appeler à chaque image.</summary>
-        /// <param name="path">Musique à jouer, ou null.</param>
-        /// <param name="start">Début de l'extrait choisi par l'auteur de la map, en secondes.</param>
+        /// <summary>To call every frame.</summary>
+        /// <param name="path">Song to play, or null.</param>
+        /// <param name="start">Start of the preview chosen by the author of the map, in seconds.</param>
         public void Update(string path, float start, float speed)
         {
             if (path != null && path != _path && _fade <= 0)
@@ -111,12 +111,12 @@ namespace TournoiDelom.Game
                 return;
             }
             if (play && !_music.isPlaying) Restart();
-            if (play) _music.pitch = speed; // comme pendant la partie ; inchangée pendant le fondu de sortie
+            if (play) _music.pitch = speed; // as in the match; unchanged while fading out
             float left = (_music.clip.length - _music.time) / Mathf.Max(0.1f, _music.pitch);
             _music.volume = Volume * _fade * Mathf.Clamp01(left / EndFade);
         }
 
-        /// <summary>Le niveau va se charger : le jeu doit retrouver sa musique tout de suite.</summary>
+        /// <summary>A level is about to load: the game must get its music back at once.</summary>
         public void StopNow()
         {
             _fade = 0;
@@ -124,7 +124,7 @@ namespace TournoiDelom.Game
             Silence(false);
         }
 
-        /// <summary>Le jeu lance un niveau : il peut changer les réglages audio, et l'extrait déjà chargé n'y survivrait pas.</summary>
+        /// <summary>The game starts a level: it may change the audio settings, which the loaded preview wouldn't survive.</summary>
         public void Release()
         {
             if (_path != null) Unload();
@@ -135,13 +135,13 @@ namespace TournoiDelom.Game
             Silence(true);
             _music.clip = _clip;
             _music.volume = 0;
-            // Même sortie que la musique du jeu : le réglage de volume du joueur s'applique.
+            // Same output as the game music, so that the player's volume applies.
             _music.outputAudioMixerGroup = ADOBase.conductor?.song != null ? ADOBase.conductor.song.outputAudioMixerGroup : null;
             _music.Play();
             _music.time = _start >= 0 && _start < _clip.length - MinSeconds ? _start : 0;
         }
 
-        /// <summary>Coupe la musique du menu sans l'arrêter : le menu du jeu est calé dessus.</summary>
+        /// <summary>Mutes the menu music without stopping it: the menu is timed on it.</summary>
         private void Silence(bool on)
         {
             foreach (var source in _silenced)
@@ -166,10 +166,10 @@ namespace TournoiDelom.Game
                 default: return;
             }
             var request = _request = UnityWebRequestMultimedia.GetAudioClip(new Uri(path).AbsoluteUri, type);
-            ((DownloadHandlerAudioClip)request.downloadHandler).streamAudio = true; // décodée au fur et à mesure : pas de blocage
+            ((DownloadHandlerAudioClip)request.downloadHandler).streamAudio = true; // decoded on the fly, without freezing
             request.SendWebRequest().completed += _ =>
             {
-                if (request != _request) return; // une autre map a été choisie entre-temps
+                if (request != _request) return; // another map was chosen in the meantime
                 _request = null;
                 try
                 {
@@ -177,7 +177,7 @@ namespace TournoiDelom.Game
                     if (clip != null && clip.length >= MinSeconds) _clip = clip;
                     else if (clip != null) UnityEngine.Object.Destroy(clip);
                 }
-                catch (Exception e) { Main.LogError(e); } // fichier abîmé : la salle reste silencieuse
+                catch (Exception e) { Main.LogError(e); } // damaged file: the room stays silent
                 finally { request.Dispose(); }
             };
         }

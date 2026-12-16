@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Difficulté d'une map, donnée par son auteur sur 10. Avant le téléchargement, on ne connaît qu'une fourchette :
-    /// le jeu ajoute une étiquette (« Easy », « Tough »…) à chaque map publiée sur le Workshop.
+    /// Difficulty given by the author, out of 10. Before the download only a range is known, from the tag ("Easy", "Tough"…) that the game adds to
+    /// the maps published on the Workshop.
     /// </summary>
     public readonly struct MapRating
     {
@@ -23,10 +23,7 @@ namespace TournoiDelom.Game
         public bool IsExact => Min == Max;
         public string Text => !IsKnown ? "" : IsExact ? Min.ToString() : Min + "–" + Max;
 
-        /// <summary>
-        /// Les auteurs ajoutent aussi leurs propres étiquettes, parfois contradictoires : dans le doute, on ne dit rien.
-        /// « Normal » est l'ancien nom de « Medium ».
-        /// </summary>
+        /// <summary>Authors also add their own tags, sometimes contradictory: when in doubt, say nothing. "Normal" is the old name of "Medium".</summary>
         public static MapRating FromTags(IEnumerable<string> tags)
         {
             var found = default(MapRating);

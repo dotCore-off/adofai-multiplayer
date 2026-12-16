@@ -13,8 +13,8 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Mode stream : les commandes de la vue passent dans une fenêtre séparée, et le fond devient vert pour être retiré dans
-    /// le logiciel de stream. La fenêtre est une page web servie par le jeu, sur cet ordinateur seulement (voir <see cref="PanelServer"/>).
+    /// Stream mode: the controls of the view move to a separate window, and the background turns green to be keyed out by the streaming software. The
+    /// window is a web page served by the game, on this computer only (see <see cref="PanelServer"/>).
     /// </summary>
     internal sealed partial class TournamentView
     {
@@ -27,14 +27,14 @@ namespace TournoiDelom.UI
         private (int Id, string Text) _panelNotice;
         private bool _bare;
 
-        /// <summary>Le mode stream est actif. Il ne change rien hors de la vue tournoi.</summary>
+        /// <summary>Changes nothing outside the tournament view.</summary>
         public bool Streaming { get; private set; }
-        /// <summary>Les commandes sont dans la fenêtre : plus rien ne doit apparaître dans le jeu. Elles reviennent si elle est fermée.</summary>
+        /// <summary>The controls are in the window: nothing may appear in the game anymore. They come back if it is closed.</summary>
         public bool ControlledFromPanel => Streaming && _panel.IsWatched;
-        /// <summary>Seuls les écrans des joueurs sont affichés, en plus grand.</summary>
+        /// <summary>Only the player screens are shown, larger.</summary>
         private bool ScreensOnly => Streaming && _bare;
 
-        /// <summary>La fenêtre demande à revenir à la vue tournoi.</summary>
+        /// <summary>The window asks to go back to the tournament view.</summary>
         public event Action ShowRequested;
 
         private void SetStreaming(bool on)
@@ -46,7 +46,7 @@ namespace TournoiDelom.UI
                 {
                     if (string.IsNullOrEmpty(Main.Settings.PanelKey))
                     {
-                        Main.Settings.PanelKey = PanelServer.NewKey(); // gardée : l'adresse reste valable dans un dock OBS
+                        Main.Settings.PanelKey = PanelServer.NewKey(); // kept, so that the address stays valid in an OBS dock
                         Main.SaveSettings();
                     }
                     _panel = new PanelServer(Main.Settings.PanelKey, PanelPort, PanelFile);
@@ -66,10 +66,10 @@ namespace TournoiDelom.UI
                 return;
             }
             PublishPanel(false);
-            _panel.Forget(); // une page restée ouverte (dock OBS) redemande l'état aussitôt
+            _panel.Forget(); // a page left open (OBS dock) asks for the state again at once
         }
 
-        /// <summary>Edge est présent sur tous les Windows et sait afficher une page comme une simple fenêtre. Sinon, le navigateur habituel.</summary>
+        /// <summary>Edge is on every Windows and can show a page as a plain window. Otherwise, the default browser.</summary>
         private void OpenPanel()
         {
             try
@@ -81,7 +81,7 @@ namespace TournoiDelom.UI
             }
             catch (Exception e)
             {
-                // Surtout pas d'ouverture depuis le jeu : Steam le croirait ouvert tant que le navigateur tourne.
+                // Never open it from the game: Steam would see it as running for as long as the browser.
                 Main.LogError(e);
                 GUIUtility.systemCopyBuffer = _panel.Url;
                 _session.Notify("The stream window could not be opened. Its address is copied: paste it in your browser.");
@@ -101,10 +101,10 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Message au joueur : dans la fenêtre plutôt que sur le stream.</summary>
+        /// <summary>Message for the player: in the window rather than on the stream.</summary>
         public void NotifyPanel(string text) => _panelNotice = (_panelNotice.Id + 1, text);
 
-        /// <param name="shown">La vue tournoi est à l'écran.</param>
+        /// <param name="shown">The tournament view is on screen.</param>
         public void UpdatePanel(bool shown)
         {
             if (_panel == null) return;
@@ -122,7 +122,7 @@ namespace TournoiDelom.UI
         private void PublishPanel(bool shown) =>
             _panel.Publish(JsonConvert.SerializeObject(!Streaming ? new { on = false } : Room == null ? (object)new { on = true } : Describe(shown)));
 
-        // ---- État ----
+        // ---- State ----
 
         private static string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
 

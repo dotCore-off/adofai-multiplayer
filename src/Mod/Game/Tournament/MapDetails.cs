@@ -10,14 +10,14 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.Game.Tournament
 {
-    /// <summary>Fiche d'une map : image, musique et chiffres, lus dans le fichier local puis complétés une fois le niveau chargé.</summary>
+    /// <summary>Picture, song and figures of a map, read from the local file then completed once the level is loaded.</summary>
     internal sealed class MapDetails
     {
         private string _key, _path;
         private Task<Info> _reading;
         private Info _info = new Info();
         private bool _searchedOnline;
-        /// <summary>Note d'un niveau officiel, ou fourchette du Workshop.</summary>
+        /// <summary>Rating of an official level, or range from the Workshop.</summary>
         private MapRating _otherRating;
 
         internal sealed class Info
@@ -26,26 +26,26 @@ namespace TournoiDelom.Game.Tournament
             public MapRating Rating;
             public int Tiles;
             public string ImagePath, SongPath;
-            /// <summary>Début de l'extrait musical choisi par l'auteur, en secondes.</summary>
+            /// <summary>Start of the preview chosen by the author, in seconds.</summary>
             public float PreviewStart;
         }
 
         public Texture2D Image { get; private set; }
         public float Bpm => _info.Bpm;
-        /// <summary>Une fourchette tant que la map n'est pas installée.</summary>
+        /// <summary>A range until the map is installed.</summary>
         public MapRating Rating => _info.Rating.IsKnown ? _info.Rating : _otherRating;
         public int Tiles => _info.Tiles;
-        /// <summary>Musique de la map, ou null : pas encore lue, absente, ou niveau officiel.</summary>
+        /// <summary>Song of the map, or null: not read yet, missing, or official level.</summary>
         public string SongPath => _info.SongPath;
         public float PreviewStart => _info.PreviewStart;
-        /// <summary>Durée à vitesse normale, 0 tant que le niveau n'a pas été chargé.</summary>
+        /// <summary>Length at normal speed, 0 until the level has been loaded.</summary>
         public double Seconds { get; private set; }
-        /// <summary>Position dans le niveau en cours, à vitesse normale.</summary>
+        /// <summary>Position in the current level, at normal speed.</summary>
         public double Elapsed => ADOBase.conductor == null ? 0 : Math.Max(0, Math.Min(Seconds, ADOBase.conductor.songposition_minusi));
 
-        /// <param name="path">Fichier de la map, null s'il n'est pas encore trouvé ou pour un niveau officiel.</param>
-        /// <param name="searched">La recherche est terminée : sans fichier, la map n'est pas installée.</param>
-        /// <param name="levelLoaded">Le niveau affiché par le jeu est celui de cette map.</param>
+        /// <param name="path">File of the map, null if not found yet or for an official level.</param>
+        /// <param name="searched">The search is over: without a file, the map isn't installed.</param>
+        /// <param name="levelLoaded">The level shown by the game is this map.</param>
         public void Update(MapInfo map, string path, bool searched, bool levelLoaded)
         {
             if (map?.Key != _key)
@@ -72,7 +72,7 @@ namespace TournoiDelom.Game.Tournament
                 _reading = null;
                 if (_info.ImagePath != null) LoadImage(_key, new Uri(_info.ImagePath).AbsoluteUri);
             }
-            // Pas encore installée, ou sans image : celle du Workshop.
+            // Not installed yet, or without a picture: use that of the Workshop.
             bool hasNone = _path != null ? _reading == null && _info.ImagePath == null : searched;
             if (hasNone && !_searchedOnline && Image == null && map.WorkshopId != 0 && SteamMaps.Available) FindOnline(_key, map.WorkshopId);
             if (levelLoaded && Seconds <= 0) ReadLevel();
@@ -90,7 +90,7 @@ namespace TournoiDelom.Game.Tournament
                 if (string.IsNullOrEmpty(url) || Image != null) return;
                 LoadImage(key, url.Contains("?") ? url : url + "?imw=1280&imh=720&ima=fit");
             }
-            catch (Exception e) { Main.LogError(e); } // Steam ne répond pas : il n'y aura pas d'image
+            catch (Exception e) { Main.LogError(e); } // Steam doesn't answer: there will be no picture
         }
 
         private void ReadLevel()
@@ -102,7 +102,7 @@ namespace TournoiDelom.Game.Tournament
             if (_info.Bpm <= 0) _info.Bpm = ADOBase.conductor.bpm;
         }
 
-        /// <summary>Lecture ciblée, comme dans <see cref="MapLibrary"/> : ces fichiers ne sont pas du JSON strict.</summary>
+        /// <summary>Targeted read, as in <see cref="MapLibrary"/>: these files aren't strict JSON.</summary>
         internal static Info Read(string path)
         {
             string text = File.ReadAllText(path);
@@ -123,7 +123,7 @@ namespace TournoiDelom.Game.Tournament
             return info;
         }
 
-        /// <summary>Fichier cité par la map, ou null. Elle vient d'un inconnu : on ne sort pas de son dossier.</summary>
+        /// <summary>File named by the map, or null. It comes from a stranger: never leave its folder.</summary>
         private static string FileOf(string level, string name)
         {
             if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return null;
@@ -132,7 +132,7 @@ namespace TournoiDelom.Game.Tournament
             return full.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
         }
 
-        /// <summary>L'image de la map elle-même remplace celle du Workshop, jamais l'inverse.</summary>
+        /// <summary>The map's own picture replaces that of the Workshop, never the other way round.</summary>
         private void LoadImage(string key, string url)
         {
             bool online = url.StartsWith("http", StringComparison.OrdinalIgnoreCase);
@@ -153,7 +153,7 @@ namespace TournoiDelom.Game.Tournament
         private void SetImage(Texture2D image)
         {
             if (Image != null) UnityEngine.Object.Destroy(Image);
-            if (image != null) image.wrapMode = TextureWrapMode.Clamp; // sinon le flou ramène le bord opposé
+            if (image != null) image.wrapMode = TextureWrapMode.Clamp; // otherwise the blur brings in the opposite edge
             Image = image;
         }
     }

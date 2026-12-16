@@ -1,5 +1,5 @@
-# À chaque envoi : tests, et essai du serveur sur Linux.
-# Sur un tag v1.2.3 (voir deploy/release.ps1) : publie en plus la release avec l'installeur et le serveur.
+# On every push: tests, and a trial of the server on Linux.
+# On a tag v1.2.3 (see deploy/release.ps1): also publishes the release, with the installer and the server.
 name: Build
 on:
   push:

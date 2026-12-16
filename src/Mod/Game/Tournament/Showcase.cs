@@ -7,9 +7,8 @@ using UnityEngine;
 namespace TournoiDelom.Game.Tournament
 {
     /// <summary>
-    /// Map montrée entre deux parties, avec les réglages de la room : sa fiche et son extrait dès qu'elle est choisie, puis la map
-    /// elle-même en autoplay quand on le demande. Elle est choisie ici et non dans la room : y mettre une map la compterait comme
-    /// un pick et la ferait charger à tous les joueurs.
+    /// Map shown between two matches with the settings of the room: its details and preview as soon as it is chosen, then the map itself in autoplay
+    /// on demand. It is chosen here and not in the room, where it would count as a pick and load for every player.
     /// </summary>
     internal sealed class Showcase
     {
@@ -18,14 +17,14 @@ namespace TournoiDelom.Game.Tournament
 
         private readonly Session _session;
         private readonly MatchRunner _match;
-        /// <summary>Vitesse prévue pour une map, ou null pour garder celle de la room.</summary>
+        /// <summary>Speed planned for a map, or null to keep that of the room.</summary>
         private readonly Func<MapInfo, float?> _speedOf;
 
         private string _roomId, _roomMap;
-        /// <summary>Lancement demandé, mais pas encore possible : le fichier manque, ou le jeu change de niveau.</summary>
+        /// <summary>Launch requested but not possible yet: the file is missing, or the game is changing level.</summary>
         private bool _wanted;
         private string _path, _error;
-        /// <summary>On sait si la map est installée. Pour un niveau officiel : il est jouable.</summary>
+        /// <summary>We know whether the map is installed or, for an official level, that it can be played.</summary>
         private bool _searched;
         private bool _downloading;
         private Task<string> _search;
@@ -43,7 +42,7 @@ namespace TournoiDelom.Game.Tournament
 
         private RoomInfo Room => _session.Room;
 
-        /// <summary>Réglages de la map affichée : ceux de la room au moment où elle a été lancée, à la vitesse prévue pour elle.</summary>
+        /// <summary>Settings of the map: those of the room when it was launched, at the speed planned for it.</summary>
         public RoomSettings Settings
         {
             get
@@ -56,26 +55,26 @@ namespace TournoiDelom.Game.Tournament
             }
         }
         public bool CanPlay => Map != null && CanShow;
-        /// <summary>Jamais pendant une partie, ni quand elle est sur le point de commencer.</summary>
+        /// <summary>Never during a match, nor when one is about to start.</summary>
         public bool CanShow => Room.Phase == RoomPhase.Lobby && _session.StartsAt == null && (!_match.IsSpectating || _match.IsShowcasing);
         public bool IsActive => _wanted || IsLoaded;
-        /// <summary>Le niveau du jeu est celui de <see cref="Map"/>, ou le devient.</summary>
+        /// <summary>The level of the game is <see cref="Map"/>, or is becoming it.</summary>
         private bool IsLoaded => !_wanted && _match.IsShowcasing && _match.Stage.Active;
         public bool IsPlaying => IsLoaded && _match.IsReplaying;
-        /// <summary>La dernière tuile est atteinte : la map reste à l'écran jusqu'à ce qu'on l'arrête ou qu'on en choisisse une autre.</summary>
+        /// <summary>The last tile is reached: the map stays on screen until it is stopped or another is chosen.</summary>
         public bool IsOver => IsPlaying && Details.Seconds > 0 && Details.Elapsed >= Details.Seconds;
 
-        /// <summary>Ce qui se passe quand rien n'est joué, ou null.</summary>
+        /// <summary>What is going on when nothing plays, or null.</summary>
         public string Status =>
             _downloading ? "Downloading the map…  " + Mathf.FloorToInt(_progress * 100) + "%"
             : IsActive ? IsPlaying ? null : "Loading the map…"
             : _error;
 
-        // ---- Commandes ----
+        // ---- Commands ----
 
-        /// <summary>La scène vient de s'afficher : elle présente la map de la room si elle est nouvelle, sinon la dernière montrée.</summary>
-        /// <param name="first">Map à montrer s'il n'y en a aucune autre.</param>
-        /// <param name="chosen">Map demandée, qui passe avant toutes les autres.</param>
+        /// <summary>The scene appears: it shows the map of the room if it is new, otherwise the last one shown.</summary>
+        /// <param name="first">Map to show if there is no other.</param>
+        /// <param name="chosen">Requested map, which goes before all others.</param>
         public void Open(MapInfo first, MapInfo chosen)
         {
             if (Room.Id != _roomId)
@@ -88,10 +87,10 @@ namespace TournoiDelom.Game.Tournament
             _roomMap = Room.Map?.Key;
         }
 
-        /// <summary>Présente une map sans la lancer. Celle qui joue s'arrête, sauf si c'est la même.</summary>
+        /// <summary>Presents a map without starting it. Stops the one playing, unless it is the same.</summary>
         public void Select(MapInfo map)
         {
-            _error = null; // choisir de nouveau la même map relance sa recherche
+            _error = null; // choosing the same map again restarts its search
             _nextPoll = 0;
             if (map?.Key == Map?.Key) return;
             Stop();
@@ -121,14 +120,14 @@ namespace TournoiDelom.Game.Tournament
             _error = text;
         }
 
-        // ---- Boucle ----
+        // ---- Loop ----
 
-        /// <param name="visible">La scène est à l'écran.</param>
+        /// <param name="visible">The scene is on screen.</param>
         public void Update(bool visible)
         {
             if (visible)
             {
-                // L'host vient de mettre une map dans la room : c'est elle qu'il faut montrer.
+                // The host just put a map in the room: that's the one to show.
                 if (Room.Map != null && Room.Map.Key != _roomMap) Select(Room.Map);
                 _roomMap = Room.Map?.Key;
             }
@@ -136,7 +135,7 @@ namespace TournoiDelom.Game.Tournament
             Details.Update(Map, _path, _searched, IsPlaying);
             if (!visible || !CanPlay)
             {
-                _downloading = false; // le délai d'un téléchargement ne court pas pendant qu'on ne le suit plus
+                _downloading = false; // the timeout of a download doesn't run while no one follows it
                 return;
             }
             if (_error != null) return;
@@ -157,12 +156,12 @@ namespace TournoiDelom.Game.Tournament
         private void Launch()
         {
             if (_match.Phase == LocalPhase.Launching || _match.Phase == LocalPhase.Leaving) return;
-            var settings = Settings; // lus avant le lancement, qui ferait lire ceux de la map précédente
+            var settings = Settings; // read before the launch, which would return those of the previous map
             _wanted = false;
             _match.StartShowcase(Map, _path, settings.Clone());
         }
 
-        /// <summary>Dès que la map est choisie, sans attendre son lancement : son image et son extrait sont dans son dossier.</summary>
+        /// <summary>Done as soon as the map is chosen: its picture and preview are in its folder.</summary>
         private void Locate()
         {
             if (Map.Kind == MapKind.Official)

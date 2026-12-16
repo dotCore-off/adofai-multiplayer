@@ -5,28 +5,27 @@ using HarmonyLib;
 using TournoiDelom.Protocol;
 using UnityEngine.UI;
 
-// Noms de paramètres imposés par Harmony.
+// Parameter names are imposed by Harmony.
 #pragma warning disable IDE1006
 
 namespace TournoiDelom.Game
 {
-    // ---------------------------------------------------------------- Déroulement de la partie
+    // ---- Match flow ----
 
-    /// <summary>Le niveau est chargé et attend une touche : on le signale au serveur.</summary>
+    /// <summary>The level is loaded and waits for a key: tell the server.</summary>
     [HarmonyPatch(typeof(scrPressToStart), nameof(scrPressToStart.ShowText))]
     internal static class PressToStartPatch
     {
         private static void Postfix(Text ___text)
         {
             if (!Main.Match.OwnsLevel) return;
-            ___text.text = ""; // remplacé par l'indicateur d'attente du mod
+            ___text.text = ""; // replaced by the waiting indicator of the mod
             Main.Match.OnLevelWaiting();
         }
     }
 
     /// <summary>
-    /// Le jeu appelle cette méthode pour démarrer le niveau, recommencer après une mort et quitter après une victoire.
-    /// En partie multijoueur, seul le départ commun est autorisé.
+    /// The game calls this to start the level, restart after a death and leave after a win. In a multiplayer match, only the common start is allowed.
     /// </summary>
     [HarmonyPatch(typeof(scrPlayerManager), nameof(scrPlayerManager.AnyValidInputWasTriggered))]
     internal static class AnyInputPatch
@@ -35,13 +34,13 @@ namespace TournoiDelom.Game
         {
             if (!Main.Match.OwnsLevel) return true;
             var controller = ADOBase.controller;
-            if (controller == null || controller.isCutscene) return true; // les cinématiques restent passables
+            if (controller == null || controller.isCutscene) return true; // cutscenes can still be skipped
             __result = controller.currentState == States.Start && Main.Match.ConsumeGo();
             return false;
         }
     }
 
-    /// <summary>Pas de pause en multijoueur : Échap propose d'abandonner.</summary>
+    /// <summary>No pause in multiplayer: Escape offers to give up.</summary>
     [HarmonyPatch(typeof(scrController), nameof(scrController.TogglePauseGame))]
     internal static class PausePatch
     {
@@ -54,7 +53,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Alt-tab met le jeu en pause : on l'ignore pendant une partie, sans ouvrir la demande d'abandon.</summary>
+    /// <summary>Alt-tab pauses the game: ignored during a match, without opening the prompt.</summary>
     [HarmonyPatch(typeof(scrController), nameof(scrController.OnApplicationPauseCallback))]
     internal static class FocusPausePatch
     {
@@ -64,7 +63,7 @@ namespace TournoiDelom.Game
     [HarmonyPatch(typeof(scrController), nameof(scrController.OnLandOnPortal))]
     internal static class LevelWonPatch
     {
-        /// <summary>Cette méthode enregistre la victoire : un spectateur n'a rien gagné.</summary>
+        /// <summary>This method saves the win, and a spectator has won nothing.</summary>
         private static bool Prefix() => !Main.Match.IsSpectating;
 
         private static void Postfix() => Main.Match.OnLevelEnded(PlayStatus.Finished);
@@ -76,7 +75,7 @@ namespace TournoiDelom.Game
         private static void Postfix() => Main.Match.OnLevelEnded(PlayStatus.Failed);
     }
 
-    // ---------------------------------------------------------------- Mesure des frappes
+    // ---- Hits ----
 
     [HarmonyPatch(typeof(scrMarginTracker), nameof(scrMarginTracker.AddHit))]
     internal static class HitPatch
@@ -86,12 +85,12 @@ namespace TournoiDelom.Game
             if (Main.Match.Phase != LocalPhase.Playing || Main.Match.IsSpectating) return;
             var player = ADOBase.controller.playerOne;
             if (player.marginTracker != __instance) return;
-            // Mêmes conditions que le jeu pour faire avancer la planète (scrPlanet.SwitchChosen).
+            // Same conditions as the game to move the planet forward (scrPlanet.SwitchChosen).
             bool landed = hit == HitMargin.FailMiss || hit.IsCounted(GCS.hitMarginLimit);
             Main.Match.OnHit(hit, ErrorMs(player), Math.Max(0, player.currFloor.seqID), landed);
         }
 
-        /// <summary>Même calcul que le jeu (scrPlanet.SwitchChosen) : négatif = en avance.</summary>
+        /// <summary>Same formula as the game (scrPlanet.SwitchChosen): negative = early.</summary>
         private static double ErrorMs(scrPlayer player)
         {
             var system = player.planetarySystem;
@@ -102,7 +101,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    // ---------------------------------------------------------------- Replay d'un joueur chez le spectateur
+    // ---- Replay of a player, for spectators ----
 
     [HarmonyPatch(typeof(scrPlanet), nameof(scrPlanet.AutoShouldHitNow))]
     internal static class ReplayTimingPatch
@@ -115,17 +114,17 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>L'autoplay note tout « X-Perfect » : on affiche le vrai jugement du joueur observé.</summary>
+    /// <summary>Autoplay rates everything "X-Perfect": show the real judgement of the watched player.</summary>
     [HarmonyPatch(typeof(scrHitTextManager), nameof(scrHitTextManager.ShowHitText))]
     internal static class ReplayTextPatch
     {
         private static bool Prefix(ref HitMargin hitMargin, ref int? msDiffNullable)
         {
             if (!Main.Match.IsReplaying) return true;
-            if (Main.Match.Stage.Active) return Main.Match.Stage.Writing != null; // la référence joue en silence
+            if (Main.Match.Stage.Active) return Main.Match.Stage.Writing != null; // the reference plays silently
             if (hitMargin != HitMargin.XPerfect) return true;
             var hit = Main.Match.Spectator.Current;
-            if (hit == null) return false; // tuile passée en autoplay : aucun jugement à montrer
+            if (hit == null) return false; // tile passed by autoplay: no judgement to show
             hitMargin = Spectator.Margin(hit.J);
             msDiffNullable = (int)Math.Round(hit.Ms);
             return true;
@@ -147,7 +146,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Masque la mention « Autoplay ».</summary>
+    /// <summary>Hides the "Autoplay" label.</summary>
     [HarmonyPatch(typeof(scrShowIfDebug), "Update")]
     internal static class ReplayLabelPatch
     {
@@ -157,7 +156,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Regarder une partie ne compte pas comme une tentative.</summary>
+    /// <summary>Watching a match doesn't count as an attempt.</summary>
     [HarmonyPatch]
     internal static class SpectatorAttemptsPatch
     {
@@ -170,7 +169,7 @@ namespace TournoiDelom.Game
         private static bool Prefix() => !Main.Match.IsSpectating;
     }
 
-    // ---------------------------------------------------------------- Paramètres imposés par la room
+    // ---- Settings imposed by the room ----
 
     [HarmonyPatch(typeof(scrController), nameof(scrController.SetupImportantVariables))]
     internal static class GameplayOptionsPatch
@@ -185,7 +184,7 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Masque le choix de difficulté : celle de la room s'applique.</summary>
+    /// <summary>Hides the difficulty choice: that of the room applies.</summary>
     [HarmonyPatch(typeof(scrUIController), nameof(scrUIController.ShowDifficultyContainer))]
     internal static class DifficultyPatch
     {
@@ -200,14 +199,14 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Un niveau officiel reprend normalement au dernier checkpoint sauvegardé : jamais en multijoueur.</summary>
+    /// <summary>An official level normally resumes at the last saved checkpoint: never in multiplayer.</summary>
     [HarmonyPatch(typeof(scrMistakesManager), nameof(scrMistakesManager.LoadCheckpointProgress))]
     internal static class LoadCheckpointPatch
     {
         private static bool Prefix() => !Main.Match.OwnsLevel;
     }
 
-    /// <summary>Et une partie multijoueur n'écrase ni n'efface le checkpoint solo sauvegardé.</summary>
+    /// <summary>And a multiplayer match never overwrites or clears the solo checkpoint.</summary>
     [HarmonyPatch]
     internal static class SaveCheckpointPatch
     {
@@ -220,7 +219,7 @@ namespace TournoiDelom.Game
         private static bool Prefix() => !Main.Match.OwnsLevel;
     }
 
-    // ---------------------------------------------------------------- Clavier réservé au menu du mod quand il est ouvert
+    // ---- Keyboard reserved for the menu of the mod while it is open ----
 
     [HarmonyPatch(typeof(RDInput), nameof(RDInput.GetState))]
     internal static class InputStatePatch
@@ -255,14 +254,14 @@ namespace TournoiDelom.Game
         }
     }
 
-    /// <summary>Raccourcis clavier lus directement par le jeu (dont Suppr, qui efface une map dans la liste des niveaux custom).</summary>
+    /// <summary>Shortcuts read directly by the game, such as Delete, which erases a map in the custom level list.</summary>
     [HarmonyPatch(typeof(OptionsPanelsCLS), nameof(OptionsPanelsCLS.CheckInputs))]
     internal static class LevelListShortcutsPatch
     {
         private static bool Prefix(ref bool __result)
         {
             if (!Main.Overlay.CapturesInput) return true;
-            __result = true; // « une touche a été traitée » : la liste ignore le reste
+            __result = true; // "a key was handled": the list ignores the rest
             return false;
         }
     }

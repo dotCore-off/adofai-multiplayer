@@ -7,7 +7,7 @@
     <DistDir>$(MSBuildThisFileDirectory)..\..\dist\TournoiDelom</DistDir>
     <DebugType>none</DebugType>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- Le jeu fournit ses propres versions de ces bibliothèques. -->
+    <!-- The game ships its own versions of these libraries. -->
     <DisableImplicitFrameworkReferences>false</DisableImplicitFrameworkReferences>
     <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
@@ -22,7 +22,7 @@
     <EmbeddedResource Include="UI\Emotes\*.png" LogicalName="Emotes.%(Filename)" />
     <EmbeddedResource Include="UI\Panel\index.html" LogicalName="Panel.index.html" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <!-- Fourni à l'exécution par Unity Mod Manager, ou par l'installeur quand il n'y a pas de gestionnaire de mods. -->
+    <!-- Provided at run time by Unity Mod Manager, or by the installer when there is no mod manager. -->
     <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="runtime" />
     <Reference Include="$(Managed)\Assembly-CSharp.dll" Private="false" />
     <Reference Include="$(Managed)\Assembly-CSharp-firstpass.dll" Private="false" />
@@ -38,7 +38,7 @@
   <Target Name="Package" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)Info.json;$(MSBuildThisFileDirectory)UI\Emotes\NotoEmoji-LICENSE.txt" DestinationFolder="$(DistDir)" />
   </Target>
-  <!-- dotnet build src/Mod -t:Install : copie le mod dans le dossier Mods du jeu. -->
+  <!-- dotnet build src/Mod -t:Install copies the mod to the Mods folder of the game. -->
   <Target Name="Install" DependsOnTargets="Build">
     <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)Info.json;$(MSBuildThisFileDirectory)UI\Emotes\NotoEmoji-LICENSE.txt" DestinationFolder="$(GameDir)\Mods\TournoiDelom" />
     <Message Importance="high" Text="Installed in $(GameDir)\Mods\TournoiDelom" />

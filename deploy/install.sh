@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installe ou met à jour le serveur TournoiDelom sur Debian 13. À lancer avec sudo.
+# Installs or updates the TournoiDelom server on Debian 13. Run it with sudo.
 set -euo pipefail
 export LC_ALL=C
 cd "$(dirname "$0")"

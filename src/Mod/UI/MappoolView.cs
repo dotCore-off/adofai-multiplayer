@@ -10,8 +10,8 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Scène « Mappool » de la vue tournoi : une carte par map, lumineuse et cerclée de la couleur de l'équipe qui l'a choisie,
-    /// éteinte si elle est bannie. Une map mise dans la room devient un pick d'elle-même ; tout se corrige d'un clic.
+    /// "Mappool" scene of the tournament view: one card per map, bright and outlined in the color of the team that picked it, dark if banned. A map
+    /// put in the room becomes a pick by itself; everything can be corrected with a click.
     /// </summary>
     internal sealed class MappoolView
     {
@@ -32,7 +32,7 @@ namespace TournoiDelom.UI
         {
             public PoolMap Map;
             public string Title, Artist, Mapper, Label, Speed;
-            /// <summary>Artiste et auteur sur une seule ligne.</summary>
+            /// <summary>Artist and author on a single line.</summary>
             public string Credits => Artist.Length == 0 ? Mapper : Mapper.Length == 0 ? Artist : Artist + "  ·  " + Mapper;
         }
 
@@ -40,7 +40,7 @@ namespace TournoiDelom.UI
         private readonly WorkshopBrowser _workshop;
         private readonly MapRoulette _roulette;
         private Mappool _pool;
-        /// <summary>Copie utilisée par l'outil de debug : ses picks et ses bans ne sont jamais enregistrés.</summary>
+        /// <summary>Copy used by the UI preview: its picks and bans are never saved.</summary>
         private bool _practice;
         private readonly PoolImages _images = new PoolImages();
         private readonly MapLibrary _maps;
@@ -59,13 +59,12 @@ namespace TournoiDelom.UI
 
         public bool Editing { get; private set; }
 
-        /// <summary>Une map doit être jouée dans la scène « Showcase ».</summary>
         public event Action<MapInfo> ShowRequested;
 
         private readonly Func<bool> _managesRoom;
         private string _speedMap;
 
-        /// <param name="managesRoom">La rencontre est conduite depuis la vue tournoi : la vitesse prévue dans le pool s'applique à la room.</param>
+        /// <param name="managesRoom">The match is run from the tournament view: the speed planned in the pool applies to the room.</param>
         public MappoolView(Session session, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, Func<bool> managesRoom)
         {
             _managesRoom = managesRoom;
@@ -86,10 +85,10 @@ namespace TournoiDelom.UI
             };
         }
 
-        /// <summary>Vitesse prévue dans le pool, ou null si la map n'en fait pas partie.</summary>
+        /// <summary>Speed planned in the pool, or null if the map isn't part of it.</summary>
         public float? SpeedOf(MapInfo map) => map == null ? null : _pool.Find(map)?.Speed;
 
-        /// <summary>Une map du pool vient d'arriver dans la room, par n'importe quel chemin : l'host y met sa vitesse. Il peut encore la changer ensuite.</summary>
+        /// <summary>A map of the pool just entered the room, in any way: the host applies its speed, and can still change it afterwards.</summary>
         private void ApplySpeed()
         {
             string key = Room?.Map?.Key;
@@ -113,7 +112,7 @@ namespace TournoiDelom.UI
             _pick.Stop();
             _pool.Picked += map =>
             {
-                // Rien à animer si le pool n'est pas à l'écran.
+                // Nothing to animate if the pool isn't on screen.
                 if (Time.frameCount - _drawnFrame <= 2 && !Editing) _pick.Start(map);
             };
             _layout = (-1, 0, 0);
@@ -143,12 +142,12 @@ namespace TournoiDelom.UI
             _images.Dispose();
         }
 
-        /// <summary>À appeler à chaque frame, même quand l'autre scène est affichée.</summary>
+        /// <summary>To call every frame, even when another scene is shown.</summary>
         public void Update()
         {
             if (!ReferenceEquals(Room.Map, _roomMap))
             {
-                _roomMap = Room.Map; // chaque message du serveur apporte un nouvel objet : le pool vérifie si la map a changé
+                _roomMap = Room.Map; // every server message brings a new object: the pool checks whether the map changed
                 _pool.Follow(_roomMap, Room.Settings.Teams);
             }
             if (_pool.Version == _savedVersion) _saveAt = Time.realtimeSinceStartup + SaveDelay;
@@ -167,7 +166,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        // ---- Dessin ----
+        // ---- Drawing ----
 
         public void Draw(Rect area, bool interactive)
         {
@@ -198,14 +197,14 @@ namespace TournoiDelom.UI
                     var r = new Rect(x, y, width, height);
                     DrawCard(r, card, interactive);
                     if (_pick.Map == card.Map) (chosen, chosenCard) = (r, card);
-                    else if (_pick.Open > 0) Theme.Round(r, new Color(0.02f, 0.025f, 0.06f, 0.6f * _pick.Open)); // les autres s'assombrissent
+                    else if (_pick.Open > 0) Theme.Round(r, new Color(0.02f, 0.025f, 0.06f, 0.6f * _pick.Open)); // the others get darker
                     if (interactive && Theme.Clicked(r)) Apply(card.Map, _tool);
                     x += width + Gap;
                 }
                 y += height + Gap;
             }
             if (chosen is Rect from && chosenCard.Map.State == PoolState.Picked) DrawPick(from, area, chosenCard);
-            else _pick.Stop(); // retirée du pool ou remise à zéro entre-temps
+            else _pick.Stop(); // removed from the pool or cleared in the meantime
         }
 
         private void DrawPick(Rect from, Rect area, Card card)
@@ -219,7 +218,7 @@ namespace TournoiDelom.UI
             _pick.Draw(from, area.center, banner, color, card.Title, card.Artist, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Rating);
         }
 
-        /// <summary>Trois colonnes, davantage si les lignes deviendraient trop basses.</summary>
+        /// <summary>Three columns, or more if the rows would get too low.</summary>
         private void Arrange(Rect area)
         {
             var layout = (_pool.Version, area.width, area.height);
@@ -266,7 +265,7 @@ namespace TournoiDelom.UI
                 Theme.Label(tag, card.Label, 20, new Color(1, 1, 1, banned ? 0.4f : 1), true, TextAnchor.MiddleCenter);
             }
 
-            // Le titre a toujours sa ligne. L'artiste aussi, si la carte est assez haute : sinon il partage celle de l'auteur.
+            // The title always has its own line. So does the artist on a tall card; otherwise they share that of the author.
             float x = r.x + 20, w = r.width - tagWidth - 56, alpha = banned ? 0.35f : 0.85f;
             var bright = new Color(1, 1, 1, banned ? 0.45f : 1);
             if (card.Artist.Length > 0 && card.Mapper.Length > 0 && r.height >= TallCardHeight)
@@ -292,7 +291,7 @@ namespace TournoiDelom.UI
             Theme.Outline(new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3), border);
         }
 
-        /// <summary>« artiste · map by X | ★ 7 | x1.50 | IN THE ROOM », sans les parties inconnues.</summary>
+        /// <summary>"artist · map by X | ★ 7 | x1.50 | IN THE ROOM", without the unknown parts.</summary>
         private static void DrawDetails(Rect r, string mapper, MapRating rating, string speed, bool current, float alpha)
         {
             const string inRoom = "IN THE ROOM";
@@ -328,7 +327,7 @@ namespace TournoiDelom.UI
             Theme.Label(new Rect(x, r.y, r.xMax - x, r.height), inRoom, 16, Theme.Fade(Theme.Gold, alpha), true);
         }
 
-        // ---- Réglages ----
+        // ---- Controls ----
 
         public void DrawControls(Rect r)
         {
@@ -363,7 +362,7 @@ namespace TournoiDelom.UI
             }
 
             var tools = teams ? TeamTools : SoloTools;
-            // Seul l'host peut changer la map de la room : c'est le dernier outil, retiré aux autres.
+            // Only the host can change the map of the room: that's the last tool, hidden from the others.
             int count = _session.IsHost ? tools.Length : tools.Length - 1;
             int selected = Array.IndexOf(tools, _tool, 0, count);
             if (selected < 0) selected = 0;
@@ -382,12 +381,12 @@ namespace TournoiDelom.UI
             Theme.Label(r, text, 20, pending ? Theme.Ice : Theme.Bad, true, TextAnchor.MiddleCenter);
         }
 
-        // ---- Commandes, aussi utilisées par la fenêtre de stream ----
+        // ---- Commands, also used by the stream window ----
 
         public Team NextPick => _pool.NextPick;
-        /// <summary>L'host peut changer la map de la room, à la main ou par la roulette.</summary>
+        /// <summary>The host can change the map of the room, by hand or with the roulette.</summary>
         public bool CanPutInRoom => _session.IsHost && Room.Phase == RoomPhase.Lobby && !_roulette.IsBusy && _workshop.Pending == null;
-        /// <summary>Téléchargement en cours pour la room, ou null.</summary>
+        /// <summary>Download in progress for the room, or null.</summary>
         public string DownloadText => _workshop.Pending == null ? null
             : "Downloading " + _workshop.Pending.Title + "  " + Mathf.FloorToInt(_workshop.PendingProgress * 100) + "%";
 
@@ -402,7 +401,7 @@ namespace TournoiDelom.UI
 
         public void FlipNextPick() => _pool.SetNextPick(_pool.NextPick == Team.Red ? Team.Blue : Team.Red);
 
-        /// <summary>Lance la roulette parmi les maps encore disponibles du pool.</summary>
+        /// <summary>Spins the roulette among the maps of the pool still available.</summary>
         public void Spin()
         {
             var maps = _pool.Maps.Where(m => m.State == PoolState.Available && !m.IsTiebreaker).Select(m => m.Map).ToList();
@@ -410,9 +409,9 @@ namespace TournoiDelom.UI
             else _roulette.Spin(maps);
         }
 
-        /// <summary>Maps du pool, catégorie par catégorie.</summary>
+        /// <summary>Maps of the pool, category by category.</summary>
         public IEnumerable<PoolMap> Ordered => _pool.Maps.GroupBy(m => m.Category.Trim(), StringComparer.OrdinalIgnoreCase).SelectMany(g => g);
-        /// <summary>Change avec le pool ou son contenu.</summary>
+        /// <summary>Changes with the pool or its content.</summary>
         public (object Pool, int Version) Version => (_pool, _pool.Version);
         public string LabelOf(PoolMap map) => _pool.LabelOf(map);
 

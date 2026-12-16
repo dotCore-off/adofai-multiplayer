@@ -7,8 +7,7 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Briques d'interface dessinées en IMGUI, dans un repère virtuel de 1080 de haut.
-    /// Le texte riche est désactivé partout : un pseudo ne peut pas injecter de balises.
+    /// Interface building blocks drawn with IMGUI, in a virtual space 1080 high. Rich text is off everywhere: a player name can't inject tags.
     /// </summary>
     internal static class Theme
     {
@@ -17,9 +16,9 @@ namespace TournoiDelom.UI
         public static readonly Color Backdrop = Hex(0x0B0E1A, 0.94f);
         public static readonly Color Panel = Hex(0x161B2E);
         public static readonly Color PanelLight = Hex(0x212842);
-        /// <summary>Verre des panneaux : le fond flouté transparaît.</summary>
+        /// <summary>Glass of the panels: the blurred background shows through.</summary>
         private static readonly Color Pane = Hex(0x141A30);
-        /// <summary>Creux dans un panneau : lignes de liste, champs, choix.</summary>
+        /// <summary>Hollow in a panel: list lines, fields, choices.</summary>
         public static readonly Color Well = Hex(0x070A16, 0.5f);
         public static readonly Color Hover = Hex(0x4A5788, 0.45f);
         public static readonly Color Line = Hex(0x323B5C);
@@ -32,13 +31,13 @@ namespace TournoiDelom.UI
         public static readonly Color Bad = Hex(0xFF5C6C);
         public static readonly Color Gold = Hex(0xFFD75E);
 
-        /// <summary>Vert d'incrustation, absent du reste de l'interface.</summary>
+        /// <summary>Chroma key green, found nowhere else in the interface.</summary>
         public static readonly Color Chroma = new Color(0, 1, 0);
-        /// <summary>Sur fond vert : panneaux opaques et aucune lueur, car le vert qui transparaît ferait des trous dans l'image.</summary>
+        /// <summary>On green: opaque panels and no glow, as any green showing through would make holes in the picture.</summary>
         public static bool Solid { get; set; }
-        /// <summary>Sur fond vert : image floutée qui sert de fond à chaque panneau, ou null pour une couleur unie.</summary>
+        /// <summary>On green: blurred picture used as the background of every panel, or null for a plain color.</summary>
         public static Texture Behind { get; set; }
-        /// <summary>Part de la couleur du panneau par-dessus cette image : le texte reste lisible même si elle est très claire.</summary>
+        /// <summary>Share of the panel color over this picture, so that text stays readable even on a very bright one.</summary>
         private const float PaneOverPicture = 0.78f;
 
         public static Color Of(Protocol.Team team) => team == Protocol.Team.Red ? Fire : team == Protocol.Team.Blue ? Ice : Text;
@@ -54,15 +53,15 @@ namespace TournoiDelom.UI
         private static float _scale = 1;
 
         /// <summary>
-        /// Segoe UI réserve plus de place au-dessus des lettres qu'en dessous : centré par sa ligne, un texte paraît trop bas.
-        /// Écart entre le milieu de la ligne et celui des capitales, en pixels entiers pour rester net.
+        /// Segoe UI keeps more room above letters than below: centered by its line, a text looks too low. Gap between the middle of the line and that
+        /// of capitals, in whole pixels to stay sharp.
         /// </summary>
         private static float Lift(int size) => Mathf.Round(size * 0.064f * _scale) / _scale;
 
         private static Color Hex(int rgb, float a = 1f) =>
             new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a);
 
-        /// <summary>À appeler au début de chaque OnGUI.</summary>
+        /// <summary>To call at the start of every OnGUI.</summary>
         public static void Begin()
         {
             float scale = Screen.height / Height;
@@ -117,7 +116,7 @@ namespace TournoiDelom.UI
             return tex;
         }
 
-        /// <summary>Distance au bord d'un rectangle arrondi centré : négative à l'intérieur.</summary>
+        /// <summary>Distance to the edge of a centered rounded rectangle, negative inside.</summary>
         private static float EdgeDistance(float x, float y, float size, float inset, float radius)
         {
             float half = size / 2 - inset - radius;
@@ -131,14 +130,14 @@ namespace TournoiDelom.UI
             return Mathf.Clamp01(0.5f - d) * Mathf.Clamp01(d + thickness + 0.5f);
         });
 
-        /// <summary>Lueur autour d'un rectangle arrondi, vide à l'intérieur pour ne pas teinter un panneau translucide.</summary>
+        /// <summary>Glow around a rounded rectangle, empty inside so as not to tint a translucent panel.</summary>
         private static Texture2D HaloTexture(int size, float radius) => Generate(size, TextureFormat.RGBA32, (x, y) =>
         {
             float d = EdgeDistance(x, y, size, HaloSize, radius), fade = Mathf.Clamp01(1 - d / HaloSize);
             return fade * fade * Mathf.Clamp01(d + 1f);
         });
 
-        // ---- Formes ----
+        // ---- Shapes ----
 
         private const float HaloSize = 32f;
 
@@ -157,7 +156,7 @@ namespace TournoiDelom.UI
             return color;
         }
 
-        /// <summary>Lueur qui déborde autour du rectangle.</summary>
+        /// <summary>Glow spilling around the rectangle.</summary>
         public static void Halo(Rect r, Color color)
         {
             if (!Solid) DrawStyle(_halo, new Rect(r.x - HaloSize, r.y - HaloSize, r.width + 2 * HaloSize, r.height + 2 * HaloSize), color);
@@ -165,8 +164,8 @@ namespace TournoiDelom.UI
 
         public static void Outline(Rect r, Color color) => DrawStyle(_outline, r, color);
 
-        /// <summary>Panneau de verre : ombre douce, fond translucide et liseré clair.</summary>
-        /// <param name="opacity">Plus élevée quand le panneau est posé sur une image nette.</param>
+        /// <summary>Glass panel: soft shadow, translucent background and light border.</summary>
+        /// <param name="opacity">Higher when the panel lies on a sharp picture.</param>
         public static void Glass(Rect r, float opacity = 0.62f)
         {
             Halo(r, new Color(0, 0, 0, 0.4f));
@@ -176,13 +175,13 @@ namespace TournoiDelom.UI
             Outline(r, new Color(0.72f, 0.8f, 1f, 0.16f));
         }
 
-        /// <summary>Image aux coins arrondis, recadrée pour remplir le rectangle.</summary>
+        /// <summary>Picture with rounded corners, cropped to fill the rectangle.</summary>
         public static void Picture(Rect r, Texture image)
         {
             if (Event.current.type == EventType.Repaint) GUI.DrawTexture(r, image, ScaleMode.ScaleAndCrop, true, 0, Color.white, 0, 10);
         }
 
-        /// <summary>Image de la map en fond de panneau, assombrie pour que le texte reste lisible.</summary>
+        /// <summary>Map picture as the background of a panel, darkened so that text stays readable.</summary>
         public static void Cover(Rect r, Texture image)
         {
             if (image == null) return;
@@ -191,12 +190,12 @@ namespace TournoiDelom.UI
             Outline(r, new Color(1, 1, 1, 0.2f));
         }
 
-        /// <summary>Grande lueur ronde, pour les fonds.</summary>
-        /// <param name="inside">Elle ne déborde pas du panneau opaque qui la porte : permise même sur fond vert.</param>
+        /// <summary>Large round glow, for backgrounds.</summary>
+        /// <param name="inside">Stays within the opaque panel that holds it: allowed even on green.</param>
         public static void Glow(Vector2 center, float radius, Color color, bool inside = false)
         {
             if (Event.current.type != EventType.Repaint || (Solid && !inside)) return;
-            // Demi-flottants : 256 niveaux feraient apparaître des anneaux une fois l'image étirée.
+            // Half floats: 256 levels would show rings once stretched.
             if (_glow == null) _glow = Generate(128, TextureFormat.RGBAHalf, (x, y) =>
             {
                 float fade = Mathf.Clamp01(1 - new Vector2(x - 64, y - 64).magnitude / 63);
@@ -229,7 +228,7 @@ namespace TournoiDelom.UI
             GUI.color = old;
         }
 
-        /// <summary>Rectangle aux bouts ronds, même très fin.</summary>
+        /// <summary>Rectangle with round ends, even very thin.</summary>
         public static void Pill(Rect r, Color color)
         {
             if (Event.current.type == EventType.Repaint)
@@ -242,7 +241,7 @@ namespace TournoiDelom.UI
             Fill(new Rect(r.x, r.y, r.width * Mathf.Clamp01(value), r.height), color);
         }
 
-        // ---- Icônes ----
+        // ---- Icons ----
 
         public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted, Gear }
 
@@ -254,7 +253,7 @@ namespace TournoiDelom.UI
             ref var icon = ref Icons[(int)symbol];
             if (icon == null)
             {
-                // Dessinée en grand, avec des mipmaps : nette à toutes les tailles.
+                // Drawn large, with mipmaps: sharp at any size.
                 icon = Generate(64, TextureFormat.RGBA32, (x, y) => Mathf.Clamp01(0.5f - IconDistance(symbol, x, y)), mipmaps: true);
                 icon.filterMode = FilterMode.Trilinear;
             }
@@ -264,7 +263,7 @@ namespace TournoiDelom.UI
             GUI.color = old;
         }
 
-        /// <summary>Distance au bord du dessin, sur une grille de 64 dont l'axe y monte. Négative à l'intérieur.</summary>
+        /// <summary>Distance to the edge of the drawing, on a grid of 64 with y pointing up. Negative inside.</summary>
         private static float IconDistance(Symbol symbol, float x, float y)
         {
             float Segment(float ax, float ay, float bx, float by)
@@ -287,7 +286,7 @@ namespace TournoiDelom.UI
                 case Symbol.Cross: return Mathf.Min(Segment(17, 17, 47, 47), Segment(17, 47, 47, 17));
                 case Symbol.Check: return Mathf.Min(Segment(14, 32, 27, 19), Segment(27, 19, 50, 45));
                 case Symbol.Copy:
-                    // Deux feuilles : celle de derrière s'arrête avant celle de devant.
+                    // Two sheets: the back one stops before the front one.
                     float front = Box(24, 25, 17, 20), back = Box(40, 39, 17, 20);
                     return Mathf.Min(Mathf.Abs(front + 2.5f) - 2.5f, Mathf.Max(Mathf.Abs(back + 2.5f) - 2.5f, 4 - front));
                 case Symbol.Crown:
@@ -296,23 +295,23 @@ namespace TournoiDelom.UI
                 case Symbol.Muted:
                     float speaker = Shape(x, y, 7, 24, 7, 40, 17, 40, 31, 53, 31, 11, 17, 24) - 1.5f;
                     if (symbol == Symbol.Muted) return Mathf.Min(speaker, Mathf.Min(Segment(42, 24, 57, 40), Segment(42, 40, 57, 24)) + 1.5f);
-                    // Deux arcs, ouverts d'un quart de tour vers la droite.
+                    // Two arcs, open by a quarter turn to the right.
                     float away = new Vector2(x - 30, y - 32).magnitude, wedge = (Mathf.Abs(y - 32) - (x - 30)) * 0.7f;
                     return Mathf.Min(speaker, Mathf.Max(Mathf.Min(Mathf.Abs(away - 14), Mathf.Abs(away - 25)) - 3, wedge));
                 case Symbol.Gear:
-                    // Huit dents : le plan est replié sur une seule, tournée vers la droite.
+                    // Eight teeth: the plane is folded onto one, facing right.
                     Vector2 from = new Vector2(x - 32, y - 32);
                     float radius = from.magnitude, turn = Mathf.PI / 4, angle = Mathf.Atan2(from.y, from.x);
                     angle -= turn * Mathf.Round(angle / turn);
                     float along = radius * Mathf.Cos(angle), across = Mathf.Abs(radius * Mathf.Sin(angle));
-                    // Plus étroites au bout qu'à la base.
+                    // Narrower at the tip than at the base.
                     float tooth = Mathf.Max(along - 29, (across - 6.5f + (along - 20) * 0.22f) * 0.98f, 14 - along);
                     return Mathf.Max(Mathf.Min(radius - 21.5f, tooth), 9.5f - radius);
                 default: return StarDistance(new Vector2(x - 32, y - 29.3f), 29, 0.48f);
             }
         }
 
-        /// <summary>Polygone quelconque, donné par ses sommets x, y, x, y…</summary>
+        /// <summary>Any polygon, given by its vertices x, y, x, y…</summary>
         private static float Shape(float x, float y, params float[] points)
         {
             var p = new Vector2(x, y);
@@ -327,7 +326,7 @@ namespace TournoiDelom.UI
             return inside ? -distance : distance;
         }
 
-        /// <summary>Étoile à cinq branches : le plan est replié sur une seule demi-branche.</summary>
+        /// <summary>Five-pointed star: the plane is folded onto half a branch.</summary>
         private static float StarDistance(Vector2 p, float radius, float inner)
         {
             Vector2 a = new Vector2(0.809017f, -0.587785f), b = new Vector2(-a.x, a.y);
@@ -341,7 +340,7 @@ namespace TournoiDelom.UI
             return (p - side * h).magnitude * Mathf.Sign(p.y * side.x - p.x * side.y);
         }
 
-        // ---- Texte ----
+        // ---- Text ----
 
         private static GUIStyle LabelStyle(int size, bool bold, TextAnchor anchor)
         {
@@ -368,21 +367,21 @@ namespace TournoiDelom.UI
 
         public static float TextWidth(string text, int size, bool bold = false) => Measure(LabelStyle(size, bold, TextAnchor.MiddleLeft), text);
 
-        /// <summary>Plus grande taille, entre les deux, où le texte tient dans cette largeur.</summary>
+        /// <summary>Largest size, between the two, at which the text fits this width.</summary>
         public static int SizeToFit(string text, float width, int size, int min, bool bold)
         {
-            while (size > min && TextWidth(text, size, bold) > width) size -= 2; // peu de tailles : la police garde chacune en mémoire
+            while (size > min && TextWidth(text, size, bold) > width) size -= 2; // few sizes: the font keeps each one in memory
             return size;
         }
 
-        /// <summary>Appelé des centaines de fois par image : ne doit rien allouer.</summary>
+        /// <summary>Called hundreds of times per frame: must not allocate.</summary>
         private static float Measure(GUIStyle style, string text)
         {
             Measured.text = text;
             return style.CalcSize(Measured).x;
         }
 
-        /// <summary>Raccourcit avec « … » ce qui dépasse.</summary>
+        /// <summary>Cuts what doesn't fit with "…".</summary>
         private static string Fit(string text, GUIStyle style, float width)
         {
             if (Measure(style, text) <= width + 1) return text;
@@ -398,7 +397,7 @@ namespace TournoiDelom.UI
 
         public static float ParagraphHeight(string text, float width) => _paragraph.CalcHeight(new GUIContent(text), width);
 
-        /// <summary>Texte de taille 20 avec retours à la ligne.</summary>
+        /// <summary>Text of size 20 with line breaks.</summary>
         public static void Paragraph(Rect r, string text, Color color)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -408,15 +407,15 @@ namespace TournoiDelom.UI
             GUI.color = old;
         }
 
-        // ---- Infobulles ----
+        // ---- Tooltips ----
 
-        /// <summary>Affiche <paramref name="text"/> près de la souris quand elle survole la zone.</summary>
+        /// <summary>Shows <paramref name="text"/> near the mouse when it is over the area.</summary>
         public static void Tip(Rect r, string text)
         {
             if (Event.current.type == EventType.Repaint && r.Contains(Event.current.mousePosition)) _tip = text;
         }
 
-        /// <summary>Libellé suivi d'un « ? » qui signale l'infobulle.</summary>
+        /// <summary>Label followed by a "?" that announces the tooltip.</summary>
         public static void HelpLabel(Rect r, string text, string tip, int size = 21)
         {
             Label(r, text, size, Text);
@@ -426,7 +425,7 @@ namespace TournoiDelom.UI
             Tip(r, tip);
         }
 
-        /// <summary>À appeler en dernier, pour passer au-dessus du reste.</summary>
+        /// <summary>To call last, to stay on top.</summary>
         public static void DrawTip()
         {
             if (_tip == null || Event.current.type != EventType.Repaint) return;
@@ -440,25 +439,25 @@ namespace TournoiDelom.UI
             Paragraph(new Rect(r.x + 18, r.y + 14, w, h), _tip, Text);
         }
 
-        // ---- Listes ----
+        // ---- Lists ----
 
         private const float ScrollMargin = 16, ScrollWidth = 6, MinThumb = 36;
         private static readonly int ScrollHint = "TournoiDelom.Scroll".GetHashCode();
-        /// <summary>Écart entre la souris et le haut de la poignée, pendant qu'on la tire.</summary>
+        /// <summary>Gap between the mouse and the top of the thumb while it is dragged.</summary>
         private static float _grab;
 
         /// <summary>
-        /// Zone défilante, à fermer avec GUI.EndScrollView. La barre de défilement se loge dans la marge du panneau, à droite :
-        /// les lignes ont toute la largeur demandée, et restent alignées avec le reste.
+        /// Scrolling area, to close with GUI.EndScrollView. The scroll bar sits in the right margin of the panel, so that the lines keep the full
+        /// width and stay aligned with the rest.
         /// </summary>
         public static void BeginList(Rect r, ref Vector2 scroll, float height)
         {
             ScrollBar(r, ref scroll.y, height);
-            // La marge fait partie de la zone : la molette marche aussi au-dessus de la barre.
+            // The margin is part of the area: the wheel also works over the bar.
             scroll = GUI.BeginScrollView(new Rect(r.x, r.y, r.width + ScrollMargin, r.height), scroll, new Rect(0, 0, r.width, height), GUIStyle.none, GUIStyle.none);
         }
 
-        /// <summary>Barre fine au milieu de la marge. Celle de l'IMGUI est grise, large et collée au bord.</summary>
+        /// <summary>Thin bar in the middle of the margin. That of IMGUI is gray, wide and stuck to the edge.</summary>
         private static void ScrollBar(Rect r, ref float scroll, float height)
         {
             var e = Event.current;
@@ -486,7 +485,7 @@ namespace TournoiDelom.UI
                     e.Use();
                     return;
                 case EventType.MouseDown when over && e.button == 0:
-                    // En dehors de la poignée, elle vient se centrer sous la souris.
+                    // Outside the thumb, it gets centered under the mouse.
                     _grab = e.mousePosition.y >= thumb.y && e.mousePosition.y <= thumb.yMax ? e.mousePosition.y - thumb.y : size / 2;
                     GUIUtility.hotControl = id;
                     break;
@@ -497,12 +496,12 @@ namespace TournoiDelom.UI
             e.Use();
         }
 
-        // ---- Contrôles ----
+        // ---- Controls ----
 
         public static bool Button(Rect r, string text, Color color, bool enabled = true, int size = 24)
         {
             bool hover = enabled && r.Contains(Event.current.mousePosition);
-            bool plain = color == Line; // bouton secondaire : du verre
+            bool plain = color == Line; // secondary button: glass
             if (!enabled) Round(r, Fade(PanelLight, 0.6f));
             else if (plain) Round(r, hover ? Fade(Hover, 0.8f) : Fade(Line, 0.7f));
             else Round(r, hover ? Color.Lerp(color, Color.white, 0.18f) : color);
@@ -512,13 +511,13 @@ namespace TournoiDelom.UI
             return enabled && Clicked(r);
         }
 
-        /// <summary>Difficulté sur 10, du vert au violet.</summary>
+        /// <summary>Difficulty out of 10, from green to purple.</summary>
         public static Color OfDifficulty(int difficulty) =>
             difficulty <= 3 ? Good : difficulty <= 6 ? Gold : difficulty <= 8 ? Hex(0xFF8A4C) : Hex(0xD07BFF);
 
         public static float RatingWidth(MapRating rating, int size) => rating.IsKnown ? size + 6 + TextWidth(rating.Text, size, true) + 1 : 0;
 
-        /// <summary>Étoile et difficulté de la map, à gauche du rectangle. Rien si elle est inconnue.</summary>
+        /// <summary>Star and difficulty of the map, on the left of the rectangle. Nothing if unknown.</summary>
         public static void Rating(Rect r, MapRating rating, int size = 20, float alpha = 1)
         {
             if (!rating.IsKnown || Event.current.type != EventType.Repaint) return;
@@ -529,7 +528,7 @@ namespace TournoiDelom.UI
             Tip(new Rect(r.x, r.y, width, r.height), rating.IsExact ? Help.Rating : Help.RatingRange);
         }
 
-        /// <summary>Couleur d'une catégorie de mappool : celles d'usage pour les mods connus, sinon une couleur stable.</summary>
+        /// <summary>Color of a mappool category: the usual one for known mods, otherwise a stable one.</summary>
         public static Color OfCategory(string category)
         {
             switch ((category ?? "").Trim().ToUpperInvariant())
@@ -569,8 +568,8 @@ namespace TournoiDelom.UI
             return value;
         }
 
-        /// <summary>Choix exclusif sous forme de boutons accolés. Renvoie l'index choisi.</summary>
-        /// <param name="count">Nombre d'options proposées, si ce n'est pas toutes.</param>
+        /// <summary>Exclusive choice as adjoining buttons. Returns the chosen index.</summary>
+        /// <param name="count">Number of options offered, if not all.</param>
         public static int Segments(Rect r, string[] options, int selected, bool enabled = true, int size = 20, string[] tips = null, int count = 0)
         {
             Round(r, Well);
@@ -590,7 +589,7 @@ namespace TournoiDelom.UI
             return selected;
         }
 
-        /// <summary>Valeur encadrée de boutons - et +. Renvoie -1, 0 ou 1.</summary>
+        /// <summary>Value between - and + buttons. Returns -1, 0 or 1.</summary>
         public static int Stepper(Rect r, string value, bool canDecrease, bool canIncrease)
         {
             int delta = 0;
@@ -601,7 +600,7 @@ namespace TournoiDelom.UI
             return delta;
         }
 
-        /// <summary>« + » et « - » sont dessinés : dans la police, ils ne sont pas au milieu de la ligne.</summary>
+        /// <summary>"+" and "-" are drawn: in the font, they aren't in the middle of the line.</summary>
         private static bool SignButton(Rect r, bool plus, bool enabled)
         {
             bool clicked = Button(r, "", Line, enabled);
@@ -611,7 +610,7 @@ namespace TournoiDelom.UI
             return clicked;
         }
 
-        /// <summary>Rectangle centré au pixel près : sa taille a la même parité que celle du conteneur.</summary>
+        /// <summary>Rectangle centered to the pixel: its size has the same parity as that of the container.</summary>
         private static Rect Centered(Rect r, float width, float height)
         {
             float Fit(float inner, float outer)
@@ -630,7 +629,7 @@ namespace TournoiDelom.UI
             return clicked;
         }
 
-        /// <summary>Case à cocher. Vrai si elle vient d'être cliquée.</summary>
+        /// <summary>Checkbox. True if it was just clicked.</summary>
         public static bool Check(Rect r, string text, bool on)
         {
             bool clicked = Button(r, "", Line);
@@ -644,7 +643,7 @@ namespace TournoiDelom.UI
             return clicked;
         }
 
-        /// <summary>Petite étiquette encadrée, centrée verticalement dans la ligne. Renvoie sa largeur.</summary>
+        /// <summary>Small outlined label, vertically centered in the line. Returns its width.</summary>
         public static float Badge(Rect line, string text, Color color)
         {
             float width = TextWidth(text, 14, true) + 16;
@@ -655,7 +654,7 @@ namespace TournoiDelom.UI
             return width;
         }
 
-        // ---- Libellés partagés ----
+        // ---- Shared labels ----
 
         public static readonly string[] WinConditions = { "Max combo", "Accuracy", "X-Accuracy" };
         public static readonly string[] Difficulties = { "Lenient", "Normal", "Strict" };

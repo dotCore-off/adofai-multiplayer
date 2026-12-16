@@ -3,7 +3,7 @@ using TournoiDelom.Server;
 
 namespace TournoiDelom.Tests;
 
-/// <summary>Hub piloté par une horloge manuelle et des clients factices.</summary>
+/// <summary>Hub driven by a manual clock and fake clients.</summary>
 public sealed class Fixture
 {
     public readonly Hub Hub = new();
@@ -35,7 +35,7 @@ public sealed class Client(Fixture fixture) : IPeer
     public bool Closed;
     public readonly List<Message> Received = new();
 
-    // Passe par l'encodage réel : fige l'état au moment de l'envoi, comme sur le réseau.
+    // Goes through the real encoding: freezes the state when it is sent, as on the network.
     public void Send(Message message)
     {
         var decoded = Wire.Decode(Wire.Encode(message)[4..]);
@@ -141,7 +141,7 @@ public class HubTests
         Assert.Contains("Wrong password", guest.Last<ServerError>().Text);
         Assert.Null(guest.Last<RoomState>());
 
-        // Anti force brute : même le bon mot de passe attend la fin du délai.
+        // Against brute force: even the right password waits for the delay.
         guest.Do(new JoinRoom { RoomId = host.Room.Id, Password = "secret" });
         Assert.Null(guest.Last<RoomState>());
         _f.Advance(2000);
@@ -280,7 +280,7 @@ public class HubTests
         var (host, guest) = Pair();
         int id = StartLoading(host, host, guest);
         host.Do(new LevelLoaded { MatchId = id });
-        for (int i = 0; i <= Room.LoadTimeoutMs; i += 10_000) // les deux restent connectés
+        for (int i = 0; i <= Room.LoadTimeoutMs; i += 10_000) // both stay connected
         {
             host.Do(new Pong { Stamp = _f.Now });
             guest.Do(new Pong { Stamp = _f.Now });
@@ -297,7 +297,7 @@ public class HubTests
         var (host, guest) = Pair();
         int id = StartLoading(host, host, guest);
         host.Do(new PlayEnded { MatchId = id, Status = PlayStatus.Forfeit });
-        guest.Do(new PlayEnded { MatchId = id, Status = PlayStatus.Finished, Score = S() }); // triche : fini avant le départ
+        guest.Do(new PlayEnded { MatchId = id, Status = PlayStatus.Finished, Score = S() }); // cheating: finished before the start
         Assert.NotNull(host.Last<MatchCancelled>());
         Assert.Null(host.Last<MatchResults>());
         Assert.Equal(RoomPhase.Lobby, host.Room.Phase);
@@ -327,10 +327,10 @@ public class HubTests
         Assert.Equal(7, seen.Score.Combo);
         Assert.Equal(.95f, seen.Score.XAccuracy);
         Assert.Equal([3.5f, 48f], seen.NewHits.Select(h => h.Ms));
-        Assert.Null(guest.Last<Scoreboard>()); // un joueur en train de jouer n'en reçoit pas
+        Assert.Null(guest.Last<Scoreboard>()); // someone who is playing doesn't get one
 
         _f.Advance(100);
-        Assert.Null(host.Last<Scoreboard>().Scores[0].NewHits); // chaque frappe n'est envoyée qu'une fois
+        Assert.Null(host.Last<Scoreboard>().Scores[0].NewHits); // each hit is sent only once
 
         guest.Do(Finished(id, score));
         Assert.True(Assert.Single(host.Last<MatchResults>().Ranking).IsWinner);
@@ -352,7 +352,7 @@ public class HubTests
         Assert.Equal(RoomPhase.Lobby, host.Room.Phase);
         Assert.False(host.Me.IsReady);
 
-        Assert.Equal(id + 1, StartMatch(host, host, guest)); // une deuxième partie repart proprement
+        Assert.Equal(id + 1, StartMatch(host, host, guest)); // a second match starts cleanly
     }
 
     [Fact]
@@ -492,7 +492,7 @@ public class HubTests
             _f.Now += 1000;
             guest.Do(new SendChat { Text = i == 0 ? "!ROLL 5 - 7" : "!roll 5 7" });
             var message = host.Last<ChatMessage>();
-            Assert.Equal(0, message.PlayerId); // une annonce du serveur : personne ne peut l'imiter
+            Assert.Equal(0, message.PlayerId); // a server message: no one can fake it
             Assert.Equal(message.Text, guest.Last<ChatMessage>().Text);
             var match = System.Text.RegularExpressions.Regex.Match(message.Text, @"^:dice: Bob rolled (\d+) \(5 to 7\)$");
             Assert.True(match.Success, message.Text);
@@ -526,7 +526,7 @@ public class HubTests
         Assert.True(guest.Me.IsHost);
         Assert.Equal("Bob is now the host.", host.Last<ChatMessage>().Text);
 
-        // Les droits ont suivi.
+        // The rights have moved too.
         host.Do(new KickPlayer { PlayerId = guest.Id });
         Assert.Equal("Only the host can do that.", host.Last<ServerError>().Text);
         guest.Do(new SetMap { Map = Fixture.Map });
@@ -556,7 +556,7 @@ public class HubTests
         host.Do(new SetSpectator { Spectator = false });
         Assert.False(host.Me.IsSpectator);
         host.Do(new SetSpectator { Spectator = true });
-        Assert.False(host.Me.IsSpectator); // réservé à l'host
+        Assert.False(host.Me.IsSpectator); // host only
 
         var view = _f.Connect("View").Do(new JoinRoom { RoomId = host.Room.Id, Tournament = true });
         view.Do(new SetSpectator { Spectator = false });

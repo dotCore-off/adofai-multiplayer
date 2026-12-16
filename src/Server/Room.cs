@@ -23,7 +23,7 @@ public sealed class Match
     public MapInfo Map;
     public RoomSettings Settings;
     public long LoadDeadline;
-    /// <summary>Spectateurs dont le niveau charge encore : le départ les attend, pour que leur vue soit complète.</summary>
+    /// <summary>Spectators whose level is still loading: the start waits for them, so that they see everything.</summary>
     public readonly HashSet<int> Watchers = new();
     public long? WatchersDeadline;
     public bool Stopped;
@@ -33,13 +33,13 @@ public sealed class Match
     public static bool IsDone(PlayerScore p) => p.Status is PlayStatus.Finished or PlayStatus.Failed or PlayStatus.Forfeit;
 }
 
-/// <summary>État et règles d'une room. Utilisé depuis un seul fil d'exécution (voir <see cref="Hub"/>).</summary>
+/// <summary>State and rules of a room. Used from a single thread (see <see cref="Hub"/>).</summary>
 public sealed class Room
 {
     public const int StartCountdownMs = 3000;
     public const int LoadTimeoutMs = 120_000;
     public const int GoDelayMs = 3000;
-    /// <summary>Attente maximale des spectateurs une fois tous les joueurs chargés.</summary>
+    /// <summary>Longest wait for spectators once every player has loaded.</summary>
     public const int WatchersTimeoutMs = 20_000;
 
     private readonly byte[] _passwordSalt = RandomNumberGenerator.GetBytes(16);
@@ -47,7 +47,7 @@ public sealed class Room
     private readonly HashSet<int> _kicked = new();
     private int _nextMatchId = 1;
     private long? _startsAt;
-    /// <summary>Le compte à rebours en cours n'attend personne.</summary>
+    /// <summary>The running countdown waits for no one.</summary>
     private bool _forced;
     private long _rouletteEnd;
 
@@ -56,7 +56,7 @@ public sealed class Room
     public int MaxPlayers { get; }
     public bool IsPrivate => _passwordHash != null;
     public List<Member> Members { get; } = new();
-    /// <summary>Membres comptés dans l'effectif (sans les clients tournoi).</summary>
+    /// <summary>Members that count as players (without tournament clients).</summary>
     public int PlayerCount => Members.Count(m => !m.IsTournament);
     public TeamInfo Red { get; } = new() { Name = "Team Red" };
     public TeamInfo Blue { get; } = new() { Name = "Team Blue" };
@@ -65,7 +65,7 @@ public sealed class Room
     public RoomSettings Settings { get; private set; }
     public RoomPhase Phase { get; private set; }
     public Match Match { get; private set; }
-    /// <summary>Vrai quand l'état doit être rediffusé aux membres.</summary>
+    /// <summary>True when the state must be sent to the members again.</summary>
     public bool Dirty { get; set; }
 
     public Room(string id, string name, int maxPlayers, string password, RoomSettings settings)
@@ -97,7 +97,7 @@ public sealed class Room
             Host ??= member;
         }
         Members.Add(member);
-        if (!_forced) _startsAt = null; // le nouveau venu n'est pas prêt
+        if (!_forced) _startsAt = null; // the newcomer isn't ready
         Dirty = true;
     }
 
@@ -120,7 +120,7 @@ public sealed class Room
         if (Host == member)
         {
             Host = Members.Find(m => !m.IsTournament);
-            StopCountdown(); // le nouvel host décide à son tour
+            StopCountdown(); // the new host decides in turn
             if (Host != null) Announce(Host.Name + " is now the host.");
         }
 
@@ -144,7 +144,7 @@ public sealed class Room
     {
         if (Phase != RoomPhase.Lobby) return "A match is in progress.";
         NewMatchIfOver();
-        // La même map choisie deux fois : les joueurs l'ont déjà signalée et ne le referont pas.
+        // The same map chosen twice: players already reported it and won't do it again.
         if (map?.Key != Map?.Key)
             foreach (var m in Members)
             {
@@ -156,7 +156,7 @@ public sealed class Room
         return null;
     }
 
-    /// <summary>Retire la map de la room et en tire une autre. Personne ne peut être prêt avant que l'host l'ait mise en place.</summary>
+    /// <summary>Removes the map of the room and draws another. No one can be ready before the host has put it in place.</summary>
     public string SpinRoulette(List<string> titles, long now)
     {
         if (now < _rouletteEnd) return "The roulette is already spinning.";
@@ -167,7 +167,7 @@ public sealed class Room
         return null;
     }
 
-    /// <summary>La rencontre a été gagnée : la map suivante en commence une autre.</summary>
+    /// <summary>The match was won: the next map starts another one.</summary>
     private void NewMatchIfOver()
     {
         if (!Settings.Teams || Math.Max(Red.Points, Blue.Points) < Settings.PointsToWin) return;
@@ -209,7 +209,7 @@ public sealed class Room
         return null;
     }
 
-    /// <summary>Permis aussi pendant une partie : rien de ce qui est en cours ne dépend de l'host.</summary>
+    /// <summary>Also allowed during a match: nothing in progress depends on the host.</summary>
     public string SetHost(int playerId)
     {
         var target = Find(playerId);
@@ -251,7 +251,7 @@ public sealed class Room
 
     public void ReportMap(Member member, string key, MapStatus status, float progress, long now)
     {
-        if (Map == null || Map.Key != key) return; // rapport sur une map déjà remplacée
+        if (Map == null || Map.Key != key) return; // report about a map already replaced
         member.MapStatus = status;
         member.MapProgress = progress;
         if (status != MapStatus.Ready) member.IsReady = false;
@@ -266,20 +266,20 @@ public sealed class Room
         Dirty = true;
     }
 
-    // ---- Départ ----
+    // ---- Start ----
 
-    /// <summary>Lancé par l'host, sauf si son mod est trop ancien pour avoir le bouton.</summary>
+    /// <summary>Started by the host, unless their mod is too old to have the button.</summary>
     private bool ManualStart => Host?.Session.StartsManually == true;
 
-    /// <summary>L'host est prêt dès qu'il a la map : c'est lui qui lance.</summary>
+    /// <summary>The host is ready as soon as they have the map, since they start the match.</summary>
     private bool IsReady(Member m) => m.IsReady || (ManualStart && m == Host && !m.IsSpectator && Map != null && m.MapStatus == MapStatus.Ready);
 
     private List<Member> Players => Members.FindAll(m => !m.IsSpectator);
 
-    /// <summary>Joueurs d'une partie lancée sans attendre : sans la map, ils ne feraient que retarder les autres.</summary>
+    /// <summary>Players of a forced match: without the map, they would only slow the others down.</summary>
     private List<Member> PlayersWithMap => Map == null ? [] : Members.FindAll(m => !m.IsSpectator && m.MapStatus == MapStatus.Ready);
 
-    /// <summary>Un client tournoi qui récupère encore la map ne verrait rien : on l'attend aussi.</summary>
+    /// <summary>A tournament client still downloading the map would see nothing: wait for it too.</summary>
     private bool ViewIsWaiting => Members.Exists(m => m.IsTournament && m.MapStatus is MapStatus.Unknown or MapStatus.Checking or MapStatus.Downloading);
 
     private bool EveryoneReady => Map != null && Players is { Count: > 0 } players && players.TrueForAll(IsReady) && !ViewIsWaiting;
@@ -338,7 +338,7 @@ public sealed class Room
     {
         var p = CurrentEntry(playerId, matchId);
         if (p == null || Match.IsDone(p)) return;
-        // Avant le départ, la seule issue possible est l'abandon.
+        // Before the start, giving up is the only possible outcome.
         p.Status = Phase == RoomPhase.Playing && status is PlayStatus.Finished or PlayStatus.Failed ? status : PlayStatus.Forfeit;
         Apply(p, score);
         Evaluate(now);
@@ -362,7 +362,7 @@ public sealed class Room
         p.Score.MaxCombo = Math.Max(p.Score.MaxCombo, best);
     }
 
-    /// <summary>Fait avancer la room si les conditions sont réunies. À appeler après chaque changement et à chaque tick.</summary>
+    /// <summary>Moves the room forward if the conditions are met. To call after every change and on every tick.</summary>
     public void Evaluate(long now)
     {
         switch (Phase)
@@ -397,11 +397,11 @@ public sealed class Room
 
     private void BeginLoading(List<Member> players, long now)
     {
-        NewMatchIfOver(); // la même map peut être rejouée sans être choisie de nouveau
+        NewMatchIfOver(); // the same map can be played again without being chosen again
         Match = new Match { Id = _nextMatchId++, Map = Map, Settings = Settings, LoadDeadline = now + LoadTimeoutMs };
         foreach (var m in players)
             Match.Players.Add(new PlayerScore { PlayerId = m.Id, Name = m.Name, Team = Settings.Teams ? m.Team : Team.None, Status = PlayStatus.Loading });
-        // Un spectateur sans la map suit la partie sans la charger : rien à attendre de lui.
+        // A spectator without the map follows the match without loading it: don't wait for them.
         Match.Watchers.UnionWith(Members.Where(m => m.IsSpectator && m.MapStatus == MapStatus.Ready).Select(m => m.Id));
         Phase = RoomPhase.Loading;
         ResetReady();
@@ -433,7 +433,7 @@ public sealed class Room
         BackToLobby();
     }
 
-    /// <summary>Désigne l'équipe gagnante de la map et lui donne un point. Ni gagnant ni point si la partie est arrêtée, à égalité, ou si une équipe est vide.</summary>
+    /// <summary>Picks the team that won the map and gives it a point. Neither if the match was stopped, on a tie, or if a team is empty.</summary>
     private void ScoreTeams(MatchResults results)
     {
         results.RedScore = TeamRules.Score(Match.Players, Team.Red, Match.Settings.WinCondition);
@@ -464,7 +464,7 @@ public sealed class Room
         ResetReady();
     }
 
-    /// <summary>Envoie les scores à tous ceux qui ne sont pas en train de jouer.</summary>
+    /// <summary>Sends the scores to everyone who isn't playing.</summary>
     public void BroadcastScores()
     {
         if (Match == null) return;

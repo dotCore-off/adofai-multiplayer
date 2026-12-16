@@ -41,12 +41,12 @@ public sealed class PanelTests : IDisposable
         var waiting = Get("state?v=2");
         await Task.Delay(200);
         Assert.False(waiting.IsCompleted);
-        _panel.Publish("1"); // identique : rien à envoyer
+        _panel.Publish("1"); // identical: nothing to send
         var clock = Stopwatch.StartNew();
         _panel.Publish("2");
         Assert.Equal("""{"v":3,"s":2}""", await waiting);
-        Assert.InRange(clock.ElapsedMilliseconds, 0, 750); // tout de suite, et non au bout de la seconde d'attente
-        Assert.Equal("""{"v":3,"s":2}""", await Get("state?v=3")); // sans changement, répond au bout d'une seconde
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 750); // at once, not after the full second
+        Assert.Equal("""{"v":3,"s":2}""", await Get("state?v=3")); // without a change, answers after a second
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class DemoTests
         Assert.NotNull(Room().StartsInMs);
         demo.Receive(new StartMatch { Cancel = true });
         Assert.Null(Room().StartsInMs);
-        Run(10); // les faux joueurs finissent par être prêts
+        Run(10); // the fake players end up ready
         Assert.True(Room().CanStart);
         demo.Receive(new StartMatch());
         Assert.NotNull(Room().StartsInMs);

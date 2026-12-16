@@ -41,7 +41,7 @@ public class FunTitleTests
         Assert.Equal(["Speedrun to the grave"], Titles(Results(Player(PlayStatus.Failed, .03f))));
         Assert.Equal(["Ragequit"], Titles(Results(Player(PlayStatus.Forfeit, .5f))));
 
-        // L'host a arrêté la partie : personne n'a fui.
+        // The host stopped the match: no one ran away.
         var stopped = Results(Player(PlayStatus.Forfeit, .5f));
         stopped.Stopped = true;
         Assert.DoesNotContain("Ragequit", Titles(stopped));
@@ -66,7 +66,7 @@ public class FunTitleTests
             var titles = Titles(results);
             Assert.Equal(ProtocolInfo.MaxPlayers, titles.Distinct().Count());
             Assert.DoesNotContain(titles, string.IsNullOrEmpty);
-            Assert.Equal(titles, Titles(results)); // tout le monde voit les mêmes
+            Assert.Equal(titles, Titles(results)); // everyone sees the same
         }
     }
 

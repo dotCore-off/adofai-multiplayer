@@ -11,19 +11,19 @@ using Microsoft.Win32;
 namespace TournoiDelom.Installer
 {
     /// <summary>
-    /// Sans argument : la fenêtre. En ligne de commande : --install ou --uninstall, avec --game DOSSIER,
-    /// --remove-settings (désinstallation complète) et --quiet (aucun message). Code de retour : 0 si tout va bien.
+    /// Opens the window when there are no arguments. Command line: --install or --uninstall, with --game FOLDER, --remove-settings (full uninstall)
+    /// and --quiet (no messages). Returns 0 on success.
     /// </summary>
     internal static class Program
     {
-        private const int Cancelled = 1223; // l'utilisateur a refusé l'élévation
+        private const int Cancelled = 1223; // the user refused the elevation
 
         [STAThread]
         private static int Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string update = Release.TakeRequest(AppDomain.CurrentDomain.BaseDirectory); // téléchargé par le jeu ou par un installeur plus ancien
+            string update = Release.TakeRequest(AppDomain.CurrentDomain.BaseDirectory); // downloaded by the game or by an older installer
             string game = After(args, "--game") ?? update ?? FindGame();
             bool install = args.Contains("--install"), uninstall = args.Contains("--uninstall");
             if (!install && !uninstall)
@@ -62,7 +62,7 @@ namespace TournoiDelom.Installer
             });
         }
 
-        /// <summary>Fichiers à installer, embarqués dans l'exécutable (voir Installer.csproj).</summary>
+        /// <summary>Files to install, embedded in the executable (see Installer.csproj).</summary>
         public static Dictionary<string, byte[]> Files { get; } = ReadFiles();
 
         private static Dictionary<string, byte[]> ReadFiles()
@@ -81,7 +81,7 @@ namespace TournoiDelom.Installer
 
         public static bool IsGameRunning => Process.GetProcessesByName(ModInstaller.GameName).Length > 0;
 
-        /// <summary>Fait le travail, en redemandant les droits d'administrateur si le dossier du jeu les exige.</summary>
+        /// <summary>Does the work, asking for administrator rights if the game folder needs them.</summary>
         public static void Run(string game, bool install, bool removeSettings, bool mayElevate = true)
         {
             if (IsGameRunning) throw new InstallException("The game is running. Close it, then try again.");

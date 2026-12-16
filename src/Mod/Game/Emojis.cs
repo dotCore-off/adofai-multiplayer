@@ -6,12 +6,12 @@ using System.Text.RegularExpressions;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Emojis du chat. Ils voyagent sous forme de texte (« :fire: »), car la police du jeu ne sait pas les afficher :
-    /// chaque écran les remplace par une image du même nom (dossier UI/Emotes).
+    /// Chat emojis. They travel as text (":fire:") because the font of the game can't display them: each screen replaces them with the picture of the
+    /// same name (UI/Emotes).
     /// </summary>
     public static class Emojis
     {
-        /// <summary>Dans l'ordre du sélecteur.</summary>
+        /// <summary>In the order of the picker.</summary>
         public static readonly (string Name, string Symbol)[] All =
         {
             ("smile", "😄"), ("grin", "😁"), ("laugh", "😂"), ("rofl", "🤣"), ("sweat", "😅"), ("wink", "😉"),
@@ -33,7 +33,7 @@ namespace TournoiDelom.Game
 
         private static readonly Regex Code = new Regex(":([a-z]+):");
         private static readonly Dictionary<string, string> Names = All.ToDictionary(e => e.Symbol, e => e.Name);
-        /// <summary>Un symbole connu, et ce qui peut le suivre : variante en couleur, teinte de peau, homme ou femme.</summary>
+        /// <summary>A known symbol and what may follow it: color variant, skin tone, gender.</summary>
         private static readonly Regex Symbols = new Regex(
             "(" + string.Join("|", All.Select(e => Regex.Escape(e.Symbol))) + ")(?:\uFE0F|\uD83C[\uDFFB-\uDFFF]|\u200D[\u2640\u2642])*");
 
@@ -41,10 +41,10 @@ namespace TournoiDelom.Game
 
         public static string CodeOf(string name) => ":" + name + ":";
 
-        /// <summary>Remplace les emojis tapés avec le clavier de Windows par leur code. Les autres restent tels quels.</summary>
+        /// <summary>Replaces the emojis typed with the Windows keyboard by their code. The others stay as they are.</summary>
         public static string Encode(string text) => text == null ? null : Symbols.Replace(text, m => CodeOf(Names[m.Groups[1].Value]));
 
-        /// <summary>Morceaux du message, dans l'ordre : du texte, ou le nom d'un emoji.</summary>
+        /// <summary>Parts of the message, in order: text, or the name of an emoji.</summary>
         public static List<(string Text, string Emoji)> Split(string text)
         {
             var parts = new List<(string, string)>();
@@ -56,7 +56,7 @@ namespace TournoiDelom.Game
                 string name = match.Groups[1].Value;
                 if (!Exists(name))
                 {
-                    at = match.Index + match.Length - 1; // le « : » final peut ouvrir un vrai code
+                    at = match.Index + match.Length - 1; // the last ":" may open a real code
                     continue;
                 }
                 if (match.Index > from) parts.Add((text.Substring(from, match.Index - from), null));

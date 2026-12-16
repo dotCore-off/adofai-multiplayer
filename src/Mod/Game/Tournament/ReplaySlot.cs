@@ -8,8 +8,8 @@ using UnityEngine;
 namespace TournoiDelom.Game.Tournament
 {
     /// <summary>
-    /// Un jeu de planètes ajouté au niveau pour rejouer les frappes d'un participant. Il n'agit sur rien de commun :
-    /// la caméra, les tuiles et les effets du niveau suivent le joueur de référence (voir <see cref="Stage"/>).
+    /// Set of planets added to the level to replay the hits of one player. It affects nothing shared: the camera, tiles and effects follow the
+    /// reference player (see <see cref="Stage"/>).
     /// </summary>
     public sealed class ReplaySlot
     {
@@ -21,18 +21,18 @@ namespace TournoiDelom.Game.Tournament
         private scrPlayer _player;
         private Renderer[] _renderers = Array.Empty<Renderer>();
 
-        // Textes de jugement et croix affichés pour ce participant.
+        // Judgement texts and crosses shown for this player.
         private readonly List<(scrHitTextMesh Text, Renderer[] Renderers)> _texts = new List<(scrHitTextMesh, Renderer[])>();
         private readonly List<scrMissIndicator> _marks = new List<scrMissIndicator>();
 
         private int _floor = -1, _shown;
         private bool _resync;
 
-        /// <summary>Participant affiché, 0 si l'écran est libre.</summary>
+        /// <summary>0 if the screen is free.</summary>
         public int PlayerId { get; private set; }
-        /// <summary>Éliminé ou parti : ses planètes ont explosé.</summary>
+        /// <summary>Eliminated or gone: their planets have exploded.</summary>
         public bool IsOut { get; private set; }
-        /// <summary>Les frappes arrivent trop tard : le replay avance sans elles.</summary>
+        /// <summary>Hits arrive too late: the replay moves on without them.</summary>
         public bool IsLate { get; private set; }
 
         internal ReplaySlot(Stage stage, Spectator spectator, int playerId)
@@ -50,7 +50,7 @@ namespace TournoiDelom.Game.Tournament
             _renderers = player.GetComponentsInChildren<Renderer>(true);
         }
 
-        /// <summary>Change de participant en cours de map : le nouveau reprend là où en est le niveau.</summary>
+        /// <summary>Changes player during a map: the new one starts from where the level is.</summary>
         public void Assign(int playerId)
         {
             if (playerId == PlayerId) return;
@@ -60,7 +60,7 @@ namespace TournoiDelom.Game.Tournament
             _resync = true;
         }
 
-        // ---- Visibilité ----
+        // ---- Visibility ----
 
         internal void SetVisible(bool visible)
         {
@@ -71,7 +71,7 @@ namespace TournoiDelom.Game.Tournament
                 var (text, renderers) = _texts[i];
                 if (text == null || text.dead)
                 {
-                    // Le texte retourne dans la réserve commune du jeu : il doit redevenir visible pour tous.
+                    // The text goes back to the shared pool of the game: everyone must see it again.
                     foreach (var r in renderers) if (r != null) r.forceRenderingOff = false;
                     _texts.RemoveAt(i);
                     continue;
@@ -103,7 +103,7 @@ namespace TournoiDelom.Game.Tournament
 
         // ---- Replay ----
 
-        /// <summary>Les décors à zone de collision ne doivent toucher que le joueur de référence.</summary>
+        /// <summary>Decorations with a hitbox must only touch the reference player.</summary>
         internal void Update()
         {
             if (_player == null) return;
@@ -120,13 +120,13 @@ namespace TournoiDelom.Game.Tournament
             if (IsOut) return;
             if (!ADOBase.controller.gameworld || reference.currFloor.freeroam || System.chosenPlanet.currfloor.freeroam)
             {
-                Mirror(reference); // passage libre : il n'y a pas de frappes à rejouer
+                Mirror(reference); // free section: there are no hits to replay
                 return;
             }
             for (int i = 0; i < 16 && StepOnce(); i++) { }
         }
 
-        /// <summary>Fait avancer la planète d'une tuile si c'est le moment. Faux s'il faut attendre.</summary>
+        /// <summary>Moves the planet one tile forward if it is time. False if it has to wait.</summary>
         private bool StepOnce()
         {
             var planet = System.chosenPlanet;
@@ -138,7 +138,7 @@ namespace TournoiDelom.Game.Tournament
                 _shown = 0;
             }
 
-            double over = (planet.angle - planet.targetExitAngle) * (System.isCW ? 1 : -1); // > 0 : le bon moment est passé
+            double over = (planet.angle - planet.targetExitAngle) * (System.isCW ? 1 : -1); // > 0: the right time has passed
             double ms = over / Spectator.RadiansPerMs(System.speed);
             var feed = _spectator.FeedOf(PlayerId);
             bool needsHit = !floor.midSpin && !floor.nextfloor.auto;
@@ -161,7 +161,7 @@ namespace TournoiDelom.Game.Tournament
 
             if (needsHit && feed != null && feed.HasEnded && floor.seqID >= feed.LastFloor)
             {
-                // Dernière tuile du participant : éliminé par sa dernière frappe, ou pour ne pas avoir appuyé pendant un demi-tour.
+                // Last tile of the player: eliminated by their last hit, or for not pressing during half a turn.
                 bool now = feed.Status == PlayStatus.Forfeit ? over > 0 : _shown > 0 || over > Math.PI;
                 if (now) Eliminate();
                 return false;
@@ -217,7 +217,7 @@ namespace TournoiDelom.Game.Tournament
             foreach (var planet in System.planetList) planet.Die();
         }
 
-        // ---- Recalage sur le joueur de référence ----
+        // ---- Catching up with the reference player ----
 
         private void Resync(scrPlayer reference)
         {
@@ -227,11 +227,10 @@ namespace TournoiDelom.Game.Tournament
             Mirror(reference);
             var feed = _spectator.FeedOf(PlayerId);
             if (feed == null || !feed.HasEnded || feed.LastFloor >= reference.currFloor.seqID) return;
-            IsOut = true; // déjà éliminé plus tôt dans la map
+            IsOut = true; // already eliminated earlier in the map
             foreach (var planet in System.allPlanets) planet.Destroy();
         }
 
-        /// <summary>Copie l'état des planètes du joueur de référence.</summary>
         private void Mirror(scrPlayer reference)
         {
             var from = reference.planetarySystem;
@@ -251,7 +250,7 @@ namespace TournoiDelom.Game.Tournament
             for (int i = 0; i < from.planetList.Count; i++)
             {
                 scrPlanet source = from.planetList[i], copy = System.planetList[i];
-                copy.SyncPlanetWithAnother(source); // angles et instant de la dernière frappe
+                copy.SyncPlanetWithAnother(source); // angles and time of the last hit
                 copy.planetIndex = i;
                 copy.next = System.GetMultiPlanet(i, 1);
                 copy.prev = System.GetMultiPlanet(i, -1);

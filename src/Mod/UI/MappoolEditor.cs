@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Composition du mappool : maps à ajouter à gauche, contenu du pool à droite.</summary>
+    /// <summary>Mappool editor: maps to add on the left, content of the pool on the right.</summary>
     internal sealed class MappoolEditor
     {
         private const float RowHeight = 66, RatingWidth = 76, SpeedWidth = 146;
@@ -19,7 +19,7 @@ namespace TournoiDelom.UI
         private readonly Session _session;
         private readonly MapLibrary _maps;
         private readonly Mappool _pool;
-        // Recherche indépendante de celle de la room : composer le pool n'y change rien.
+        // Separate from the search of the room, which editing the pool must not change.
         private readonly WorkshopBrowser _workshop;
         private readonly Thumbnails _thumbnails = new Thumbnails();
 
@@ -46,7 +46,7 @@ namespace TournoiDelom.UI
             DrawPool(new Rect(area.xMax - half, area.y, half, area.height));
         }
 
-        // ---- Maps à ajouter ----
+        // ---- Maps to add ----
 
         private void DrawSources(Rect r)
         {
@@ -93,7 +93,7 @@ namespace TournoiDelom.UI
         private void DrawWorkshop(Rect field, Rect bar, Rect list)
         {
             var e = Event.current;
-            // Lu avant le champ de texte, qui sinon consommerait la touche.
+            // Read before the text field, which would consume the key.
             bool search = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && GUI.GetNameOfFocusedControl() == "poolworkshop";
             if (search) e.Use();
             _query = Theme.Field(new Rect(field.x, field.y, field.width - 130, field.height), "poolworkshop", _query, 200, "Search, or paste a Workshop link");
@@ -130,7 +130,7 @@ namespace TournoiDelom.UI
             GUI.EndScrollView();
         }
 
-        /// <summary>Ouvre une zone défilante et donne les lignes visibles : une bibliothèque peut contenir des milliers de maps.</summary>
+        /// <summary>Opens a scrolling area and gives the visible lines: a library can hold thousands of maps.</summary>
         private void BeginList(Rect r, int count, float footer, out float width, out int first, out int last)
         {
             width = r.width;
@@ -155,7 +155,7 @@ namespace TournoiDelom.UI
             Theme.Label(new Rect(r.x, r.y + 31, r.width, 22), details, 16, Theme.Muted);
         }
 
-        // ---- Contenu du pool ----
+        // ---- Content of the pool ----
 
         private void DrawPool(Rect r)
         {
@@ -199,7 +199,7 @@ namespace TournoiDelom.UI
                 if (Theme.IconButton(new Rect(x + 106, y, 44, height), Theme.Symbol.Cross, Theme.Bad)) removed = entry;
             }
             GUI.EndScrollView();
-            // Après la boucle : la liste ne change pas pendant qu'on la dessine.
+            // After the loop: the list doesn't change while it is drawn.
             if (removed != null) _pool.Remove(removed);
             else if (delta != 0) _pool.Move(moved, delta);
         }

@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Roulette des maps : une bande de cartes qui défile et ralentit jusqu'à la gagnante, au même moment chez tout le monde.</summary>
+    /// <summary>Map roulette: a strip of cards that scrolls and slows down to the winner, at the same time for everyone.</summary>
     internal sealed class RouletteView
     {
         private const float CardWidth = 380, CardHeight = 150, Gap = 14, Step = CardWidth + Gap;
-        /// <summary>Rang de la gagnante dans la bande : le nombre de cartes qui défilent.</summary>
+        /// <summary>Rank of the winner in the strip: the number of cards that scroll by.</summary>
         private const int Stop = 90;
         private const float SettleSeconds = 0.6f, HoldSeconds = 3f;
         private const float SpinSeconds = ProtocolInfo.RouletteMs / 1000f - SettleSeconds;
@@ -26,7 +26,7 @@ namespace TournoiDelom.UI
                 _titles = m.Titles;
                 _winner = m.Winner;
                 _start = Time.realtimeSinceStartup;
-                // S'arrête de travers, parfois presque sur la voisine, avant de se recentrer.
+                // Stops off-center, sometimes almost on the next card, before centering.
                 _overshoot = Random.Range(-0.44f, 0.44f) * CardWidth;
             };
             session.RoomChanged += () =>
@@ -48,7 +48,7 @@ namespace TournoiDelom.UI
 
             if (Theme.Solid)
             {
-                // Sur fond vert, rien de translucide : un bandeau opaque qui s'ouvre et se ferme.
+                // Nothing translucent on green: an opaque band that opens and closes.
                 float height = 520 * fade;
                 Theme.Fill(new Rect(0, center.y - height / 2, Theme.Width, height), new Color(0.03f, 0.04f, 0.09f));
             }
@@ -65,7 +65,7 @@ namespace TournoiDelom.UI
             for (int i = first; i <= last; i++)
             {
                 float x = center.x + i * Step - offset;
-                // Les cartes s'assombrissent vers les bords.
+                // Cards get darker toward the edges.
                 float light = Mathf.Clamp01(1.15f - Mathf.Abs(x - center.x) / (Theme.Width * 0.55f));
                 if (light <= 0) continue;
                 bool winner = done && i == Stop;
@@ -93,7 +93,7 @@ namespace TournoiDelom.UI
             Theme.Round(r, Theme.Fade(Color.Lerp(new Color(0.05f, 0.06f, 0.12f), color, 0.38f), alpha));
             Theme.Fill(new Rect(r.x + 14, r.yMax - 14, r.width - 28, 4), Theme.Fade(color, alpha));
             Theme.Outline(r, Theme.Fade(winner ? Theme.Gold : color, alpha));
-            // « Artiste – Titre » : sur une carte, c'est le titre qui doit rester lisible.
+            // "Artist – Title": on a card, the title is what must stay readable.
             string text = _titles[index];
             int cut = text.IndexOf(" – ", System.StringComparison.Ordinal);
             float x = r.x + 18, w = r.width - 36, middle = r.center.y - 5;

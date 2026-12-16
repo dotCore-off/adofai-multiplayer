@@ -5,7 +5,7 @@ using TournoiDelom.Protocol;
 
 namespace TournoiDelom.Server;
 
-/// <summary>Relie les sockets au <see cref="Hub"/>. Toute la logique passe par une seule boucle, donc sans verrou.</summary>
+/// <summary>Connects the sockets to the <see cref="Hub"/>. All the logic goes through a single loop, so without locks.</summary>
 public sealed class TcpHost(int port, Hub hub, int maxClients = 500, Action<string> log = null)
 {
     private const int MaxQueuedFrames = 512;
@@ -15,7 +15,7 @@ public sealed class TcpHost(int port, Hub hub, int maxClients = 500, Action<stri
     private readonly Channel<Action> _events = Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true });
     private int _clients;
 
-    /// <summary>Port réellement utilisé (utile quand on demande le port 0).</summary>
+    /// <summary>Port actually used (useful when asking for port 0).</summary>
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
     private static long Now => Environment.TickCount64;
@@ -119,7 +119,7 @@ public sealed class TcpHost(int port, Hub hub, int maxClients = 500, Action<stri
 
     private sealed class TcpPeer(TcpClient client) : IPeer
     {
-        // Un client trop lent pour vider sa file est déconnecté plutôt que de faire gonfler la mémoire.
+        // A client too slow to empty its queue is disconnected rather than left to fill the memory.
         private readonly Channel<byte[]> _out = Channel.CreateBounded<byte[]>(MaxQueuedFrames);
 
         public void Send(Message message)
@@ -127,7 +127,7 @@ public sealed class TcpHost(int port, Hub hub, int maxClients = 500, Action<stri
             if (!_out.Writer.TryWrite(Wire.Encode(message))) Close();
         }
 
-        /// <summary>Laisse partir les messages déjà en file, puis ferme.</summary>
+        /// <summary>Lets the queued messages go, then closes.</summary>
         public void Close()
         {
             if (_out.Writer.TryComplete()) _ = CloseSoon();

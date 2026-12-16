@@ -5,23 +5,23 @@ using UnityEngine;
 
 namespace TournoiDelom
 {
-    /// <summary>Réglages du joueur, dans Settings.xml à côté du mod. Même format que celui d'Unity Mod Manager, qui l'écrivait avant la 1.7.</summary>
+    /// <summary>Settings of the player, in Settings.xml next to the mod. Same format as Unity Mod Manager, which wrote it before 1.7.</summary>
     public sealed class Settings
     {
         public string PlayerName = "";
-        /// <summary>Utilisé seulement en développement local (voir GameServer).</summary>
+        /// <summary>Only used in local development (see GameServer).</summary>
         public string Server = "127.0.0.1:" + Protocol.ProtocolInfo.DefaultPort;
-        /// <summary>Clé de l'adresse de la fenêtre de stream, créée à la première utilisation.</summary>
+        /// <summary>Key in the address of the stream window, created on first use.</summary>
         public string PanelKey = "";
-        /// <summary>Aperçu de l'interface avec de fausses données, ouvert avec F9.</summary>
+        /// <summary>UI preview with fake data, opened with F9.</summary>
         public bool DebugTools = false;
-        /// <summary>Écrans par équipe sur la vue tournoi, 0 = autant que de joueurs dans la plus grande équipe.</summary>
+        /// <summary>Screens per team in the tournament view, 0 = as many as the largest team.</summary>
         public int TournamentScreens = 0;
-        /// <summary>Retard de la vue tournoi sur les joueurs, en secondes.</summary>
+        /// <summary>How far the tournament view runs behind the players, in seconds.</summary>
         public int TournamentDelay = 5;
-        /// <summary>Emotes reçues pendant que l'on joue, dans un coin de l'écran. Sinon, seulement une fois la map finie.</summary>
+        /// <summary>Shows the received emotes in a corner while playing. Otherwise, only once the map is over.</summary>
         public bool EmotesWhilePlaying = false;
-        /// <summary>Extrait de la map choisie, dans la salle d'attente.</summary>
+        /// <summary>Preview of the chosen map in the waiting room.</summary>
         public bool MapMusic = true;
         public Hotkey OpenKey = new Hotkey { keyCode = KeyCode.F8 };
 
@@ -51,7 +51,7 @@ namespace TournoiDelom
         }
     }
 
-    /// <summary>Touche avec ses modificateurs. Les noms des champs sont ceux de Settings.xml.</summary>
+    /// <summary>Key with its modifiers. The field names are those of Settings.xml.</summary>
     public sealed class Hotkey
     {
         private const byte Control = 1, Shift = 2, Alt = 4;
@@ -66,7 +66,7 @@ namespace TournoiDelom
 
         public bool Down() => Input.GetKeyDown(keyCode) && (Held & modifiers) == modifiers;
 
-        /// <summary>La combinaison enfoncée à l'instant, ou null. Les modificateurs seuls ne comptent pas.</summary>
+        /// <summary>The combination just pressed, or null. Modifiers alone don't count.</summary>
         public static Hotkey Pressed()
         {
             foreach (KeyCode key in Enum.GetValues(typeof(KeyCode)))
@@ -76,7 +76,7 @@ namespace TournoiDelom
 
         private static bool IsModifier(KeyCode key) => key >= KeyCode.Numlock && key <= KeyCode.AltGr;
 
-        /// <summary>Une touche qui sert à jouer ou à écrire ouvrirait le menu en pleine partie ou en plein message.</summary>
+        /// <summary>A key used to play or to type would open the menu in the middle of a match or a message.</summary>
         public bool IsSafe => (keyCode >= KeyCode.F1 && keyCode <= KeyCode.F15) || (keyCode >= KeyCode.Insert && keyCode <= KeyCode.PageDown)
             || ((modifiers & (Control | Alt)) != 0 && keyCode != KeyCode.Escape);
 

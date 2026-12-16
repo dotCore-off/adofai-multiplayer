@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Chat de la room, partagé par tous les écrans qui l'affichent.</summary>
+    /// <summary>Room chat, shared by every screen that shows it.</summary>
     internal sealed class ChatView
     {
         private const string FieldId = "chat";
@@ -19,11 +19,11 @@ namespace TournoiDelom.UI
         private bool _scrollToEnd, _focusRequested, _picking;
         private int _caretFrame;
         private Vector2 _size;
-        // Mise en page des messages, gardée d'une image à l'autre.
+        // Message layouts, kept from one frame to the next.
         private readonly Dictionary<ChatLine, ChatText> _texts = new Dictionary<ChatLine, ChatText>();
         private (float Width, bool Stamped, int Screen) _textsKey;
 
-        /// <summary>Messages reçus pendant que le chat n'était pas affiché.</summary>
+        /// <summary>Messages received while the chat was hidden.</summary>
         public int Unread { get; private set; }
 
         public ChatView(Session session)
@@ -43,8 +43,8 @@ namespace TournoiDelom.UI
             };
         }
 
-        /// <param name="stamped">Affiche l'heure de chaque message.</param>
-        /// <param name="canWrite">Faux pour ne montrer que les messages.</param>
+        /// <param name="stamped">Shows the time of each message.</param>
+        /// <param name="canWrite">False to only show the messages.</param>
         public void Draw(Rect r, bool stamped = false, bool canWrite = true)
         {
             Unread = 0;
@@ -52,13 +52,13 @@ namespace TournoiDelom.UI
 
             var view = new Rect(r.x + 16, r.y + 12, r.width - 32, r.height - (canWrite ? 78 : 24));
             var input = new Rect(r.x + 16, r.yMax - 58, r.width - 32, 44);
-            // Dessinés en dernier pour passer au-dessus, mais servis en premier pour les clics.
+            // Drawn last to stay on top, but served first for clicks.
             bool repaint = Event.current.type == EventType.Repaint;
             bool picking = _picking && canWrite;
             if (picking && !repaint) DrawEmojis(view, input);
             if (view.size != _size)
             {
-                _size = view.size; // autre écran : la position de défilement n'a plus de sens
+                _size = view.size; // other screen: the scroll position no longer makes sense
                 _scrollToEnd = true;
             }
             float total = 0;
@@ -107,7 +107,7 @@ namespace TournoiDelom.UI
         {
             var e = Event.current;
             bool focused = GUI.GetNameOfFocusedControl() == FieldId;
-            // Lu avant le champ de texte, qui sinon consommerait la touche.
+            // Read before the text field, which would consume the key.
             bool send = focused && e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
             if (send) e.Use();
 
@@ -130,7 +130,9 @@ namespace TournoiDelom.UI
             _focusRequested = true;
         }
 
-        /// <summary>Après un clic ou un envoi, on continue à écrire. Le champ sélectionne tout en reprenant la main : on replace le curseur à la fin.</summary>
+        /// <summary>
+        /// Keeps typing after a click or a message. The field selects everything when it gets the focus back, so put the cursor at the end.
+        /// </summary>
         private void RestoreFocus(bool focused)
         {
             if (_focusRequested)
@@ -144,7 +146,7 @@ namespace TournoiDelom.UI
             if (focused && GUIUtility.GetStateObject(typeof(TextEditor), GUIUtility.keyboardControl) is TextEditor editor) editor.MoveTextEnd();
         }
 
-        /// <summary>Grille au-dessus du champ, sur les messages. Un clic ailleurs la ferme.</summary>
+        /// <summary>Grid above the field, over the messages. A click elsewhere closes it.</summary>
         private void DrawEmojis(Rect view, Rect input)
         {
             var all = Emojis.All;

@@ -8,8 +8,8 @@ using UnityEngine.SceneManagement;
 namespace TournoiDelom
 {
     /// <summary>
-    /// Démarrage par Unity Mod Manager (voir Info.json). Tout passe par réflexion :
-    /// une référence à UnityModManager.dll empêcherait le mod de démarrer là où il n'est pas installé.
+    /// Startup by Unity Mod Manager (see Info.json). All through reflection: a reference to UnityModManager.dll would prevent the mod from starting
+    /// where it isn't installed.
     /// </summary>
     public static class UmmEntry
     {
@@ -44,7 +44,7 @@ namespace TournoiDelom
         private static void OnGUI(object entry) => GUILayout.Label("Press " + Main.Settings.OpenKey + " in the menu of the game, then click Settings.");
     }
 
-    /// <summary>Démarrage sans gestionnaire de mods : Unity Doorstop appelle <see cref="Doorstop.Entrypoint"/> avant même que le jeu soit chargé.</summary>
+    /// <summary>Startup without a mod manager: Unity Doorstop calls <see cref="Doorstop.Entrypoint"/> before the game is even loaded.</summary>
     internal static class Standalone
     {
         private static string _folder;
@@ -71,13 +71,13 @@ namespace TournoiDelom
             AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
             try
             {
-                Assembly.Load("0Harmony"); // c'est à lui que le jeu reconnaît qu'il est modifié, pour ne pas envoyer ses rapports d'erreur aux développeurs
+                Assembly.Load("0Harmony"); // this is how the game knows it is modded, and doesn't send its crash reports to the developers
                 WaitForFirstScene();
             }
             catch (Exception e) { Report(e); }
         }
 
-        /// <summary>À part : cette méthode n'est compilée qu'une fois Unity chargé.</summary>
+        /// <summary>Kept apart: this method is only compiled once Unity is loaded.</summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void WaitForFirstScene() => SceneManager.sceneLoaded += OnSceneLoaded;
 
@@ -95,7 +95,7 @@ namespace TournoiDelom
             }
         }
 
-        /// <summary>Trop tôt pour le journal du jeu : l'erreur va dans un fichier à côté du mod.</summary>
+        /// <summary>Too early for the game log: the error goes to a file next to the mod.</summary>
         public static void Report(Exception e)
         {
             try { File.WriteAllText(Path.Combine(_folder ?? ".", "error.log"), DateTime.Now.ToString("s") + Environment.NewLine + e); }
@@ -106,7 +106,7 @@ namespace TournoiDelom
 
 namespace Doorstop
 {
-    /// <summary>Le nom de la classe et celui de la méthode sont imposés par Unity Doorstop.</summary>
+    /// <summary>Class and method names are imposed by Unity Doorstop.</summary>
     public static class Entrypoint
     {
         public static void Start()

@@ -12,30 +12,30 @@ namespace TournoiDelom.Game
     public sealed class PoolMap
     {
         public MapInfo Map;
-        /// <summary>Étiquette libre : NM, HD, TB… Les maps d'une même catégorie sont affichées ensemble.</summary>
+        /// <summary>Free label: NM, HD, TB… Maps of the same category are shown together.</summary>
         public string Category = "";
-        /// <summary>Image du Workshop, utile tant que la map n'est pas installée.</summary>
+        /// <summary>Workshop picture, used until the map is installed.</summary>
         public string PreviewUrl;
-        /// <summary>Difficulté d'après le Workshop, utile elle aussi avant l'installation. 0 = inconnue.</summary>
+        /// <summary>From the Workshop, used until the map is installed. 0 = unknown.</summary>
         public int MinDifficulty, MaxDifficulty;
-        /// <summary>Vitesse à laquelle la map se joue, appliquée à la room quand elle y est mise.</summary>
+        /// <summary>Speed the map is played at, applied to the room when the map is put there.</summary>
         public float Speed = 1;
         public PoolState State;
-        /// <summary>Équipe qui a choisi ou banni la map, None sans équipes.</summary>
+        /// <summary>Team that picked or banned the map, None without teams.</summary>
         public Team Team;
 
-        /// <summary>Identifie la map dans le pool, quelle que soit sa version.</summary>
+        /// <summary>Identifies the map in the pool, whatever its version.</summary>
         [JsonIgnore]
         public string Uid => Map.WorkshopId != 0 ? "w" + Map.WorkshopId : Map.Kind + Map.Id;
 
         [JsonIgnore]
         public MapRating Rating => new MapRating(MinDifficulty, MaxDifficulty);
 
-        /// <summary>La map décisive n'est choisie par aucune équipe.</summary>
+        /// <summary>The deciding map is picked by no team.</summary>
         [JsonIgnore]
         public bool IsTiebreaker => Category.StartsWith("TB", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Même map, quelle que soit sa version : le pool peut avoir été préparé avant une mise à jour.</summary>
+        /// <summary>Same map, whatever its version: the pool may have been prepared before an update.</summary>
         public bool Is(MapInfo other)
         {
             if (other == null || other.Kind != Map.Kind) return false;
@@ -44,8 +44,8 @@ namespace TournoiDelom.Game
     }
 
     /// <summary>
-    /// Maps d'un tournoi, avec les picks et les bans. Local à chaque spectateur et enregistré dans un fichier, pour survivre
-    /// à un redémarrage du jeu. Une map mise dans la room est marquée « pick » toute seule.
+    /// Maps of a tournament, with their picks and bans. Local to each spectator, and saved to survive a restart of the game. A map put in the room is
+    /// marked as picked by itself.
     /// </summary>
     public sealed class Mappool
     {
@@ -55,18 +55,18 @@ namespace TournoiDelom.Game
 
         [JsonProperty]
         public List<PoolMap> Maps { get; private set; } = new List<PoolMap>();
-        /// <summary>Équipe à qui revient le prochain pick automatique.</summary>
+        /// <summary>Team that gets the next automatic pick.</summary>
         [JsonProperty]
         public Team NextPick { get; private set; } = Team.Red;
 
-        /// <summary>Change à chaque modification : permet aux vues de garder leur mise en page entre deux images.</summary>
+        /// <summary>Changes with every edit, so that views can keep their layout between two frames.</summary>
         [JsonIgnore]
         public int Version { get; private set; }
 
-        /// <summary>Une map vient d'être choisie, à la main ou en arrivant dans la room.</summary>
+        /// <summary>A map was just picked, by hand or by entering the room.</summary>
         public event Action<PoolMap> Picked;
 
-        /// <summary>Un fichier illisible est mis de côté et non écrasé : il peut avoir été écrit à la main.</summary>
+        /// <summary>An unreadable file is set aside rather than overwritten: it may have been written by hand.</summary>
         public static Mappool Load(string path, Action<Exception> onError)
         {
             Mappool pool = null;
@@ -91,22 +91,21 @@ namespace TournoiDelom.Game
             return pool;
         }
 
-        /// <exception cref="IOException">Le fichier n'a pas pu être écrit.</exception>
         public void Save() => File.WriteAllText(_path, JsonConvert.SerializeObject(this, Formatting.Indented));
 
-        // ---- Picks et bans ----
+        // ---- Picks and bans ----
 
         public PoolMap Find(MapInfo map) => Maps.Find(m => m.Is(map));
 
-        /// <summary>À appeler à chaque changement de la room. Vrai si une map vient d'être marquée « pick ».</summary>
+        /// <summary>To call whenever the room changes. True if a map was just marked as picked.</summary>
         public bool Follow(MapInfo map, bool teams)
         {
-            // Seule une nouvelle map compte : après une remise à zéro, celle qui est déjà là ne redevient pas un pick.
+            // Only a new map counts: after a reset, the one already there isn't picked again.
             if (map?.Key == _followed) return false;
             _followed = map?.Key;
             var entry = map == null ? null : Find(map);
             if (entry == null) return false;
-            entry.Map = map; // titre et version exacts, inconnus d'une map ajoutée depuis le Workshop
+            entry.Map = map; // exact title and version, unknown for a map added from the Workshop
             Version++;
             if (entry.State == PoolState.Picked) return false;
             Mark(entry, PoolState.Picked, teams && !entry.IsTiebreaker ? NextPick : Team.None);
@@ -134,9 +133,9 @@ namespace TournoiDelom.Game
             foreach (var map in Maps) Mark(map, PoolState.Available, Team.None);
         }
 
-        // ---- Composition ----
+        // ---- Content ----
 
-        /// <summary>Faux si la map est déjà dans le pool.</summary>
+        /// <summary>False if the map is already in the pool.</summary>
         public bool Add(MapInfo map, string category, string previewUrl = null, MapRating rating = default)
         {
             if (Find(map) != null) return false;
@@ -179,7 +178,7 @@ namespace TournoiDelom.Game
         private static float ValidSpeed(float speed) =>
             float.IsNaN(speed) || speed <= 0 ? 1 : (float)Math.Round(Math.Max(ProtocolInfo.MinSpeed, Math.Min(ProtocolInfo.MaxSpeed, speed)), 2);
 
-        /// <summary>Lignes à afficher : chaque catégorie commence une nouvelle ligne, dans l'ordre où elle apparaît dans le pool.</summary>
+        /// <summary>Rows to display: each category starts a new one, in the order of the pool.</summary>
         public List<List<PoolMap>> Rows(int columns)
         {
             var rows = new List<List<PoolMap>>();
@@ -191,7 +190,7 @@ namespace TournoiDelom.Game
             return rows;
         }
 
-        /// <summary>« NM2 » : catégorie et rang, ou la catégorie seule si elle n'a qu'une map.</summary>
+        /// <summary>"NM2": category and rank, or the category alone if it has a single map.</summary>
         public string LabelOf(PoolMap map)
         {
             string category = map.Category.Trim().ToUpperInvariant();

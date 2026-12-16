@@ -2,17 +2,17 @@ using System.Text.RegularExpressions;
 
 namespace TournoiDelom.Protocol
 {
-    /// <summary>Commande « !roll » du chat. Le serveur tire le nombre : tout le monde voit le même, et personne ne peut le choisir.</summary>
+    /// <summary>"!roll" chat command. The server draws the number: everyone sees the same, and no one can choose it.</summary>
     public static class Roll
     {
         public const int DefaultMax = 100, Limit = 1000000;
-        /// <summary>Début d'un résultat. Seul le serveur envoie des messages sans auteur : un joueur ne peut pas en imiter un.</summary>
+        /// <summary>Start of a result. Only the server sends messages without an author: a player can't fake one.</summary>
         public const string Prefix = ":dice: ";
 
         private static readonly Regex Command = new Regex(@"^!roll(?:\s+(.+))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex Range = new Regex(@"^([0-9]{1,7})(?:(?:\s+|\s*-\s*)([0-9]{1,7}))?$");
 
-        /// <summary>Faux si le message n'est pas la commande. <paramref name="error"/> est rempli si elle est mal écrite.</summary>
+        /// <summary>False if the message isn't the command. <paramref name="error"/> is set if it is malformed.</summary>
         public static bool TryParse(string text, out int min, out int max, out string error)
         {
             min = 0;

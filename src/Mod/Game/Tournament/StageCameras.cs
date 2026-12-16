@@ -6,8 +6,8 @@ using UnityEngine;
 namespace TournoiDelom.Game.Tournament
 {
     /// <summary>
-    /// Rend plusieurs fois par frame la pile de caméras du niveau, chaque fois dans la texture d'un écran,
-    /// et empêche le rendu normal en plein écran, qui serait recouvert par l'interface.
+    /// Renders the cameras of the level several times per frame, each time into the texture of a screen, and prevents the normal full-screen render,
+    /// which the interface would cover.
     /// </summary>
     internal sealed class StageCameras
     {
@@ -32,11 +32,11 @@ namespace TournoiDelom.Game.Tournament
             _shots = 0;
             var game = scrCamera.instance;
             var gameTexture = GameTexture(game);
-            // Le jeu affiche l'image de la frame précédente ; ici, ce serait celle d'un autre écran : le panneau passe en dernier.
+            // The game shows the picture of the previous frame, which here would be that of another screen: the quad comes last.
             foreach (var camera in Camera.allCameras.OrderBy(c => c.targetTexture == null).ThenBy(c => c.depth))
             {
                 var target = camera.targetTexture;
-                if (target != null && target != gameTexture) continue; // rendu intermédiaire propre au niveau
+                if (target != null && target != gameTexture) continue; // intermediate render of the level itself
                 _cameras.Add((camera, target));
                 _filters.Add(camera);
             }
@@ -44,7 +44,7 @@ namespace TournoiDelom.Game.Tournament
             _quadTexture = _quad != null ? _quad.mainTexture : null;
         }
 
-        /// <param name="key">Écran à remplir.</param>
+        /// <param name="key">Screen to fill.</param>
         public void Shoot(object key, int height)
         {
             height = Mathf.Clamp(height, 16, Screen.height);
@@ -55,7 +55,7 @@ namespace TournoiDelom.Game.Tournament
             Fit(ref _intermediate, width, height);
 
             if (_shots++ > 0) _filters.Rewind();
-            // Le jeu rend ses trois caméras dans une texture, qu'une quatrième affiche sur un panneau plein écran.
+            // The game renders three cameras into a texture, which a fourth one shows on a full-screen quad.
             if (_quad != null) _quad.mainTexture = _intermediate;
             foreach (var (camera, target) in _cameras)
             {
@@ -82,7 +82,7 @@ namespace TournoiDelom.Game.Tournament
             }
         }
 
-        /// <summary>Réactive les caméras du jeu, coupées le temps d'éviter le rendu plein écran.</summary>
+        /// <summary>Turns the game cameras back on after the skipped full-screen render.</summary>
         public void Restore()
         {
             foreach (var camera in _disabled)

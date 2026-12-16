@@ -15,8 +15,7 @@ using UnityEngine;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Liste les maps installées (pour l'host) et s'assure que la map de la room est présente
-    /// chez le joueur, en la téléchargeant depuis le Workshop si besoin.
+    /// Lists the installed maps (for the host) and makes sure that the player has the map of the room, downloading it from the Workshop if needed.
     /// </summary>
     public sealed class MapLibrary
     {
@@ -30,7 +29,7 @@ namespace TournoiDelom.Game
         private Dictionary<string, DateTime> _added = new Dictionary<string, DateTime>();
         private static Dictionary<string, MapRating> _officialRatings;
 
-        // Suivi de la map de la room.
+        // Map of the room.
         private MapInfo _tracked;
         private Task<string> _search;
         private bool _searchedWorkshop, _downloadRequested;
@@ -41,7 +40,7 @@ namespace TournoiDelom.Game
 
         public MapStatus Status { get; private set; }
         public float Progress { get; private set; }
-        /// <summary>Fichier .adofai à charger une fois <see cref="Status"/> à Ready (null pour un niveau officiel).</summary>
+        /// <summary>.adofai file to load once <see cref="Status"/> is Ready (null for an official level).</summary>
         public string LevelPath { get; private set; }
 
         public MapLibrary(Session session)
@@ -70,12 +69,12 @@ namespace TournoiDelom.Game
             UpdateTracked();
         }
 
-        // ---- Liste pour l'host ----
+        // ---- List for the host ----
 
         public void Refresh()
         {
             if (_scan != null) return;
-            // Les API Steam s'appellent sur le thread principal ; la lecture des fichiers se fait en arrière-plan.
+            // Steam is called on the main thread; the files are read in the background.
             var dirs = new List<(string Dir, ulong Id)>();
             try { dirs = SteamMaps.InstalledDirectories(); }
             catch (Exception e) { Main.LogError(e); }
@@ -87,11 +86,11 @@ namespace TournoiDelom.Game
             });
         }
 
-        // ---- Difficulté ----
+        // ---- Difficulty ----
 
         private static string RatingKey(MapInfo map) => map.WorkshopId != 0 ? "w" + map.WorkshopId : map.Id;
 
-        /// <summary>Difficulté d'un niveau officiel ou d'une map installée, inconnue sinon.</summary>
+        /// <summary>Unknown unless the map is an official level or is installed.</summary>
         public MapRating RatingOf(MapInfo map)
         {
             if (map == null) return default;
@@ -99,13 +98,12 @@ namespace TournoiDelom.Game
             return _ratings.TryGetValue(RatingKey(map), out var rating) ? rating : default;
         }
 
-        /// <summary>Date d'installation d'une map.</summary>
         public DateTime AddedAt(MapInfo map) => _added.TryGetValue(RatingKey(map), out var date) ? date : default;
 
-        /// <summary>Exacte si la map est installée, sinon d'après le Workshop.</summary>
+        /// <summary>Exact if the map is installed, otherwise from the Workshop.</summary>
         public MapRating RatingOf(WorkshopMap map) => _ratings.TryGetValue("w" + map.Id, out var rating) && rating.IsKnown ? rating : map.Rating;
 
-        /// <summary>Le jeu contient une note pour la plupart de ses niveaux, mais ne la lit que dans ses versions de salon.</summary>
+        /// <summary>The game holds a rating for most of its levels, but only reads it in its arcade versions.</summary>
         internal static MapRating OfficialRating(string id)
         {
             if (_officialRatings == null)
@@ -117,12 +115,12 @@ namespace TournoiDelom.Game
                         if (world.Value is Dictionary<string, object> data && data.TryGetValue("difficulty", out object value))
                             _officialRatings[world.Key] = MapRating.Exact(Convert.ToInt32(value, CultureInfo.InvariantCulture));
                 }
-                catch (Exception e) { Main.LogError(e); } // autre version du jeu : les niveaux restent sans note
+                catch (Exception e) { Main.LogError(e); } // other version of the game: the levels stay unrated
             }
             return _officialRatings.TryGetValue(id.Split('-')[0], out var rating) ? rating : default;
         }
 
-        /// <summary>Maps d'un type dont le titre, l'artiste ou l'auteur contient le texte.</summary>
+        /// <summary>Maps of a kind whose title, artist or author contains the text.</summary>
         internal static List<MapInfo> Filter(List<MapInfo> maps, MapKind kind, string text)
         {
             text = text.Trim();
@@ -147,7 +145,7 @@ namespace TournoiDelom.Game
 
         private static string OfficialTitle(string id) => StripTags(ADOBase.GetLocalizedLevelName(id));
 
-        /// <summary>Dossier d'une map custom, null si elle n'est pas installée. Thread principal seulement (Steam).</summary>
+        /// <summary>Folder of a custom map, null if it isn't installed. Main thread only (Steam).</summary>
         internal static string DirectoryOf(MapInfo map)
         {
             if (map.Kind == MapKind.Official) return null;
@@ -156,17 +154,17 @@ namespace TournoiDelom.Game
             return Directory.Exists(dir) ? dir : null;
         }
 
-        /// <summary>Titre à afficher, dans la langue du joueur pour un niveau officiel.</summary>
+        /// <summary>Title to display, in the language of the player for an official level.</summary>
         public static string DisplayTitle(MapInfo map)
         {
             if (map == null) return "No map";
             return map.Kind == MapKind.Official && IsOfficialPlayable(map.Id) ? OfficialTitle(map.Id) : map.Title;
         }
 
-        /// <summary>« map by X », ou vide.</summary>
+        /// <summary>"map by X", or empty.</summary>
         public static string Byline(MapInfo map) => string.IsNullOrEmpty(map.Author) ? "" : "map by " + map.Author;
 
-        /// <summary>Artiste, puis auteur de la map : une ligne chacun, pour ne pas les couper. Sans les inconnus.</summary>
+        /// <summary>Artist, then author: one line each so that they aren't cut, without the unknown ones.</summary>
         public static string[] Credits(MapInfo map) => map.Kind == MapKind.Official ? new[] { "Official level" }
             : new[] { map.Artist, Byline(map) }.Where(s => !string.IsNullOrEmpty(s)).ToArray();
 
@@ -210,8 +208,8 @@ namespace TournoiDelom.Game
         }
 
         /// <summary>
-        /// Lit une chaîne dans le bloc « settings ». Les fichiers .adofai ne sont pas du JSON strict
-        /// (virgules en trop, retours à la ligne), d'où une lecture ciblée plutôt qu'un vrai parseur.
+        /// Reads a string in the "settings" block. .adofai files aren't strict JSON (extra commas, line breaks), hence a targeted read instead of a
+        /// real parser.
         /// </summary>
         internal static string ReadString(string text, int start, string key)
         {
@@ -240,7 +238,7 @@ namespace TournoiDelom.Game
                 return string.Concat(sha.ComputeHash(bytes).Select(b => b.ToString("x2")));
         }
 
-        // ---- Disponibilité de la map de la room ----
+        // ---- Availability of the map of the room ----
 
         private void Track(MapInfo map)
         {
@@ -258,7 +256,7 @@ namespace TournoiDelom.Game
 
         private void SetStatus(MapStatus status, float progress = 0)
         {
-            // Un téléchargement n'est signalé que par paliers de 5 % pour ne pas inonder la room.
+            // Download progress is reported in steps of 5% so as not to flood the room.
             bool changed = status != Status || (int)(progress * 20) != (int)(Progress * 20);
             Status = status;
             Progress = progress;
@@ -293,7 +291,7 @@ namespace TournoiDelom.Game
                 if (Status == MapStatus.Downloading && workshopDir == null)
                 {
                     if (SteamMaps.IsDownloading(_tracked.WorkshopId)) _lastActivity = Time.realtimeSinceStartup;
-                    else if (Time.realtimeSinceStartup - _lastActivity > StalledAfter) Download(); // Steam a abandonné : on insiste
+                    else if (Time.realtimeSinceStartup - _lastActivity > StalledAfter) Download(); // Steam gave up: try again
                     SetStatus(MapStatus.Downloading, SteamMaps.Progress(_tracked.WorkshopId));
                     return;
                 }
@@ -331,7 +329,7 @@ namespace TournoiDelom.Game
             }
             else if (_searchedWorkshop)
             {
-                // Steam dit que la map est à jour, mais son contenu diffère de celui de l'host : on force une vérification.
+                // Steam says the map is up to date, but it differs from the host's: force a check.
                 if (!_downloadRequested) Download();
                 _nextPoll = Time.realtimeSinceStartup + RetryMissingInterval;
                 SetStatus(MapStatus.DifferentVersion);

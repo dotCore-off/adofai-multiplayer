@@ -3,7 +3,7 @@ using TournoiDelom.Protocol;
 
 namespace TournoiDelom.Server;
 
-/// <summary>Côté réseau d'un client. Implémenté par une socket, ou par un faux client dans les tests.</summary>
+/// <summary>Network side of a client: a socket, or a fake client in the tests.</summary>
 public interface IPeer
 {
     void Send(Message message);
@@ -19,21 +19,18 @@ public sealed class Session(int id, IPeer peer, long now)
     public long ConnectedAt = now;
     public long LastSeen = now;
     public long NextJoinAllowed;
-    /// <summary>Avance d'une seconde par message de chat : trop en avance sur l'horloge, c'est du spam.</summary>
+    /// <summary>Moves one second per chat message: too far ahead of the clock means spam.</summary>
     public long ChatClock;
-    /// <summary>Même principe pour les emotes.</summary>
+    /// <summary>Same idea for emotes.</summary>
     public long EmoteClock;
-    /// <summary>Son mod a le bouton qui lance la partie.</summary>
+    /// <summary>Its mod has the button that starts the match.</summary>
     public bool StartsManually;
 
     public void Send(Message message) => peer.Send(message);
     public void Close() => peer.Close();
 }
 
-/// <summary>
-/// Toute la logique du serveur, sans réseau ni horloge propre.
-/// Non thread-safe : l'appelant garantit un seul fil d'exécution.
-/// </summary>
+/// <summary>All the logic of the server, without a network or a clock of its own. Not thread-safe: the caller must use a single thread.</summary>
 public sealed class Hub(int maxRooms = 200)
 {
     private const string RoomIdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -85,7 +82,7 @@ public sealed class Hub(int maxRooms = 200)
         FlushRooms(now);
     }
 
-    /// <summary>À appeler environ 10 fois par seconde.</summary>
+    /// <summary>To call about 10 times per second.</summary>
     public void Tick(long now)
     {
         foreach (var s in _sessions.Values.ToList())
@@ -100,7 +97,7 @@ public sealed class Hub(int maxRooms = 200)
         {
             _nextPing = now + PingIntervalMs;
             foreach (var s in _sessions.Values.Where(s => s.Name != null)) s.Send(new Ping { Stamp = now });
-            foreach (var r in _rooms.Values) r.Dirty = true; // rafraîchit les pings affichés
+            foreach (var r in _rooms.Values) r.Dirty = true; // refreshes the displayed pings
         }
 
         foreach (var room in _rooms.Values)
@@ -251,7 +248,7 @@ public sealed class Hub(int maxRooms = 200)
 
     private static string OnChat(Session session, Room room, Member member, SendChat m, long now)
     {
-        string text = Validation.Text(m.Text, ProtocolInfo.ChatMaxLength, keepBrackets: true); // « <3 » est permis : le client n'interprète aucune balise
+        string text = Validation.Text(m.Text, ProtocolInfo.ChatMaxLength, keepBrackets: true); // "<3" is allowed: the client interprets no tags
         if (text.Length == 0) return null;
         long clock = Math.Max(now, session.ChatClock) + ChatIntervalMs;
         if (clock > now + ChatBurst * ChatIntervalMs) return "You are sending messages too fast.";
@@ -269,7 +266,7 @@ public sealed class Hub(int maxRooms = 200)
     private static string OnEmote(Session session, Room room, Member member, SendEmote m, long now)
     {
         if (!member.IsSpectator) return "Only spectators can send emotes.";
-        // Le joueur a pu partir pendant que le spectateur cliquait : rien à lui signaler.
+        // The player may have left while the spectator was clicking: no need to report it.
         if (!Enum.IsDefined(m.Emote) || room.Find(m.PlayerId) is not { IsSpectator: false }) return null;
         long clock = Math.Max(now, session.EmoteClock) + EmoteIntervalMs;
         if (clock > now + EmoteBurst * EmoteIntervalMs) return null;

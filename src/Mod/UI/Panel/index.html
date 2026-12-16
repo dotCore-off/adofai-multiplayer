@@ -160,7 +160,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
 const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn', 'vomit'];
 const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring', 'Makes me sick'];
 const KEYS = '1234567890v';
-// Les mêmes que dans le jeu (Emojis.cs), dans le même ordre.
+// Same emojis and same order as in the game (Emojis.cs).
 const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'vomit', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail', 'tomb', 'pirate', 'moai', 'chains', 'lick', 'pregnant', 'israel', 'wilted', 'swords', 'nuclear'];
 const $ = id => document.getElementById(id);
 const seen = {};
@@ -177,7 +177,7 @@ function el(tag, props, ...children) {
   return e;
 }
 const send = action => fetch('action', { method: 'POST', body: JSON.stringify(action) }).catch(() => {});
-/** Reconstruit une partie de la page seulement si ses données ont changé : sinon un clic en cours serait perdu. */
+/** Rebuilds a part of the page only if its data changed: otherwise a click in progress would be lost. */
 function when(id, data, render) {
   const json = JSON.stringify(data);
   if (seen[id] === json) return;
@@ -241,7 +241,7 @@ function openEmojis(open) {
   $('emojis').hidden = !open;
   $('smiley').setAttribute('aria-expanded', open);
 }
-/** Remplace les codes connus (« :fire: ») par leur image. */
+/** Replaces the known codes (":fire:") with their picture. */
 function withEmojis(text) {
   const codes = new RegExp(':(' + EMOJIS.join('|') + '):');
   return text.split(codes).map((part, i) => i % 2 ? el('img', { className: 'emoji', src: part + '.png', alt: ':' + part + ':', title: ':' + part + ':' }) : part);
@@ -371,7 +371,7 @@ function pool([maps, host, names, canRoom, canShow]) {
     try {
       const r = await fetch('state?v=' + version);
       if (r.ok) answer = await r.json();
-    } catch (e) { /* jeu fermé */ }
+    } catch (e) { /* game closed */ }
     if (!answer) {
       version = 0;
       if (++failures === 2) showOff('The game is not responding', 'This window reconnects by itself once stream mode is on again.', false);
@@ -383,10 +383,10 @@ function pool([maps, host, names, canRoom, canShow]) {
     if (answer.v === version) continue;
     version = answer.v;
     render(answer.s);
-    // Ferme la fenêtre avec le mode. Sans effet dans un dock OBS, qui se rallumera tout seul.
+    // Closes the window along with the mode. No effect in an OBS dock, which comes back by itself.
     if (wasOn && !answer.s.on) {
       window.close();
-      await new Promise(done => setTimeout(done, 500)); // une dernière demande ferait croire que la fenêtre reste ouverte
+      await new Promise(done => setTimeout(done, 500)); // one last request would make the window look open
     }
     wasOn = !!answer.s.on;
   }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Écrans hors room : connexion (pseudo, serveur), liste des rooms, création.</summary>
+    /// <summary>Screens outside a room: connection, room list, creation.</summary>
     internal sealed class LobbyView
     {
         private const float ListRefreshInterval = 3f;
@@ -58,7 +58,7 @@ namespace TournoiDelom.UI
             Main.SaveSettings();
         }
 
-        // ---- Connexion ----
+        // ---- Connection ----
 
         private void DrawConnect(Rect area)
         {
@@ -95,7 +95,7 @@ namespace TournoiDelom.UI
             return true;
         }
 
-        // ---- Liste et création ----
+        // ---- List and creation ----
 
         private void DrawBrowser(Rect area)
         {

@@ -10,8 +10,8 @@ using UnityEngine;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Recherche de maps sur le Workshop par l'host. Une map choisie est téléchargée chez lui puis devient la map
-    /// de la room, ce qui déclenche son téléchargement chez les joueurs qui ne l'ont pas (voir <see cref="MapLibrary"/>).
+    /// Workshop search for the host. The chosen map is downloaded, then becomes the map of the room, which makes the players who don't have it
+    /// download it too (see <see cref="MapLibrary"/>).
     /// </summary>
     public sealed class WorkshopBrowser
     {
@@ -27,18 +27,18 @@ namespace TournoiDelom.Game
         private float _nextPoll, _lastActivity;
 
         public List<WorkshopMap> Maps { get; } = new List<WorkshopMap>();
-        /// <summary>Change à chaque modification de la liste.</summary>
+        /// <summary>Changes with every edit of the list.</summary>
         public int Version { get; private set; }
         public bool HasSearched { get; private set; }
         public bool IsLoading => _loading;
         public bool HasMore { get; private set; }
         public string Error { get; private set; }
 
-        /// <summary>Map en cours de téléchargement pour la room, ou null.</summary>
+        /// <summary>Map being downloaded for the room, or null.</summary>
         public WorkshopMap Pending { get; private set; }
         public float PendingProgress { get; private set; }
 
-        /// <summary>La map téléchargée vient d'être proposée au serveur.</summary>
+        /// <summary>The downloaded map was just sent to the server.</summary>
         public event Action Selected;
 
         public WorkshopBrowser(Session session, MapLibrary library)
@@ -51,7 +51,7 @@ namespace TournoiDelom.Game
 
         public static bool IsInstalled(WorkshopMap map) => SteamMaps.FindDirectory(map.Id) != null;
 
-        // ---- Recherche ----
+        // ---- Search ----
 
         public void Search(string text, WorkshopSort sort, int level)
         {
@@ -78,7 +78,7 @@ namespace TournoiDelom.Game
                 var (maps, total) = TryParseId(text, out ulong id)
                     ? await SteamMaps.Find(id)
                     : await SteamMaps.Search(text, sort, level, _page + 1);
-                if (search != _searchId) return; // une autre recherche a été lancée entre-temps
+                if (search != _searchId) return; // another search was started in the meantime
                 _page++;
                 bool any = maps.Count > 0;
                 Maps.AddRange(maps.Where(m => !Maps.Exists(known => known.Id == m.Id)));
@@ -97,7 +97,7 @@ namespace TournoiDelom.Game
             }
         }
 
-        /// <summary>Accepte un lien du Workshop ou un identifiant seul.</summary>
+        /// <summary>Accepts a Workshop link or a bare id.</summary>
         internal static bool TryParseId(string text, out ulong id)
         {
             var match = Regex.Match(text, @"^\d{8,}$|steamcommunity\.com/.*[?&]id=(\d+)");
@@ -105,7 +105,7 @@ namespace TournoiDelom.Game
             return match.Success && ulong.TryParse(match.Groups[1].Success ? match.Groups[1].Value : match.Value, out id);
         }
 
-        // ---- Téléchargement puis sélection ----
+        // ---- Download, then selection ----
 
         public void Choose(WorkshopMap map)
         {
@@ -120,15 +120,15 @@ namespace TournoiDelom.Game
 
         public void Cancel() => Pending = null;
 
-        /// <summary>Met dans la room une map déjà connue, après l'avoir téléchargée s'il le faut.</summary>
+        /// <summary>Puts a known map in the room, downloading it first if needed.</summary>
         public void PutInRoom(MapInfo map)
         {
             if (_session.Room?.Phase != RoomPhase.Lobby) return;
-            if (map.Kind == MapKind.Official || _session.IsDemo) _session.Send(new SetMap { Map = map }); // rien à télécharger dans un aperçu
+            if (map.Kind == MapKind.Official || _session.IsDemo) _session.Send(new SetMap { Map = map }); // nothing to download in a preview
             else if (map.WorkshopId != 0) Choose(new WorkshopMap { Id = map.WorkshopId, Title = map.Title });
             else
             {
-                // Relue sur le disque : le fichier a pu changer depuis qu'elle a été listée.
+                // Read again from disk: the file may have changed since it was listed.
                 string dir = MapLibrary.DirectoryOf(map);
                 var read = dir == null ? null : MapLibrary.TryRead(dir, 0);
                 if (read != null) _session.Send(new SetMap { Map = read });

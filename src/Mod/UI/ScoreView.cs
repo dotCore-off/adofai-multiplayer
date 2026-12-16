@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Suivi en direct (spectateur, ou joueur ayant déjà terminé) et écran de fin.</summary>
+    /// <summary>Live scores (for a spectator, or a player who already finished) and end screen.</summary>
     internal sealed class ScoreView
     {
         private const float MaxErrorMs = 100f;
@@ -41,7 +41,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Calcule les cellules d'une ligne : la largeur restante va à la colonne de largeur 0.</summary>
+        /// <summary>Cells of a row: the remaining width goes to the column of width 0.</summary>
         private static Rect[] Cells(Rect row, IReadOnlyList<Column> columns)
         {
             float free = row.width - columns.Sum(c => c.Width);
@@ -64,9 +64,9 @@ namespace TournoiDelom.UI
                     i == 1 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
         }
 
-        // ---- En direct ----
+        // ---- Live ----
 
-        /// <param name="chat">Faux quand la vue du spectateur affiche déjà le chat ailleurs.</param>
+        /// <param name="chat">False when the spectator view already shows the chat elsewhere.</param>
         public void DrawLive(Rect area, Dictionary<int, LiveScore> players, bool chat)
         {
             if (chat)
@@ -146,7 +146,7 @@ namespace TournoiDelom.UI
             GUI.color = old;
         }
 
-        /// <summary>Une barre par frappe, la plus récente à droite : au-dessus de la ligne = en avance, en dessous = en retard.</summary>
+        /// <summary>One bar per hit, the latest on the right: above the line = early, below = late.</summary>
         internal static void DrawHits(Rect r, List<HitInfo> hits)
         {
             float middle = r.center.y, half = r.height / 2 - 6, slot = r.width / LiveScore.MaxRecentHits;
@@ -182,7 +182,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Ordre provisoire pendant la partie. Le classement final est calculé par le serveur.</summary>
+        /// <summary>Provisional order during the match. The server computes the final ranking.</summary>
         internal sealed class LiveOrder : IComparer<LiveScore>
         {
             private readonly WinCondition _condition;
@@ -206,9 +206,9 @@ namespace TournoiDelom.UI
             }
         }
 
-        // ---- Écran de fin ----
+        // ---- End screen ----
 
-        /// <summary>L'équipe qui gagne la map ou la rencontre, ou la raison pour laquelle personne ne marque.</summary>
+        /// <summary>The team that wins the map or the match, or why no one scores.</summary>
         internal static string TeamResult(MatchResults results, RoomInfo room)
         {
             string wins = results.IsFinal ? " wins the match!" : " wins this map";

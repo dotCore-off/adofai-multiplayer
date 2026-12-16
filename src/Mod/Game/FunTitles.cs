@@ -7,15 +7,15 @@ using TournoiDelom.Protocol;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Titre pour rire donné à chaque joueur en fin de map. Calculé seulement à partir des résultats : tout le monde voit les
-    /// mêmes. Un titre n'est donné qu'une fois par map, à celui qui le mérite le plus.
+    /// Joke title given to each player at the end of a map. Computed from the results alone, so everyone sees the same. Each title is given once per
+    /// map, to whoever deserves it most.
     /// </summary>
     public sealed class FunTitle
     {
         private const int MinHits = 20;
 
         public string Text { get; }
-        /// <summary>La preuve chiffrée, vide pour un titre gratuit.</summary>
+        /// <summary>The figures behind it, empty for a free title.</summary>
         public string Reason { get; }
 
         private FunTitle(string text, string reason)
@@ -42,7 +42,7 @@ namespace TournoiDelom.Game
         private static MatchResults _last;
         private static Dictionary<int, FunTitle> _titles;
 
-        /// <summary>Titre d'un joueur, null s'il n'a pas joué. Appelé à chaque image : le calcul n'est fait qu'une fois par résultat.</summary>
+        /// <summary>Title of a player, null if they didn't play. Called every frame, but computed once per result.</summary>
         public static FunTitle Of(MatchResults results, int playerId)
         {
             if (!ReferenceEquals(results, _last))
@@ -67,26 +67,26 @@ namespace TournoiDelom.Game
                 if (titles.ContainsKey(c.Player.PlayerId) || !used.Add(c.Rule)) continue;
                 titles[c.Player.PlayerId] = new FunTitle(c.Text, c.Reason);
             }
-            // Les autres reçoivent un titre gratuit, différent d'une map à l'autre.
+            // The others get a free title, which changes from one map to the next.
             int next = results.MatchId * 5;
             foreach (var p in players)
                 if (!titles.ContainsKey(p.PlayerId)) titles[p.PlayerId] = new FunTitle(Spare[next++ % Spare.Length], "");
             return titles;
         }
 
-        // ---- Mérite individuel ----
+        // ---- On their own merit ----
 
         private static void Judge(RankedScore p, MatchResults results, List<Candidate> candidates)
         {
             var score = p.Score ?? new Score();
-            // Une formule sur plusieurs, pour ne pas toujours lire la même.
+            // One wording among several, for variety.
             string Any(params string[] texts) => texts[results.MatchId % texts.Length];
             void Add(string rule, double merit, string text, string reason) =>
                 candidates.Add(new Candidate { Player = p, Rule = rule, Merit = merit, Text = text, Reason = reason });
             int Count(params Judgement[] judgements) => judgements.Sum(j => score.Counts != null && (int)j < score.Counts.Length ? score.Counts[(int)j] : 0);
 
             string at = Math.Floor(score.Progress * 100).ToString(CultureInfo.InvariantCulture) + "%";
-            // Une partie arrêtée par l'host déclare forfait ceux qui jouaient encore : ils n'ont pas fui.
+            // When the host stops a match, those still playing are forfeited: they didn't run away.
             if (p.Status == PlayStatus.Forfeit && !results.Stopped)
                 Add("left", 95, Any("Ragequit", "Had a train to catch", "Gone to buy milk"), "left at " + at);
             if (p.Status == PlayStatus.Failed)
@@ -123,7 +123,7 @@ namespace TournoiDelom.Game
                 Add("art", 64 - score.XAccuracy * 10, Any("Modern art", "Freestyle rhythm"), Percent(score.XAccuracy) + " X-Accuracy");
         }
 
-        // ---- Mérite par rapport aux autres ----
+        // ---- Compared with the others ----
 
         private static void JudgeRanking(MatchResults results, List<Candidate> candidates)
         {
@@ -134,8 +134,8 @@ namespace TournoiDelom.Game
 
             bool combo = results.Settings.WinCondition == WinCondition.MaxCombo;
             double Value(RankedScore p) => combo ? p.Score.MaxCombo : results.Settings.WinCondition == WinCondition.Accuracy ? p.Score.Accuracy : p.Score.XAccuracy;
-            double first = Value(finished[0]), gap = Math.Round(first - Value(finished[1]), 6); // même précision que le classement
-            // Arrondi vers le haut : un écart réel ne s'affiche jamais « 0.00% ».
+            double first = Value(finished[0]), gap = Math.Round(first - Value(finished[1]), 6); // same precision as the ranking
+            // Rounded up: a real gap never shows as "0.00%".
             string by = combo ? gap.ToString("0", CultureInfo.InvariantCulture) + " combo" : (Math.Ceiling(gap * 10000 - 1e-6) / 100).ToString("0.00", CultureInfo.InvariantCulture) + "%";
             if (gap > 0 && (combo ? gap <= 3 : gap <= 0.001))
             {

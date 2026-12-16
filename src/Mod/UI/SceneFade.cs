@@ -5,13 +5,13 @@ using UnityEngine.Rendering;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Fondu enchaîné : une photo de l'écran est prise juste avant le changement, puis s'efface par-dessus la nouvelle scène.
-    /// Pas sur fond vert : les teintes intermédiaires entre le vert et les panneaux échapperaient en partie à l'incrustation.
+    /// Crossfade: a photo of the screen is taken right before the change, then fades out over the new scene. Not on a green background: the hues
+    /// between the green and the panels would partly escape the chroma key.
     /// </summary>
     internal sealed class SceneFade
     {
         private const float Seconds = 0.45f;
-        /// <summary>Une image longue (niveau qui se charge) ne doit pas avaler le fondu.</summary>
+        /// <summary>A long frame (level loading) must not swallow the fade.</summary>
         private const float MaxStep = 1 / 20f;
 
         private RenderTexture _photo;
@@ -20,7 +20,7 @@ namespace TournoiDelom.UI
         private int _drawnFrame = -10, _steppedFrame;
         private bool _failed;
 
-        /// <summary>Applique <paramref name="change"/> à la fin de l'image en cours, ou tout de suite si rien n'est à l'écran.</summary>
+        /// <summary>Applies <paramref name="change"/> at the end of the current frame, or at once if nothing is on screen.</summary>
         public void Start(Action change)
         {
             bool visible = Time.frameCount - _drawnFrame <= 1;
@@ -33,19 +33,19 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>L'image est entièrement dessinée : c'est le moment de la photo.</summary>
-        /// <param name="cut">La nouvelle scène remplace l'ancienne d'un coup, sans fondu.</param>
+        /// <summary>The frame is fully drawn: time for the photo.</summary>
+        /// <param name="cut">The new scene replaces the old one at once, without a fade.</param>
         public void EndOfFrame(bool cut)
         {
             if (_change == null) return;
             var change = _change;
             _change = null;
             _left = !cut && _drawnFrame == Time.frameCount && Take() ? 1 : 0;
-            if (cut) Release(); // un fondu commencé juste avant s'arrête là
+            if (cut) Release(); // stops a fade that was still running
             change();
         }
 
-        /// <summary>À appeler une fois la scène dessinée.</summary>
+        /// <summary>To call once the scene is drawn.</summary>
         public void Draw()
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -71,18 +71,18 @@ namespace TournoiDelom.UI
                 if (_photo == null || _photo.width != Screen.width || _photo.height != Screen.height)
                 {
                     Release();
-                    // Sans canal alpha : celui de l'écran n'a pas de sens, et rendrait la photo transparente.
+                    // No alpha channel: that of the screen means nothing, and would make the photo transparent.
                     var format = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGB111110Float) ? RenderTextureFormat.RGB111110Float : RenderTextureFormat.RGB565;
                     _photo = new RenderTexture(Screen.width, Screen.height, 0, format) { name = "TournoiDelom Fade", hideFlags = HideFlags.HideAndDontSave };
                 }
-                // Direct3D range les lignes de haut en bas : la photo arrive à l'envers.
+                // Direct3D stores rows from top to bottom: the photo comes upside down.
                 if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12) Graphics.Blit(screen, _photo, new Vector2(1, -1), new Vector2(0, 1));
                 else Graphics.Blit(screen, _photo);
                 return true;
             }
             catch (Exception e)
             {
-                _failed = true; // les scènes changent alors sans fondu
+                _failed = true; // scenes then change without a fade
                 Main.LogError(e);
                 return false;
             }

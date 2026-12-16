@@ -6,7 +6,10 @@ namespace TournoiDelom.Protocol
 {
     public static class ProtocolInfo
     {
-        /// <summary>À incrémenter dès qu'un message existant change : client et serveur doivent avoir la même valeur. Un simple ajout s'annonce plutôt dans Welcome.</summary>
+        /// <summary>
+        /// To increment when an existing message changes: client and server must have the same value. A mere addition is announced in Welcome
+        /// instead.
+        /// </summary>
         public const int Version = 6;
         public const int DefaultPort = 27500;
         public const int MaxFrameBytes = 64 * 1024;
@@ -17,42 +20,41 @@ namespace TournoiDelom.Protocol
         public const int PasswordMaxLength = 64;
         public const int MinPlayers = 2;
         public const int MaxPlayers = 16;
-        /// <summary>Clients tournoi par room, en plus des joueurs.</summary>
+        /// <summary>Tournament clients per room, on top of the players.</summary>
         public const int MaxTournamentClients = 4;
         public const int TeamNameMaxLength = 20;
         public const int MaxBestOf = 13;
         public const int MaxHitsPerUpdate = 64;
         public const int ChatMaxLength = 200;
         public const int MaxRouletteMaps = 20;
-        /// <summary>Durée du tirage, la même chez tout le monde : la map n'est mise dans la room qu'à la fin.</summary>
+        /// <summary>Length of the draw, the same for everyone: the map is only put in the room at the end.</summary>
         public const int RouletteMs = 12000;
 
         public const float MinSpeed = 0.5f;
         public const float MaxSpeed = 2f;
     }
 
-    /// <summary>Critère de victoire choisi à la création de la room.</summary>
     public enum WinCondition { MaxCombo, Accuracy, XAccuracy }
 
     public enum Team { None, Red, Blue }
 
-    /// <summary>Moqueries envoyées par les spectateurs. L'ordre est celui des touches 1 à 0, puis V. Une nouvelle s'ajoute à la fin : les anciennes versions l'ignorent.</summary>
+    /// <summary>Taunts sent by spectators, in the order of the keys 1 to 0, then V. New ones go at the end: older versions ignore them.</summary>
     public enum Emote { Clown, Skull, Laugh, Turtle, Chicken, Tomato, Salt, Trash, Clap, Yawn, Vomit }
 
     public enum RoomPhase { Lobby, Loading, Playing }
 
-    /// <summary>Mêmes valeurs que l'enum Difficulty du jeu.</summary>
+    /// <summary>Same values as the Difficulty enum of the game.</summary>
     public enum JudgeDifficulty { Lenient, Normal, Strict }
 
-    /// <summary>Mêmes valeurs que l'enum HitMarginLimit du jeu.</summary>
+    /// <summary>Same values as the HitMarginLimit enum of the game.</summary>
     public enum JudgeLimit { None, PerfectsOnly, PurePerfectOnly }
 
-    /// <summary>Mêmes valeurs que l'enum HoldBehavior du jeu.</summary>
+    /// <summary>Same values as the HoldBehavior enum of the game.</summary>
     public enum HoldRule { Normal, CanHitEnd, NoHoldNeeded }
 
     public enum MapKind { Official, Custom }
 
-    /// <summary>État de la map de la room chez un joueur donné.</summary>
+    /// <summary>State of the map of the room for a given player.</summary>
     public enum MapStatus { Unknown, Checking, Missing, Downloading, DifferentVersion, Ready }
 
     public enum PlayStatus { Loading, Loaded, Playing, Finished, Failed, Forfeit }
@@ -66,14 +68,14 @@ namespace TournoiDelom.Protocol
     public sealed class MapInfo
     {
         public MapKind Kind;
-        /// <summary>« 1-X » pour un niveau officiel, nom du dossier pour une map custom.</summary>
+        /// <summary>"1-X" for an official level, folder name for a custom map.</summary>
         public string Id;
         public string Title;
         public string Artist;
         public string Author;
-        /// <summary>0 si la map ne vient pas du Workshop.</summary>
+        /// <summary>0 if the map doesn't come from the Workshop.</summary>
         public ulong WorkshopId;
-        /// <summary>SHA-256 du fichier .adofai : garantit que tout le monde joue la même version.</summary>
+        /// <summary>SHA-256 of the .adofai file: ensures that everyone plays the same version.</summary>
         public string Hash;
 
         public string Key => Kind + ":" + Id + ":" + Hash;
@@ -87,9 +89,9 @@ namespace TournoiDelom.Protocol
         public JudgeDifficulty Difficulty = JudgeDifficulty.Normal;
         public JudgeLimit Limit = JudgeLimit.None;
         public HoldRule Holds = HoldRule.Normal;
-        /// <summary>Deux équipes s'affrontent, une map gagnée rapporte un point.</summary>
+        /// <summary>Two teams compete, and each map won gives a point.</summary>
         public bool Teams;
-        /// <summary>Nombre impair de maps : la première équipe à en gagner plus de la moitié remporte la rencontre.</summary>
+        /// <summary>Odd number of maps: the first team to win more than half of them wins the match.</summary>
         public int BestOf = 5;
 
         [Newtonsoft.Json.JsonIgnore]
@@ -117,12 +119,12 @@ namespace TournoiDelom.Protocol
         public string Name;
         public bool IsHost;
         public bool IsSpectator;
-        /// <summary>Client d'affichage : spectateur permanent, hors effectif, jamais host.</summary>
+        /// <summary>Display client: always a spectator, outside the player count, never host.</summary>
         public bool IsTournament;
         public Team Team;
         public bool IsReady;
         public MapStatus MapStatus;
-        /// <summary>0..1, pertinent pendant un téléchargement.</summary>
+        /// <summary>0..1, meaningful during a download.</summary>
         public float MapProgress;
         public int PingMs;
     }
@@ -145,36 +147,38 @@ namespace TournoiDelom.Protocol
         public List<MemberInfo> Members = new List<MemberInfo>();
         public TeamInfo Red = new TeamInfo();
         public TeamInfo Blue = new TeamInfo();
-        /// <summary>Délai avant lancement, ou null hors compte à rebours.</summary>
+        /// <summary>Time before the start, or null without a countdown.</summary>
         public int? StartsInMs;
-        /// <summary>L'host lance la partie avec StartMatch. Faux si le serveur ou le mod de l'host est plus ancien : elle démarre alors dès que tout le monde est prêt.</summary>
+        /// <summary>
+        /// The host starts the match with StartMatch. False if the server or the host's mod is older: it then starts as soon as everyone is ready.
+        /// </summary>
         public bool ManualStart;
-        /// <summary>Tout le monde est prêt. L'host l'est dès qu'il a la map : c'est lui qui lance.</summary>
+        /// <summary>Everyone is ready. The host is as soon as they have the map, since they start the match.</summary>
         public bool CanStart;
-        /// <summary>Au moins un joueur a la map.</summary>
+        /// <summary>At least one player has the map.</summary>
         public bool CanForceStart;
     }
 
-    /// <summary>Une frappe : jugement et écart en millisecondes (négatif = en avance).</summary>
+    /// <summary>A hit: judgement and offset in milliseconds (negative = early).</summary>
     public sealed class HitInfo
     {
         public Judgement J;
         public float Ms;
-        /// <summary>Tuile sur laquelle était la planète au moment de la frappe (seqID du jeu).</summary>
+        /// <summary>Tile the planet was on (seqID of the game).</summary>
         public int F;
-        /// <summary>La frappe a fait avancer la planète. Faux pour un appui refusé (trop tôt, surcharge...).</summary>
+        /// <summary>The hit moved the planet. False for a rejected press (too early, overload…).</summary>
         public bool L;
     }
 
     public sealed class Score
     {
         public float Progress;
-        /// <summary>Précision « classique » du jeu : 1 = 100 %, peut légèrement dépasser 1.</summary>
+        /// <summary>"Classic" accuracy of the game: 1 = 100%, and can go slightly above.</summary>
         public float Accuracy;
         public float XAccuracy;
         public int Combo;
         public int MaxCombo;
-        /// <summary>Nombre de frappes par jugement, indexé par <see cref="Judgement"/>.</summary>
+        /// <summary>Number of hits per judgement, indexed by <see cref="Judgement"/>.</summary>
         public int[] Counts = new int[JudgementRules.Count];
     }
 
@@ -185,7 +189,7 @@ namespace TournoiDelom.Protocol
         public Team Team;
         public PlayStatus Status;
         public Score Score = new Score();
-        /// <summary>Frappes reçues depuis la dernière diffusion (spectateurs uniquement).</summary>
+        /// <summary>Hits received since the last broadcast (spectators only).</summary>
         public List<HitInfo> NewHits;
     }
 
@@ -203,8 +207,8 @@ namespace TournoiDelom.Protocol
     public static class TeamRules
     {
         /// <summary>
-        /// Score d'une équipe : somme des combos max, ou moyenne des précisions. Un forfait compte zéro, et la précision
-        /// d'un joueur éliminé est multipliée par la part de la map qu'il a jouée.
+        /// Score of a team: sum of max combos, or average accuracy. A forfeit counts as zero, and the accuracy of an eliminated player is multiplied
+        /// by the share of the map they played.
         /// </summary>
         public static double Score(IEnumerable<PlayerScore> players, Team team, WinCondition condition)
         {
@@ -226,7 +230,7 @@ namespace TournoiDelom.Protocol
     {
         public const int Count = (int)Judgement.Overload + 1;
 
-        /// <summary>Le combo n'avance que sur un Perfect (X, + ou -) ; toute autre frappe le remet à zéro.</summary>
+        /// <summary>The combo only grows on a Perfect (X, + or -); any other hit resets it.</summary>
         public static bool KeepsCombo(Judgement j) =>
             j == Judgement.XPerfect || j == Judgement.PerfectMinus || j == Judgement.PerfectPlus;
     }

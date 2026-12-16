@@ -9,14 +9,14 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Scène « Showcase » : un grand écran présente une map, puis la joue en autoplay, avec sa progression au-dessus et,
-    /// en bas, sa fiche, ses chiffres et sa place dans le mappool.
+    /// "Showcase" scene: a large screen presents a map, then plays it in autoplay, with its progress above and, below, its details, its figures and
+    /// its place in the mappool.
     /// </summary>
     internal sealed partial class TournamentView
     {
         private const float ShowTitleHeight = 92, ShowBarHeight = 40, ShowCardHeight = 172;
 
-        // Les étiquettes ne sont recalculées que si le pool change : OnGUI passe plusieurs fois par image.
+        // Labels are only computed again when the pool changes: OnGUI runs several times per frame.
         private List<(PoolMap Map, string Label)> _labels = new List<(PoolMap, string)>();
         private (object Pool, int Version) _labelsVersion;
 
@@ -31,7 +31,7 @@ namespace TournoiDelom.UI
 
         private void DrawShowcase(bool controls, bool repaint)
         {
-            // Comme pour les écrans des joueurs : les réglages recouvrent l'image, mais reçoivent les clics en premier.
+            // As for the player screens: the controls cover the picture, but get the clicks first.
             if (controls && !repaint) DrawShowcaseControls();
             float aspect = (float)Screen.width / Screen.height;
             if (ScreensOnly)
@@ -51,7 +51,7 @@ namespace TournoiDelom.UI
             if (controls && repaint) DrawShowcaseControls();
         }
 
-        /// <summary>Plus grand rectangle de ces proportions, au milieu de la zone.</summary>
+        /// <summary>Largest rectangle of this aspect ratio, in the middle of the area.</summary>
         private static Rect Fit(Rect area, float aspect)
         {
             float width = Mathf.Min(area.width, area.height * aspect), height = width / aspect;
@@ -71,7 +71,7 @@ namespace TournoiDelom.UI
             var details = _showcase.Details;
             float speed = _showcase.Settings.Speed;
             double total = details.Seconds, elapsed = _showcase.IsPlaying ? details.Elapsed : 0;
-            const float time = 66; // « 12:34 » y tient : la barre ne bouge pas quand les chiffres changent
+            const float time = 66; // "12:34" fits: the bar doesn't move when the digits change
             Theme.Label(new Rect(r.x + 18, r.y, time, r.height), Theme.Time(elapsed / speed), 21, Theme.Text, true);
             if (total > 0) Theme.Label(new Rect(r.xMax - 18 - time, r.y, time, r.height), Theme.Time(total / speed), 21, Theme.Muted, true, TextAnchor.MiddleRight);
             var bar = new Rect(r.x + 18 + time + 8, r.center.y - 5, r.width - 2 * (18 + time + 8), 10);
@@ -97,12 +97,12 @@ namespace TournoiDelom.UI
             if (_showcase.Details.Image != null && Event.current.type == EventType.Repaint)
             {
                 GUI.DrawTexture(r, _showcase.Details.Image, ScaleMode.ScaleAndCrop, false);
-                if (text != null) Theme.Fill(r, new Color(0.03f, 0.04f, 0.08f, 0.55f)); // sinon l'image est montrée telle quelle
+                if (text != null) Theme.Fill(r, new Color(0.03f, 0.04f, 0.08f, 0.55f)); // otherwise the picture is shown as is
             }
             if (text != null) Theme.Label(r, text, 40, Theme.Text, true, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Ce qui s'affiche à la place de l'image, ou null.</summary>
+        /// <summary>What is shown instead of the picture, or null.</summary>
         private string ShowcaseText()
         {
             if (_session.StartsAt != null || Following || Room.Phase != RoomPhase.Lobby) return Waiting() ?? "Match in progress";
@@ -110,7 +110,7 @@ namespace TournoiDelom.UI
             return _showcase.Status;
         }
 
-        // ---- Bandeau du bas ----
+        // ---- Bottom strip ----
 
         private void DrawShowcaseCards(Rect r, bool interactive)
         {
@@ -151,7 +151,7 @@ namespace TournoiDelom.UI
                 Theme.Label(new Rect(x, top + titleHeight + i * creditHeight, w, creditHeight), credits[i], 24, Theme.Text);
         }
 
-        /// <summary>Toujours à la même place : la durée n'est connue qu'une fois la map chargée.</summary>
+        /// <summary>Always in the same place: the length is only known once the map is loaded.</summary>
         private static readonly string[] ShowcaseFacts = { "BPM", "Length", "Tiles", "Difficulty", "Speed", "Judgement" };
 
         private void DrawShowcaseFacts(Rect r)
@@ -176,7 +176,7 @@ namespace TournoiDelom.UI
             const float gap = 8, maxWidth = 92, maxHeight = 44;
             Theme.Glass(r);
             var area = new Rect(r.x + 16, r.y + 14, r.width - 32, r.height - 28);
-            // Le nombre de colonnes qui donne les plus grandes étiquettes.
+            // Number of columns that gives the largest labels.
             int columns = 1;
             float best = 0;
             for (int c = 1; c <= labels.Count; c++)
@@ -200,7 +200,7 @@ namespace TournoiDelom.UI
                 bool current = map.Is(_showcase.Map), hover = interactive && cell.Contains(Event.current.mousePosition);
                 float alpha = map.State == PoolState.Banned && !current ? 0.35f : 1;
                 var color = Theme.OfCategory(map.Category);
-                if (color == Theme.Line) color = Theme.Text; // sans catégorie
+                if (color == Theme.Line) color = Theme.Text; // no category
                 Theme.Round(cell, current ? Theme.Gold : hover ? Theme.PanelLight : dark);
                 Theme.Outline(cell, current ? Color.white : Theme.Fade(color, 0.6f * alpha));
                 Theme.Label(cell, label, text, current ? dark : Theme.Fade(color, alpha), true, TextAnchor.MiddleCenter);
@@ -210,7 +210,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        // ---- Commandes ----
+        // ---- Commands ----
 
         private void DrawShowcaseControls()
         {
@@ -230,7 +230,7 @@ namespace TournoiDelom.UI
             DrawRoomButton(new Rect(r.xMax - 206, y, 190, 48));
         }
 
-        /// <summary>Présente une map, en passant d'abord à la scène « Showcase » s'il le faut.</summary>
+        /// <summary>Presents a map, going to the "Showcase" scene first if needed.</summary>
         private void ShowInShowcase(MapInfo map)
         {
             if (!_showcase.CanShow)
@@ -238,7 +238,7 @@ namespace TournoiDelom.UI
                 _session.Notify("A map can only be shown between two matches.");
                 return;
             }
-            if (Hidden) ShowRequested?.Invoke(); // demandé depuis la fenêtre pendant que le jeu montre les réglages
+            if (Hidden) ShowRequested?.Invoke(); // requested from the window while the game shows the settings
             if (_scene == Scene.Showcase && _wantedScene == Scene.Showcase)
             {
                 _showcase.Select(map);
@@ -250,7 +250,7 @@ namespace TournoiDelom.UI
                 ShowScene(Scene.Showcase);
                 return;
             }
-            // Le départ de la scène n'a pas encore eu lieu : il est annulé.
+            // The scene hasn't been left yet: cancel that.
             _wantedScene = Scene.Mappool;
             ShowScene(Scene.Showcase);
         }
@@ -266,12 +266,12 @@ namespace TournoiDelom.UI
             var labels = Labels();
             if (labels.Count == 0) return;
             int at = labels.FindIndex(l => l.Map.Is(_showcase.Map));
-            // Une map hors du pool n'a pas de voisine : on entre dans le pool par un bout.
+            // A map outside the pool has no neighbor: enter the pool from one end.
             int next = at < 0 ? step > 0 ? 0 : labels.Count - 1 : (at + step + labels.Count) % labels.Count;
             _showcase.Select(labels[next].Map.Map);
         }
 
-        /// <summary>État de la scène pour la fenêtre de stream.</summary>
+        /// <summary>State of the scene for the stream window.</summary>
         private object DescribeShowcase() => new
         {
             map = _showcase.Map == null ? null : MapLibrary.DisplayTitle(_showcase.Map),

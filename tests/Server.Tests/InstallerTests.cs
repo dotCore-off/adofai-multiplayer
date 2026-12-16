@@ -3,7 +3,7 @@ using TournoiDelom.Installer;
 
 namespace TournoiDelom.Tests;
 
-/// <summary>L'installeur, sur de faux dossiers du jeu.</summary>
+/// <summary>The installer, on fake game folders.</summary>
 public sealed class InstallerTests : IDisposable
 {
     private const string Exe = ModInstaller.GameName + ".exe";
@@ -35,7 +35,7 @@ public sealed class InstallerTests : IDisposable
 
     private string Read(string file) => File.ReadAllText(Path.Combine(_game, file));
 
-    /// <summary>Tout le contenu du dossier du jeu, dossiers vides compris.</summary>
+    /// <summary>Everything in the game folder, empty folders included.</summary>
     private string[] Snapshot() => Directory.GetFileSystemEntries(_game, "*", SearchOption.AllDirectories).Order()
         .Select(p => Path.GetRelativePath(_game, p) + (File.Exists(p) ? "=" + File.ReadAllText(p) : "/")).ToArray();
 
@@ -97,7 +97,7 @@ public sealed class InstallerTests : IDisposable
         Write(_game, @"Mods\TournoiDelom\error.log", "oops");
         installer.Uninstall(keepPlayerFiles: false);
         Assert.Equal(before, Snapshot());
-        installer.Uninstall(keepPlayerFiles: false); // rien à faire, et rien ne casse
+        installer.Uninstall(keepPlayerFiles: false); // nothing to do, and nothing breaks
         Assert.Equal(before, Snapshot());
     }
 
@@ -135,7 +135,7 @@ public sealed class InstallerTests : IDisposable
     public void Recognizes_the_other_mode_of_Unity_Mod_Manager()
     {
         Write(_game, Path.Combine(Managed, "UnityModManager", "UnityModManager.dll"), "umm");
-        Assert.Equal(ModLoader.None, Installer().Loader); // fichiers restés là, mais rien ne les appelle
+        Assert.Equal(ModLoader.None, Installer().Loader); // the files are still there, but nothing calls them
         Write(_game, Path.Combine(Managed, "Assembly-CSharp.dll"), "code UnityModManagerNet");
         Assert.Equal(ModLoader.UnityModManager, Installer().Loader);
     }
@@ -145,7 +145,7 @@ public sealed class InstallerTests : IDisposable
     {
         var installer = Installer();
         installer.Install();
-        AddUnityModManager(); // il remplace notre winhttp.dll
+        AddUnityModManager(); // it replaces our winhttp.dll
         Assert.Equal(ModLoader.UnityModManager, installer.Loader);
         installer.Install();
         Assert.False(Directory.Exists(Path.Combine(_game, @"Mods\TournoiDelom\Loader")));
@@ -177,7 +177,7 @@ public sealed class InstallerTests : IDisposable
     {
         Installer("1.6.0").Install();
         var before = Snapshot();
-        Directory.CreateDirectory(Path.Combine(_game, "winhttp.dll.new")); // empêche d'écrire le dernier fichier
+        Directory.CreateDirectory(Path.Combine(_game, "winhttp.dll.new")); // prevents the last file from being written
         Assert.ThrowsAny<Exception>(() => Installer().Install());
         Directory.Delete(Path.Combine(_game, "winhttp.dll.new"));
         Assert.Equal(before, Snapshot());

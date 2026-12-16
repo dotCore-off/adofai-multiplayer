@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Fond plein écran : scène du jeu ou image de la map, très floutée, sous deux lueurs qui dérivent lentement.</summary>
+    /// <summary>Full-screen background: the game or the picture of the map, heavily blurred, under two slowly drifting glows.</summary>
     internal sealed class Backdrop
     {
         private const int Height = 180;
@@ -16,7 +16,7 @@ namespace TournoiDelom.UI
         private readonly List<Camera> _cameras = new List<Camera>();
         private RenderTexture _scene, _picture;
         private Texture _wantedPicture, _blurredPicture;
-        /// <summary>Copie de <see cref="_picture"/> sans vert, pour les panneaux du mode stream, et l'image dont elle vient.</summary>
+        /// <summary>Copy of <see cref="_picture"/> without green, for the panels of stream mode, and the picture it comes from.</summary>
         private Texture2D _panels;
         private Texture _panelsPicture;
         private bool _wantsPanels;
@@ -34,17 +34,17 @@ namespace TournoiDelom.UI
             if (_panels != null) UnityEngine.Object.Destroy(_panels);
         }
 
-        /// <summary>Le jeu, flouté en direct, derrière les menus.</summary>
+        /// <summary>The game, blurred live, behind the menus.</summary>
         public void DrawScene()
         {
             if (Event.current.type != EventType.Repaint) return;
-            // Image périmée : le menu vient de s'ouvrir, la bonne arrive à la frame suivante.
+            // Outdated picture: the menu just opened, and the right one comes with the next frame.
             bool fresh = Time.frameCount - _sceneWantedAt < 5;
             _sceneWantedAt = Time.frameCount;
             Draw(fresh ? _scene : null, Theme.Fire, Theme.Ice, 0.6f);
         }
 
-        /// <summary>Une image fixe, floutée une seule fois.</summary>
+        /// <summary>A still picture, blurred only once.</summary>
         public void DrawPicture(Texture picture, Color left, Color right)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -52,7 +52,7 @@ namespace TournoiDelom.UI
             Draw(picture != null && picture == _blurredPicture ? _picture : null, left, right, 0.62f);
         }
 
-        /// <summary>La même image floutée, à mettre dans des panneaux posés sur fond vert. Null tant qu'elle n'est pas prête.</summary>
+        /// <summary>The same blurred picture, for panels laid on the green background. Null until it is ready.</summary>
         public Texture ForPanels(Texture picture)
         {
             if (Event.current.type != EventType.Repaint) return null;
@@ -79,7 +79,7 @@ namespace TournoiDelom.UI
             Theme.Glow(new Vector2(Theme.Width * 0.7f, Theme.Height) + drift, 700, Theme.Fade(right, 0.13f));
         }
 
-        // ---- Flou ----
+        // ---- Blur ----
 
         private void Render()
         {
@@ -100,15 +100,15 @@ namespace TournoiDelom.UI
             }
             catch (Exception e)
             {
-                _failed = true; // il reste les lueurs
+                _failed = true; // the glows remain
                 Main.LogError(e);
             }
             finally { RenderTexture.active = active; }
         }
 
         /// <summary>
-        /// Rend une deuxième fois, en petit, les caméras qui dessinent à l'écran. Dans un niveau, c'est seulement le panneau
-        /// qui montre l'image déjà rendue par le jeu.
+        /// Renders the cameras that draw on screen a second time, in small. In a level, that's only the quad showing the picture already rendered by
+        /// the game.
         /// </summary>
         private void RenderScene()
         {
@@ -131,9 +131,8 @@ namespace TournoiDelom.UI
         }
 
         /// <summary>
-        /// Le filtre d'incrustation compare les teintes, même sombres : un fond verdâtre, jaune ou cyan percerait les panneaux.
-        /// Le vert est donc limité à la moyenne du rouge et du bleu, ce qui tient chaque teinte aussi loin du vert pur qu'un gris.
-        /// L'image est petite et n'est relue qu'une fois par map.
+        /// A chroma key compares hues, even dark ones: a greenish, yellow or cyan picture would make holes in the panels. Green is capped at the
+        /// average of red and blue, which keeps every hue as far from pure green as gray. The picture is small, and read back once per map.
         /// </summary>
         private void RemoveGreen()
         {
@@ -149,7 +148,7 @@ namespace TournoiDelom.UI
             for (int i = 0; i < pixels.Length; i++)
             {
                 var p = pixels[i];
-                // Opaque : une image transparente laisserait passer le fond vert.
+                // Opaque: a transparent picture would let the green background through.
                 pixels[i] = new Color32(p.r, (byte)Math.Min(p.g, (p.r + p.b) / 2), p.b, 255);
             }
             _panels.SetPixels32(pixels);
@@ -159,7 +158,7 @@ namespace TournoiDelom.UI
 
         private static int WidthFor(float aspect) => Mathf.Clamp(Mathf.RoundToInt(Height * aspect), 16, Height * 4);
 
-        /// <summary>Réductions puis agrandissements successifs : un flou large, sans shader à fournir.</summary>
+        /// <summary>Successive reductions then enlargements: a wide blur without shipping a shader.</summary>
         private static void Blur(Texture source, ref RenderTexture result)
         {
             int width = WidthFor((float)source.width / source.height);
@@ -190,7 +189,7 @@ namespace TournoiDelom.UI
             current = next;
         }
 
-        /// <summary>Deux décalages opposés d'un demi-pixel : chacun fait la moyenne de quatre voisins.</summary>
+        /// <summary>Two opposite shifts of half a pixel: each averages four neighbors.</summary>
         private static void Soften(RenderTexture texture)
         {
             var other = RenderTexture.GetTemporary(texture.width, texture.height, 0);

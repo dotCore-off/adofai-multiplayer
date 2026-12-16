@@ -5,7 +5,7 @@ using TournoiDelom.Protocol;
 
 namespace TournoiDelom.Net
 {
-    /// <summary>Situations proposées par l'outil de debug de l'interface.</summary>
+    /// <summary>Situations offered by the UI preview tool.</summary>
     public enum DemoScene
     {
         WaitingRoom, LiveScores, YouWin, YouLose, TeamWinsMap, TeamWinsMatch, TeamLosesMatch,
@@ -13,8 +13,8 @@ namespace TournoiDelom.Net
     }
 
     /// <summary>
-    /// Faux serveur de l'outil de debug : une room, des joueurs et des scores inventés, sans réseau. Il n'annonce jamais de
-    /// partie à charger : aucun niveau n'est lancé. Il répond aux actions qui ont un effet visible (emotes, roulette, points...).
+    /// Fake server of the UI preview tool: a made-up room, players and scores, without a network. It never announces a match to load, but answers the
+    /// actions with a visible effect (emotes, roulette, points…).
     /// </summary>
     public sealed class DemoServer
     {
@@ -44,14 +44,14 @@ namespace TournoiDelom.Net
             _room = new RoomInfo
             {
                 Id = "DEMO2", Name = "UI preview", MaxPlayers = MaxPlayers, Phase = live ? RoomPhase.Playing : RoomPhase.Lobby, ManualStart = true,
-                // Ni officielle ni du Workshop : elle ne peut pas correspondre à une map du joueur.
+                // Neither official nor from the Workshop: it can't match a map of the player.
                 Map = new MapInfo { Kind = MapKind.Custom, Id = "preview map", Title = "Preview Song", Artist = "Some Artist", Author = "Some Mapper", Hash = new string('0', 64) },
                 Settings = new RoomSettings { Teams = teams, BestOf = 5 },
                 Red = new TeamInfo { Name = "Team Red", Points = 1 }, Blue = new TeamInfo { Name = "Team Blue", Points = 1 }
             };
-            if (scene == DemoScene.ViewShowcase) _room.Map = null; // montre la première map du mappool
+            if (scene == DemoScene.ViewShowcase) _room.Map = null; // shows the first map of the mappool
             _nextReady = 0;
-            // Dans la vue tournoi, le joueur local est un host spectateur : il a toutes les commandes.
+            // In the tournament view, the local player is a spectating host, with every control.
             if (view) _room.Members.Add(new MemberInfo { Id = PlayerId, Name = "You", IsHost = true, IsSpectator = true, MapStatus = MapStatus.Ready });
             for (int i = 0; i < players; i++)
                 _room.Members.Add(new MemberInfo
@@ -92,7 +92,7 @@ namespace TournoiDelom.Net
             _send(new RoomState { Room = _room });
         }
 
-        // ---- Résultats ----
+        // ---- Results ----
 
         private MatchResults Results(Team winner, int first = 0, int last = 0, bool final = false)
         {
@@ -101,7 +101,7 @@ namespace TournoiDelom.Net
                 .OrderBy(m => m.Id == first ? 0 : m.Id == last ? 3 : teams && m.Team != winner ? 2 : 1).ThenBy(_ => _random.Next())
                 .Select((m, i) => new RankedScore { Rank = i + 1, PlayerId = m.Id, Name = m.Name, Team = teams ? m.Team : Team.None, Status = PlayStatus.Finished, Score = Score(i) })
                 .ToList();
-            // Assez de joueurs : le dernier est éliminé, pour montrer aussi cet affichage.
+            // Enough players: the last one is eliminated, to show that display too.
             if (ranking.Count > 2)
             {
                 var out_ = ranking[ranking.Count - 1];
@@ -122,7 +122,7 @@ namespace TournoiDelom.Net
             };
         }
 
-        /// <summary>Un score d'autant plus bas que le rang est élevé, avec un style de jeu tiré au hasard.</summary>
+        /// <summary>The lower the rank, the lower the score, with a random play style.</summary>
         private Score Score(int rank)
         {
             const int hits = 400;
@@ -147,9 +147,9 @@ namespace TournoiDelom.Net
             return before ? Judgement.VeryEarly : Judgement.VeryLate;
         }
 
-        // ---- Partie en cours ----
+        // ---- Running match ----
 
-        /// <param name="now">Secondes.</param>
+        /// <param name="now">Seconds.</param>
         public void Update(double now)
         {
             UpdateLobby(now);
@@ -159,7 +159,7 @@ namespace TournoiDelom.Net
             {
                 var s = p.Score;
                 s.Progress += (float)TickMs / 1000 / LiveSeconds;
-                if (s.Progress >= 1) s = p.Score = new Score(); // recommence : la démo n'a pas de fin
+                if (s.Progress >= 1) s = p.Score = new Score(); // start over: the demo never ends
                 p.NewHits = new List<HitInfo>();
                 if (_random.NextDouble() < HitsPerSecond * TickMs / 1000.0)
                 {
@@ -178,7 +178,7 @@ namespace TournoiDelom.Net
             _send(new Scoreboard { MatchId = _matchId, Scores = _live });
         }
 
-        /// <summary>Les faux joueurs se déclarent prêts l'un après l'autre. Le compte à rebours ne mène à rien.</summary>
+        /// <summary>The fake players get ready one after the other. The countdown leads nowhere.</summary>
         private void UpdateLobby(double now)
         {
             if (_room.StartsInMs != null)
@@ -205,9 +205,9 @@ namespace TournoiDelom.Net
             Publish();
         }
 
-        // ---- Actions du joueur ----
+        // ---- Player actions ----
 
-        /// <summary>Faux si le joueur quitte la démo.</summary>
+        /// <summary>False if the player leaves the demo.</summary>
         public bool Receive(Message message)
         {
             switch (message)

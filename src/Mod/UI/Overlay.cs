@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Choisit l'écran à afficher selon l'état de la session, et gère ouverture, notifications et blocage des entrées.</summary>
+    /// <summary>Chooses the screen to show from the state of the session, and handles opening, notices and input blocking.</summary>
     public sealed class Overlay
     {
         private const float NoticeDuration = 6f;
@@ -72,7 +72,7 @@ namespace TournoiDelom.UI
             };
             session.MatchLoading += m =>
             {
-                _open = !m.Players.Contains(session.PlayerId); // joueur : place au niveau ; spectateur : scores
+                _open = !m.Players.Contains(session.PlayerId); // player: make room for the level; spectator: scores
                 _tournament.Hidden = false;
                 _tournament.ShowMatch();
                 _sounds.StopNow();
@@ -86,7 +86,7 @@ namespace TournoiDelom.UI
 
         private void ShowDemo(DemoScene scene)
         {
-            _session.Update(); // la fausse room doit exister avant de choisir la vue
+            _session.Update(); // the fake room must exist before choosing the view
             _open = true;
             _match.PrefersTournament = DemoServer.IsTournament(scene);
             _tournament.Hidden = false;
@@ -99,17 +99,17 @@ namespace TournoiDelom.UI
             _tournament.Hidden = false;
         }
 
-        /// <summary>La vue tournoi occupe tout l'écran, entre les maps comme pendant.</summary>
+        /// <summary>The tournament view fills the screen, between maps as well as during them.</summary>
         private bool ShowsTournament => _session.Room != null && _match.UsesTournamentView && !_tournament.Hidden
             && (Following || (_open && (!_match.IsPlayingOrLoading || _match.IsShowcasing)));
 
-        /// <summary>Une partie est suivie. Une map seulement montrée cède la place à tout le reste.</summary>
+        /// <summary>A match is being followed. A map that is only showcased gives way to everything else.</summary>
         private bool Following => _match.IsSpectating && !_match.IsShowcasing;
 
-        /// <summary>Le mod a la main : le jeu ne doit recevoir ni clavier ni souris.</summary>
+        /// <summary>The mod is in charge: the game must get neither keyboard nor mouse.</summary>
         public bool CapturesInput => _match.IsSpectating || ((_open || _debug.IsVisible) && !_match.IsPlayingOrLoading);
 
-        /// <summary>Le joueur a fini avant les autres : il suit la partie en attendant.</summary>
+        /// <summary>The player finished before the others, and follows the match in the meantime.</summary>
         private bool WaitingForOthers => _match.Phase == LocalPhase.Done;
 
         public void Update()
@@ -118,7 +118,7 @@ namespace TournoiDelom.UI
             _debug.Update(available: !_match.OwnsLevel && !ADOBase.isLevelEditor);
             if (!_open || ShowsTournament || _match.OwnsLevel) _settings.Close();
             if (_settings.IsCapturing) _settings.Capture();
-            else if (CapturesInput && GUIUtility.keyboardControl != 0 && Input.GetKeyDown(KeyCode.Escape)) GUIUtility.keyboardControl = 0; // sort du champ de texte
+            else if (CapturesInput && GUIUtility.keyboardControl != 0 && Input.GetKeyDown(KeyCode.Escape)) GUIUtility.keyboardControl = 0; // leaves the text field
             else if (WaitingForOthers) _open = true;
             else if (!_match.IsPlayingOrLoading || _match.IsShowcasing)
             {
@@ -134,19 +134,23 @@ namespace TournoiDelom.UI
             _details.Update(_session.Room?.Map, _maps.LevelPath, _maps.Status != MapStatus.Unknown && _maps.Status != MapStatus.Checking, _match.IsReplaying && !_match.IsShowcasing);
             bool tournament = ShowsTournament;
             if (_session.Room != null) _tournament.UpdateShowcase(tournament);
-            UpdateMusic(); // après la map présentée : c'est peut-être son extrait, et il se tait dès qu'elle est lancée
+            UpdateMusic(); // after the showcased map: the preview may be its own, and stops as soon as it starts
             if (tournament) _tournament.Update();
             _tournament.UpdatePanel(tournament);
             if (CapturesInput) Cursor.visible = !tournament || _tournament.ShowsControls || _debug.IsVisible;
         }
 
-        /// <summary>L'extrait accompagne l'attente, dans la room comme dans la vue tournoi, mais ni les résultats, ni le jeu une fois le menu fermé.</summary>
+        /// <summary>
+        /// The preview goes with waiting, in the room and in the tournament view, but not with the results, nor with the game once the menu is
+        /// closed.
+        /// </summary>
         private void UpdateMusic()
         {
             var room = _session.Room;
             if (_match.OwnsLevel) _sounds.Release();
             bool view = ShowsTournament;
-            // La vue tournoi reste affichée après une partie : ses résultats n'y sont plus montrés une fois la map suivante choisie, ni dans la scène « Showcase ».
+            // The tournament view stays on screen after a match: it no longer shows the results once the next map is chosen, nor in the "Showcase"
+            // scene.
             bool results = _session.Results is MatchResults last && !(view && (_tournament.IsShowcase || last.Map?.Key != room?.Map?.Key));
             bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && !results && !_match.OwnsLevel && !_roulette.IsActive && Main.Settings.MapMusic;
             if (!waiting)
@@ -158,7 +162,7 @@ namespace TournoiDelom.UI
             _sounds.Update(details.SongPath, details.PreviewStart, speed);
         }
 
-        /// <summary>Une fois l'image entièrement dessinée.</summary>
+        /// <summary>Once the frame is fully drawn.</summary>
         public void EndOfFrame() => _tournament.EndOfFrame();
 
         private void SetOpen(bool open)
@@ -172,7 +176,7 @@ namespace TournoiDelom.UI
 
         public void SaveMappool() => _tournament.SaveMappool();
 
-        /// <summary>Le mod est désactivé.</summary>
+        /// <summary>The mod is turned off.</summary>
         public void Dispose()
         {
             _backdrop.Dispose();
@@ -191,7 +195,7 @@ namespace TournoiDelom.UI
             Main.Log(text);
         }
 
-        /// <summary>L'IMGUI n'arrête pas les clics destinés aux boutons du jeu : un canvas invisible s'en charge.</summary>
+        /// <summary>IMGUI doesn't stop clicks meant for the game buttons: an invisible canvas does.</summary>
         private void ToggleBlocker(bool active)
         {
             if (!active)
@@ -208,20 +212,20 @@ namespace TournoiDelom.UI
             _blocker.GetComponent<Image>().color = Color.clear;
         }
 
-        // ---- Dessin ----
+        // ---- Drawing ----
 
         public void Draw()
         {
             GUI.depth = -100;
             Theme.Begin();
             Theme.Solid = _tournament.Streaming && ShowsTournament;
-            Theme.Behind = null; // la vue tournoi donne la sienne
-            // Dessiné en dernier pour passer au-dessus, mais servi en premier pour les clics.
+            Theme.Behind = null; // the tournament view sets its own
+            // Drawn last to stay on top, but served first for clicks.
             bool repaint = Event.current.type == EventType.Repaint;
             if (!repaint) _debug.Draw();
             bool spinning = (_open || ShowsTournament) && CapturesInput && !Following && _roulette.IsActive;
             var e = Event.current;
-            if (spinning && (e.isMouse || e.isKey || e.type == EventType.ScrollWheel)) e.Use(); // rien à cliquer sous la roulette
+            if (spinning && (e.isMouse || e.isKey || e.type == EventType.ScrollWheel)) e.Use(); // nothing to click under the roulette
             if (ShowsTournament)
             {
                 _tournament.Draw();
@@ -248,7 +252,7 @@ namespace TournoiDelom.UI
             if (!spinning) Theme.DrawTip();
         }
 
-        /// <summary>Les emotes reçues par le joueur local : en grand une fois sa map finie, et en jeu seulement s'il l'a demandé.</summary>
+        /// <summary>Emotes received by the local player: large once their map is over, and in game only if they asked for it.</summary>
         private void DrawOwnEmotes()
         {
             if (_session.Room == null || _match.IsSpectating) return;
@@ -289,7 +293,7 @@ namespace TournoiDelom.UI
             Theme.Tip(r, Help.Update);
         }
 
-        /// <summary>Le joueur voit des confettis s'il a gagné, des tomates s'il a perdu. Entre deux équipes, seulement à la fin de la rencontre.</summary>
+        /// <summary>Confetti for a win, tomatoes for a loss. Between two teams, only at the end of the match.</summary>
         private void Celebrate(MatchResults results)
         {
             if (results.Stopped) return;
@@ -307,7 +311,7 @@ namespace TournoiDelom.UI
             _celebration.Draw(results, won ? screen : null, last ? screen : null, null, null, Theme.Gold);
         }
 
-        /// <summary>Un clic dans le vide ne doit rien atteindre d'autre, et rend le clavier aux raccourcis.</summary>
+        /// <summary>A click on nothing must not reach anything else, and gives the keyboard back to the shortcuts.</summary>
         private static void SwallowClicks()
         {
             if (Event.current.type != EventType.MouseDown) return;
@@ -381,7 +385,7 @@ namespace TournoiDelom.UI
         private void DrawNotice()
         {
             if (_notice == null || Time.realtimeSinceStartup > _noticeUntil) return;
-            if (ShowsTournament && _tournament.ControlledFromPanel) return; // affiché dans la fenêtre, pas sur le stream
+            if (ShowsTournament && _tournament.ControlledFromPanel) return; // shown in the window, not on the stream
             Pill(_notice, Theme.Warn, _match.IsSpectating ? 100 : Theme.Height - 110);
         }
     }

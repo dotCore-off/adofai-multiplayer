@@ -6,8 +6,8 @@ using UnityEngine;
 namespace TournoiDelom.Game.Tournament
 {
     /// <summary>
-    /// Les filtres d'écran du jeu avancent leur horloge à chaque rendu : une caméra filmée plusieurs fois par frame les
-    /// ferait aller trop vite. Retient leur heure, et la remet en place à la demande ou à la fin.
+    /// The screen filters of the game advance their clock at each render: a camera filmed several times per frame would run them too fast. Remembers
+    /// their time, and restores it on demand or at the end.
     /// </summary>
     internal sealed class FilterClocks : IDisposable
     {

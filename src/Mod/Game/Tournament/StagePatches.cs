@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace TournoiDelom.Game.Tournament
 {
-    /// <summary>Ajoute au niveau les planètes des participants.</summary>
+    /// <summary>Adds the planets of the participants to the level.</summary>
     [HarmonyPatch(typeof(scrPlayerManager), nameof(scrPlayerManager.ControllerAwake))]
     internal static class StagePlayersPatch
     {
@@ -15,7 +15,7 @@ namespace TournoiDelom.Game.Tournament
         private static void Postfix(scrPlayerManager __instance) => Main.Match.Stage.OnPlayersCreated(__instance);
     }
 
-    /// <summary>Les planètes d'un participant suivent ses frappes, pas le clavier ni l'autoplay.</summary>
+    /// <summary>A participant's planets follow their hits, not the keyboard or autoplay.</summary>
     [HarmonyPatch(typeof(scrPlayer), nameof(scrPlayer.Simulated_PlayerControl_Update))]
     internal static class StageStepPatch
     {
@@ -27,7 +27,7 @@ namespace TournoiDelom.Game.Tournament
         }
     }
 
-    /// <summary>Pendant un hold, chaque planète déplace la caméra : seule la référence y est autorisée.</summary>
+    /// <summary>During a hold, every planet moves the camera: only the reference may do so.</summary>
     [HarmonyPatch(typeof(scrPlanet), "Update")]
     internal static class StagePlanetPatch
     {
@@ -35,7 +35,7 @@ namespace TournoiDelom.Game.Tournament
         private static void Finalizer() => Main.Match.Stage.EndPlanetUpdate();
     }
 
-    /// <summary>Effets de l'arrivée sur une tuile, déjà déclenchés par la référence.</summary>
+    /// <summary>Effects of landing on a tile, already triggered by the reference.</summary>
     [HarmonyPatch]
     internal static class StageShieldPatch
     {

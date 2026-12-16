@@ -6,7 +6,7 @@ using TournoiDelom.Server;
 
 namespace TournoiDelom.Tests;
 
-/// <summary>Vrai serveur TCP, vrai client réseau du mod, et bots.</summary>
+/// <summary>Real TCP server, real network client of the mod, and bots.</summary>
 public sealed class EndToEndTests : IAsyncLifetime
 {
     private readonly CancellationTokenSource _stop = new();

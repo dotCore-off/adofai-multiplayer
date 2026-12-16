@@ -1,4 +1,4 @@
-# À construire depuis la racine du dépôt : docker build -f src/Server/Dockerfile -t tournoidelom .
+# Build from the root of the repository: docker build -f src/Server/Dockerfile -t tournoidelom .
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /repo
 COPY Directory.Build.props ./

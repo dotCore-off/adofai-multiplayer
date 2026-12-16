@@ -5,8 +5,7 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Message de chat mis en page une fois pour toutes : heure, pseudo, puis texte et emojis, avec retours à la ligne.
-    /// L'IMGUI ne sait pas placer une image au milieu d'un texte.
+    /// Chat message laid out once and for all: time, name, then text and emojis with line breaks. IMGUI can't put a picture in the middle of a text.
     /// </summary>
     internal sealed class ChatText
     {
@@ -24,7 +23,7 @@ namespace TournoiDelom.UI
 
         private readonly List<Piece> _pieces = new List<Piece>();
         private readonly float _limit;
-        // Morceau en cours : du texte d'une seule couleur, sur une seule ligne.
+        // Current run: text of a single color on a single line.
         private string _run = "";
         private Part _part;
         private float _x, _y;
@@ -32,8 +31,8 @@ namespace TournoiDelom.UI
         public float Width { get; private set; }
         public float Height => _y + LineHeight;
 
-        /// <param name="stamp">Heure, ou null.</param>
-        /// <param name="name">Null pour une annonce du serveur.</param>
+        /// <param name="stamp">Time, or null.</param>
+        /// <param name="name">Null for a server message.</param>
         public ChatText(string stamp, string name, string text, float width)
         {
             _limit = width;
@@ -58,7 +57,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        // ---- Mise en page ----
+        // ---- Layout ----
 
         private void Add(string text, Part part)
         {
@@ -72,7 +71,7 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Fin du mot, espaces compris. Les langues sans espaces se coupent après chaque caractère.</summary>
+        /// <summary>End of the word, spaces included. Languages without spaces break after any character.</summary>
         private static int WordEnd(string text, int from)
         {
             int i = from;
@@ -91,7 +90,7 @@ namespace TournoiDelom.UI
                 return;
             }
             if (_x > 0 || _run.Length > 0) NewLine();
-            // Un mot plus long que la ligne est coupé là où elle s'arrête.
+            // A word longer than the line is cut where the line ends.
             while (Measure(visible) > _limit && visible.Length > 1)
             {
                 int low = 1, high = visible.Length - 1;
@@ -140,12 +139,12 @@ namespace TournoiDelom.UI
             _y += LineHeight;
         }
 
-        /// <summary>Les espaces de fin sont comptés à part : l'IMGUI peut les ignorer, et le morceau suivant collerait au texte.</summary>
+        /// <summary>Trailing spaces are counted apart: IMGUI may ignore them, and the next run would stick to the text.</summary>
         private static float Measure(string text)
         {
             string visible = text.TrimEnd(' ');
             float width = visible.Length == 0 ? 0 : Theme.TextWidth(visible, Size);
-            return width + (text.Length - visible.Length) * Size * 0.274f; // largeur de l'espace dans Segoe UI
+            return width + (text.Length - visible.Length) * Size * 0.274f; // width of a space in Segoe UI
         }
     }
 }

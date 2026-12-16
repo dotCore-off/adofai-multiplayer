@@ -4,15 +4,15 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-// Noms de paramètres imposés par Harmony.
+// Parameter names are imposed by Harmony.
 #pragma warning disable IDE1006
 
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Réglages techniques propres au spectateur, retirés dès qu'il quitte le niveau. Le jeu mixe le son par blocs de
-    /// 256 échantillons (5 ms) pour réduire la latence des frappes ; filmer plusieurs écrans suffit à manquer une échéance,
-    /// et la musique craque. Un spectateur ne frappe pas : il peut avoir un tampon plus grand, sans toucher aux préférences du joueur.
+    /// Technical settings for spectators, removed as soon as they leave the level. The game mixes sound in blocks of 256 samples (5 ms) to reduce hit
+    /// latency: filming several screens is enough to miss a deadline, and the music crackles. A spectator doesn't hit anything, so they can have a
+    /// larger buffer, without touching the player's preferences.
     /// </summary>
     internal static class SpectatorComfort
     {
@@ -22,21 +22,21 @@ namespace TournoiDelom.Game
         private static int? _buffer, _frameRate;
         private static (int Own, int Shifted)? _offset;
 
-        /// <summary>À appeler juste avant de charger le niveau : changer de tampon coupe tous les sons en cours.</summary>
+        /// <summary>To call right before loading the level: changing the buffer stops every sound.</summary>
         public static void Enter()
         {
             if (_frameRate == null)
             {
                 int current = Application.targetFrameRate;
                 _frameRate = current;
-                // Au-delà, les images supplémentaires ne font que charger la machine.
+                // Beyond that, extra frames only load the machine.
                 if (current <= 0 || current > MaxFrameRate) Application.targetFrameRate = MaxFrameRate;
             }
             AudioSettings.GetDSPBufferSize(out int length, out int count);
             if (_buffer == null && length < BufferSize && SetBuffer(BufferSize))
             {
                 _buffer = length;
-                // Un tampon plus long s'entend plus tard : l'image est décalée d'autant (latence moyenne : nombre de blocs - 1,5).
+                // A longer buffer is heard later: shift the picture as much (average latency: number of blocks - 1.5).
                 int own = scrConductor.currentPreset.inputOffset;
                 int shifted = own + Mathf.RoundToInt((BufferSize - length) * Mathf.Max(0, count - 1.5f) * 1000f / AudioSettings.outputSampleRate);
                 scrConductor.currentPreset.inputOffset = shifted;
@@ -49,7 +49,7 @@ namespace TournoiDelom.Game
         {
             if (_frameRate is int rate) Application.targetFrameRate = rate;
             _frameRate = null;
-            // Si la sortie audio a changé entre-temps, le jeu a déjà choisi un autre calibrage.
+            // If the audio output changed in the meantime, the game already picked another calibration.
             if (_offset is (int, int) offset && scrConductor.currentPreset.inputOffset == offset.Shifted)
                 scrConductor.currentPreset.inputOffset = offset.Own;
             _offset = null;
@@ -59,7 +59,7 @@ namespace TournoiDelom.Game
             ForgetSongs();
         }
 
-        /// <summary>Faux tant que la musique d'une map custom se charge : le jeu, lui, n'attend pas qu'elle soit prête.</summary>
+        /// <summary>False while the song of a custom map is loading: the game itself doesn't wait for it.</summary>
         public static bool SongReady
         {
             get
@@ -87,8 +87,7 @@ namespace TournoiDelom.Game
         }
 
         /// <summary>
-        /// Le jeu garde les musiques externes par nom de fichier. Elles ne survivent pas à un changement de tampon, et deux maps
-        /// qui s'enchaînent peuvent toutes deux avoir un « song.ogg ».
+        /// The game keeps external songs by file name. They don't survive a buffer change, and two maps in a row may both have a "song.ogg".
         /// </summary>
         private static void ForgetSongs()
         {
@@ -96,11 +95,11 @@ namespace TournoiDelom.Game
             var conductor = ADOBase.conductor;
             foreach (string key in songs.Keys.Where(k => k.EndsWith("*external")).ToList())
             {
-                // Plus rien ne doit lire le fichier au moment où il est fermé.
+                // Nothing may be reading the file when it is closed.
                 if (conductor != null && conductor.song != null && conductor.song.clip == songs[key]) conductor.song.Stop();
                 songs.Remove(key);
             }
-            // Un MP3 garde son fichier ouvert tant qu'il n'a pas été lu jusqu'au bout : le jeu ne pourrait plus le rouvrir.
+            // An MP3 keeps its file open until it has been read to the end: the game couldn't open it again.
             foreach (var mp3 in ADOBase.audioManager.rdMP3Streams)
             {
                 try
@@ -116,7 +115,7 @@ namespace TournoiDelom.Game
         private static readonly MethodInfo CloseMp3 = AccessTools.Method(typeof(RDMP3Stream), "Unload");
     }
 
-    /// <summary>La musique d'un spectateur est chargée entièrement avant le départ, au lieu d'être lue sur le disque pendant la map.</summary>
+    /// <summary>A spectator's song is fully loaded before the start, instead of being read from disk during the map.</summary>
     [HarmonyPatch(typeof(AudioManager), nameof(AudioManager.FindOrLoadAudioClipExternal))]
     internal static class SpectatorSongPatch
     {
@@ -127,8 +126,8 @@ namespace TournoiDelom.Game
     }
 
     /// <summary>
-    /// Le menu du jeu mesure l'horloge audio pour détecter les coupures et double alors le tampon dans les préférences du joueur :
-    /// notre propre changement de tampon ne doit pas être pris pour une coupure.
+    /// The game menu watches the audio clock for dropouts, then doubles the buffer in the player's preferences: our own buffer change must not be
+    /// taken for one.
     /// </summary>
     [HarmonyPatch(typeof(scnLevelSelect), "CheckAudioBreak")]
     internal static class AudioBreakPatch

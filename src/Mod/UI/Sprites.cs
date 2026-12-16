@@ -6,10 +6,10 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Images fournies avec le mod : emotes et emojis du chat.</summary>
+    /// <summary>Pictures shipped with the mod: emotes and chat emojis.</summary>
     internal static class Sprites
     {
-        // Par réflexion : une surcharge voisine utilise ReadOnlySpan, inconnu du compilateur pour .NET Framework.
+        // Through reflection: a close overload uses ReadOnlySpan, unknown to the .NET Framework compiler.
         private static readonly Func<Texture2D, byte[], bool> LoadImage = AccessTools.MethodDelegate<Func<Texture2D, byte[], bool>>(
             AccessTools.Method(typeof(ImageConversion), nameof(LoadImage), new[] { typeof(Texture2D), typeof(byte[]) }));
 

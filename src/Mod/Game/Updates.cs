@@ -7,26 +7,26 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.Game
 {
-    /// <summary>Cherche une nouvelle version sur GitHub, et laisse l'installeur la mettre en place une fois le jeu fermé.</summary>
+    /// <summary>Looks for a new version on GitHub, and lets the installer set it up once the game is closed.</summary>
     public sealed class Updates
     {
         private readonly Session _session;
         private bool _checked;
 
-        /// <summary>Version plus récente que celle-ci, ou null.</summary>
+        /// <summary>Version newer than this one, or null.</summary>
         public Version Available { get; private set; }
         public bool IsDownloading { get; private set; }
 
         public Updates(Session session) { _session = session; }
 
-        /// <summary>Une seule fois par lancement du jeu. Une compilation de développement n'est jamais remplacée.</summary>
+        /// <summary>Once per run of the game. A development build is never replaced.</summary>
         public void Check()
         {
             if (_checked || GameServer.IsDevelopment) return;
             _checked = true;
             Get(Release.LatestUrl, 15, request =>
             {
-                var latest = request == null ? null : Release.Parse(request.downloadHandler.text); // sans réseau, on ne dit rien
+                var latest = request == null ? null : Release.Parse(request.downloadHandler.text); // no network, no message
                 if (latest > new Version(Main.Version)) Available = latest;
             });
         }
@@ -54,7 +54,7 @@ namespace TournoiDelom.Game
             });
         }
 
-        /// <param name="done">Reçoit null en cas d'échec.</param>
+        /// <param name="done">Receives null on failure.</param>
         private static void Get(string url, int timeout, Action<UnityWebRequest> done)
         {
             var request = UnityWebRequest.Get(url);

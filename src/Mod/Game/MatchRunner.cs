@@ -11,28 +11,27 @@ namespace TournoiDelom.Game
 {
     public enum LocalPhase
     {
-        /// <summary>Pas de partie, ou partie suivie seulement par le tableau des scores.</summary>
+        /// <summary>No match, or a match followed only through the scoreboard.</summary>
         None,
-        /// <summary>Le niveau se charge.</summary>
         Launching,
-        /// <summary>Le niveau est chargé, on attend le départ commun.</summary>
+        /// <summary>The level is loaded and waits for the common start.</summary>
         Waiting,
         Playing,
-        /// <summary>Terminé, éliminé ou forfait : on attend la fin des autres puis le retour au menu.</summary>
+        /// <summary>Finished, eliminated or forfeited: waits for the others, then for the menu.</summary>
         Done,
-        /// <summary>Retour au menu en cours : le niveau reste verrouillé jusqu'au changement de scène.</summary>
+        /// <summary>Back to the menu: the level stays locked until the scene changes.</summary>
         Leaving
     }
 
-    /// <summary>Partie vue du joueur local : lancement, départ synchronisé, mesure des frappes et envoi du score, ou replay pour un spectateur.</summary>
+    /// <summary>The match as seen by the local player: launch, synchronized start, hits and score, or replay for a spectator.</summary>
     public sealed class MatchRunner
     {
         private const float SendInterval = 0.1f;
         private const float RelaunchDelay = 8f;
         private const double MaxOutroSeconds = 4;
-        /// <summary>Une musique absente ou illisible ne doit pas bloquer le départ.</summary>
+        /// <summary>A missing or unreadable song must not block the start.</summary>
         private const double MaxSongSeconds = 15;
-        /// <summary>Bornes du retard de la vue tournoi, en secondes. Le serveur attend les spectateurs plus longtemps que le maximum.</summary>
+        /// <summary>Limits of the tournament view delay, in seconds. The server waits for spectators longer than the maximum.</summary>
         public const int MinTournamentDelay = 2, MaxTournamentDelay = 10;
 
         private readonly Session _session;
@@ -53,25 +52,25 @@ namespace TournoiDelom.Game
 
         public LocalPhase Phase { get; private set; }
         public RoomSettings Settings => _match?.Settings;
-        /// <summary>Le niveau affiché appartient à une partie multijoueur : le jeu ne doit ni pauser, ni relancer, ni sauvegarder.</summary>
+        /// <summary>The level on screen belongs to a multiplayer match: the game must not pause, restart or save.</summary>
         public bool OwnsLevel => Phase != LocalPhase.None;
         public bool IsPlayingOrLoading => Phase == LocalPhase.Launching || Phase == LocalPhase.Waiting || Phase == LocalPhase.Playing;
-        /// <summary>Le niveau affiché est celui d'un spectateur : il rejoue les frappes d'un joueur et n'envoie rien.</summary>
+        /// <summary>The level on screen replays the hits of a player and sends nothing.</summary>
         public bool IsSpectating => _spectating && IsPlayingOrLoading;
-        /// <summary>Le replay est en cours (et non le chargement).</summary>
+        /// <summary>The replay is running, not just loading.</summary>
         public bool IsReplaying => _spectating && Phase == LocalPhase.Playing;
-        /// <summary>La map est seulement montrée, en autoplay : il n'y a ni joueurs ni partie sur le serveur.</summary>
+        /// <summary>The map is only shown, in autoplay: no players, and no match on the server.</summary>
         public bool IsShowcasing => _showcase && IsSpectating;
         public Spectator Spectator { get; }
-        /// <summary>Scène à plusieurs écrans, active seulement chez un client tournoi.</summary>
+        /// <summary>Stage with several screens, active only on a tournament client.</summary>
         public Stage Stage { get; }
-        /// <summary>L'host spectateur a choisi la vue tournoi. Un client tournoi l'a toujours.</summary>
+        /// <summary>The spectating host chose the tournament view. A tournament client always has it.</summary>
         public bool PrefersTournament { get; set; }
-        /// <summary>Les parties suivies s'affichent avec un écran par participant.</summary>
+        /// <summary>Matches are followed with one screen per player.</summary>
         public bool UsesTournamentView => _session.Me is MemberInfo me && (me.IsTournament || (me.IsSpectator && PrefersTournament));
-        /// <summary>Secondes avant le départ, ou null si tout le monde n'a pas fini de charger.</summary>
+        /// <summary>Seconds before the start, or null while someone is still loading.</summary>
         public double? SecondsToGo => _goAt - Time.realtimeSinceStartupAsDouble;
-        /// <summary>Le joueur a appuyé sur Échap : on lui propose d'abandonner.</summary>
+        /// <summary>The player pressed Escape: offer to give up.</summary>
         public bool ForfeitPrompt { get; private set; }
 
         public MatchRunner(Session session, MapLibrary maps)
@@ -89,12 +88,12 @@ namespace TournoiDelom.Game
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
-        // ---- Messages du serveur ----
+        // ---- Server messages ----
 
         private void OnMatchLoading(MatchLoad m)
         {
             bool plays = m.Players.Contains(_session.PlayerId);
-            // Un spectateur sans la map suit la partie par le tableau des scores.
+            // A spectator without the map follows the match on the scoreboard.
             if (!plays && _maps.Status != MapStatus.Ready)
             {
                 StopShowcase();
@@ -108,7 +107,7 @@ namespace TournoiDelom.Game
             }
             if (!plays && IsSpectating && _leaveAt != null)
             {
-                _next = m; // le replay en retard se termine d'abord ; le serveur attend les spectateurs
+                _next = m; // the late replay ends first; the server waits for spectators
                 return;
             }
             Start(m, !plays);
@@ -138,13 +137,13 @@ namespace TournoiDelom.Game
             {
                 Main.LogError(e);
                 End(PlayStatus.Forfeit);
-                if (showcase) Leave(); // aucune fin de partie ne viendra le faire
+                if (showcase) Leave(); // no end of match will do it
             }
         }
 
-        // ---- Map montrée sans partie ----
+        // ---- Map shown without a match ----
 
-        /// <summary>Joue une map en autoplay sur l'écran principal de la vue tournoi. À ne pas appeler pendant un chargement ou un retour au menu.</summary>
+        /// <summary>Plays a map in autoplay on the main screen of the tournament view. Not to be called while loading or going back to the menu.</summary>
         public void StartShowcase(MapInfo map, string levelPath, RoomSettings settings)
         {
             if (_session.Room == null || Phase == LocalPhase.Launching || Phase == LocalPhase.Leaving || (IsPlayingOrLoading && !_showcase)) return;
@@ -152,7 +151,7 @@ namespace TournoiDelom.Game
             Start(new MatchLoad { MatchId = -1, Map = map, Settings = settings, Players = new List<int>() }, spectating: true, showcase: true);
         }
 
-        /// <summary>L'image disparaît tout de suite. Le jeu, lui, finit un chargement commencé avant d'accepter d'en faire un autre.</summary>
+        /// <summary>The picture goes away at once, but the game finishes the current load before accepting another.</summary>
         public void StopShowcase()
         {
             if (!IsShowcasing) return;
@@ -184,31 +183,31 @@ namespace TournoiDelom.Game
         private void OnMatchStarting(MatchGo m)
         {
             if (_match == null || m.MatchId != _match.MatchId) return;
-            // Le serveur n'attend pas indéfiniment les spectateurs : leur niveau peut encore être en train de charger.
+            // The server doesn't wait for spectators forever: their level may still be loading.
             if (_spectating) _goAt = Now + m.DelayMs / 1000.0 + _delay;
             else if (Phase == LocalPhase.Waiting) _goAt = Now + m.DelayMs / 1000.0;
         }
 
         private void OnMatchOver(MatchResults results)
         {
-            if (IsShowcasing) return; // partie suivie sans la map : elle ne concerne pas le niveau affiché
+            if (IsShowcasing) return; // match followed without the map: not about the level on screen
             if (IsSpectating && results != null)
             {
-                // Le replay est en retard sur les joueurs : on le laisse montrer la fin avant les résultats.
+                // The replay runs behind the players: let it show the end before the results.
                 _leaveAt = Now + (Stage.Active ? Spectator.Delay + 1.5 : Math.Min(Spectator.Delay + 0.5, MaxOutroSeconds));
                 return;
             }
             if (IsPlayingOrLoading) Phase = LocalPhase.Done;
             ForfeitPrompt = false;
-            if (results == null) Leave(); // partie annulée : rien à afficher
+            if (results == null) Leave(); // cancelled match: nothing to show
         }
 
         private void OnRoomChanged()
         {
-            if (_session.Room == null) Leave(); // exclu, déconnecté ou parti
+            if (_session.Room == null) Leave(); // kicked, disconnected or gone
         }
 
-        // ---- Actions du joueur ----
+        // ---- Player actions ----
 
         public void Forfeit()
         {
@@ -216,7 +215,6 @@ namespace TournoiDelom.Game
             Leave();
         }
 
-        /// <summary>Quitte le niveau multijoueur et revient au menu du jeu.</summary>
         public void Leave()
         {
             if (Phase == LocalPhase.None || Phase == LocalPhase.Leaving) return;
@@ -228,7 +226,7 @@ namespace TournoiDelom.Game
             LevelLauncher.ReturnToMenu();
         }
 
-        /// <summary>Le mod est désactivé.</summary>
+        /// <summary>The mod is turned off.</summary>
         public void Abandon()
         {
             Leave();
@@ -237,14 +235,14 @@ namespace TournoiDelom.Game
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
-        // ---- Boucle ----
+        // ---- Loop ----
 
         public void Update()
         {
             Stage.Update();
             if (Phase == LocalPhase.Leaving && Time.realtimeSinceStartup - _launchedAt > RelaunchDelay)
             {
-                // Demande de retour ignorée par le jeu, comme pour un lancement.
+                // The game ignored the request, as it can for a launch.
                 _launchedAt = Time.realtimeSinceStartup;
                 LevelLauncher.LoadScene();
             }
@@ -264,7 +262,7 @@ namespace TournoiDelom.Game
 
             if (Phase == LocalPhase.Launching && !_sceneLoaded && Time.realtimeSinceStartup - _launchedAt > RelaunchDelay)
             {
-                // Le jeu ignore une demande de chargement faite pendant une transition d'écran.
+                // The game ignores a load requested during a screen transition.
                 _launchedAt = Time.realtimeSinceStartup;
                 LevelLauncher.LoadScene();
             }
@@ -294,7 +292,7 @@ namespace TournoiDelom.Game
             if (_spectating)
             {
                 Stage.Close();
-                Phase = LocalPhase.Done; // rien à déclarer au serveur : il reste le tableau des scores
+                Phase = LocalPhase.Done; // nothing to tell the server: the scoreboard remains
                 return;
             }
             bool started = Phase == LocalPhase.Playing;
@@ -322,7 +320,7 @@ namespace TournoiDelom.Game
             };
         }
 
-        // ---- Événements du jeu (appelés par les patches) ----
+        // ---- Game events (called by the patches) ----
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -331,27 +329,27 @@ namespace TournoiDelom.Game
             {
                 if (_sceneLoaded && scene.name == GCNS.sceneCustomLevelSelect)
                 {
-                    // Le jeu a ouvert le niveau puis l'a refusé : inutile de faire attendre toute la room.
+                    // The game opened the level, then refused it: don't keep the whole room waiting.
                     _session.Notify("The game refused to open this map. It may need the Neo Cosmos DLC.");
-                    if (_spectating && !_showcase) _session.Send(new LevelLoaded { MatchId = _match.MatchId }); // le départ n'a plus à nous attendre
+                    if (_spectating && !_showcase) _session.Send(new LevelLoaded { MatchId = _match.MatchId }); // the start no longer has to wait for us
                     End(PlayStatus.Forfeit);
                     Leave();
                     return;
                 }
-                // Un retour au menu encore en cours peut aboutir après le lancement : ce n'est pas le niveau, Update relancera.
+                // A return to the menu may complete after the launch: this isn't the level, and Update will try again.
                 if (scene.name != GCNS.sceneLevelSelect) _sceneLoaded = true;
             }
             else if (Phase == LocalPhase.Leaving || Phase == LocalPhase.Done) Phase = LocalPhase.None;
             else if (Phase == LocalPhase.Waiting || Phase == LocalPhase.Playing)
             {
-                // Le joueur a quitté le niveau par un moyen non prévu : c'est un abandon, sans le ramener de force au menu.
+                // The player left the level in an unexpected way: forfeit, without forcing them back to the menu.
                 End(PlayStatus.Forfeit);
                 SpectatorComfort.Exit();
                 Phase = LocalPhase.None;
             }
         }
 
-        /// <summary>Le jeu affiche « appuie sur une touche pour commencer ».</summary>
+        /// <summary>The game shows "press any key to start".</summary>
         internal void OnLevelWaiting()
         {
             if (Phase != LocalPhase.Launching || !_sceneLoaded) return;
@@ -360,16 +358,16 @@ namespace TournoiDelom.Game
             ReportLoaded();
         }
 
-        /// <summary>Le départ attend aussi les spectateurs, et leur musique.</summary>
+        /// <summary>The start also waits for spectators, and for their song.</summary>
         private void ReportLoaded()
         {
             if (_reportAt == null || (Now < _reportAt && !SpectatorComfort.SongReady)) return;
             _reportAt = null;
-            if (_showcase) _goAt = Now + 1; // personne d'autre à attendre
+            if (_showcase) _goAt = Now + 1; // no one else to wait for
             else _session.Send(new LevelLoaded { MatchId = _match.MatchId });
         }
 
-        /// <summary>Remplace l'appui sur une touche : vrai au moment exact du départ commun.</summary>
+        /// <summary>Stands for the key press: true at the exact time of the common start.</summary>
         internal bool ConsumeGo()
         {
             if (Phase != LocalPhase.Waiting || _goAt == null || Now < _goAt) return false;
@@ -390,8 +388,8 @@ namespace TournoiDelom.Game
         }
 
         /// <summary>
-        /// Différé à la prochaine frame : le jeu met encore à jour ses compteurs pendant l'appel.
-        /// Un spectateur attend la fin de la partie, et une map montrée reste à l'écran jusqu'à ce qu'on l'arrête.
+        /// Delayed to the next frame, as the game is still updating its counters. A spectator waits for the end of the match, and a showcased map
+        /// stays on screen until it is stopped.
         /// </summary>
         internal void OnLevelEnded(PlayStatus status)
         {
@@ -403,7 +401,7 @@ namespace TournoiDelom.Game
             ForfeitPrompt = IsPlayingOrLoading && !_spectating && !ForfeitPrompt;
         }
 
-        /// <summary>Faux pour ce qui n'est pas une frappe du joueur (tuiles automatiques, demi-tours...).</summary>
+        /// <summary>False for what isn't a hit of the player (automatic tiles, U-turns…).</summary>
         private static bool TryConvert(HitMargin margin, out Judgement judgement)
         {
             switch (margin)

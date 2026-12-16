@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Invitations : repère un lien dans le presse-papiers et propose de rejoindre la room, sans rien à saisir.</summary>
+    /// <summary>Invitations: spots a link in the clipboard and offers to join the room, with nothing to type.</summary>
     internal sealed class InviteView
     {
         private const float PollInterval = 1f;
@@ -15,14 +15,14 @@ namespace TournoiDelom.UI
         private string _clipboard, _own;
         private float _nextPoll;
 
-        // Invitation acceptée : on attend la connexion, puis la liste des rooms pour savoir s'il faut un mot de passe.
+        // Accepted invitation: waits for the connection, then for the room list, to know whether a password is needed.
         private Invitation _joining;
         private int _roomsVersion;
 
-        /// <summary>Invitation à proposer, ou null.</summary>
+        /// <summary>Invitation to offer, or null.</summary>
         public Invitation Found { get; private set; }
         public bool IsJoining => _joining != null;
-        /// <summary>Room privée : il reste à saisir son mot de passe.</summary>
+        /// <summary>Private room: its password is still needed.</summary>
         public event System.Action<string> PasswordNeeded;
 
         public InviteView(Session session) { _session = session; }
@@ -30,13 +30,13 @@ namespace TournoiDelom.UI
         public void Update(bool available)
         {
             if (_joining != null) Continue();
-            if (Found != null && _session.Room?.Id == Found.Code) Found = null; // rejointe autrement
+            if (Found != null && _session.Room?.Id == Found.Code) Found = null; // joined another way
             if (!available || _session.Room != null || !Application.isFocused || Time.realtimeSinceStartup < _nextPoll) return;
             _nextPoll = Time.realtimeSinceStartup + PollInterval;
             string text = GUIUtility.systemCopyBuffer;
             if (text == _clipboard) return;
             _clipboard = text;
-            // Son propre lien ne se propose pas à soi-même.
+            // Don't offer players their own link.
             var invitation = text == _own ? null : Invitation.Find(text);
             Found = invitation != null && GameServer.Accepts(invitation.Address) ? invitation : null;
         }
@@ -48,7 +48,7 @@ namespace TournoiDelom.UI
 
         private void Continue()
         {
-            if (_session.Room != null || (!_session.IsConnected && !_session.IsConnecting)) _joining = null; // arrivé, ou échec déjà annoncé
+            if (_session.Room != null || (!_session.IsConnected && !_session.IsConnecting)) _joining = null; // arrived, or failure already announced
             else if (_session.IsConnected && _session.RoomsVersion != _roomsVersion)
             {
                 string code = _joining.Code;
@@ -71,7 +71,7 @@ namespace TournoiDelom.UI
             else _session.Connect(_joining.Address, name);
         }
 
-        /// <summary>Renvoie l'adresse du serveur si le joueur vient d'accepter, sinon null.</summary>
+        /// <summary>Returns the server address if the player just accepted, otherwise null.</summary>
         public string DrawBanner(Rect r, string name, bool nameValid)
         {
             Theme.Glass(r);

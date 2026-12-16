@@ -11,9 +11,9 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Vue plein écran destinée au stream : équipes et points en haut, un écran par participant au milieu,
-    /// map et chat en bas (classement à la place du chat pendant une map). Deux autres scènes montrent le mappool, et une map jouée en autoplay.
-    /// La vue reste affichée entre les maps. Les réglages n'apparaissent que quand la souris bouge.
+    /// Full-screen view made for streaming: teams and points at the top, one screen per player in the middle, map and chat at the bottom (or the
+    /// ranking during a map). Two other scenes show the mappool, and a map played in autoplay. The view stays between maps, and its controls only
+    /// appear when the mouse moves.
     /// </summary>
     internal sealed partial class TournamentView
     {
@@ -34,14 +34,14 @@ namespace TournoiDelom.UI
         private readonly SceneFade _fade = new SceneFade();
         private readonly Showcase _showcase;
         private Scene _scene;
-        /// <summary>Scène demandée, pendant la dernière image de l'ancienne.</summary>
+        /// <summary>Requested scene, during the last frame of the old one.</summary>
         private Scene _wantedScene;
-        /// <summary>Map à montrer dès que la scène « Showcase » s'affichera.</summary>
+        /// <summary>Map to show as soon as the "Showcase" scene appears.</summary>
         private MapInfo _chosen;
-        /// <summary>Largeur de la fiche de la map en mode stream : 0 à côté du chat, 1 sur tout l'écran pendant une partie.</summary>
+        /// <summary>Width of the map panel in stream mode: 0 next to the chat, 1 over the whole screen during a match.</summary>
         private float _wide;
 
-        // Recalculé une fois par frame : OnGUI est appelé plusieurs fois, et chaque allocation rapproche une pause du ramasse-miettes.
+        // Computed once per frame: OnGUI runs several times, and every allocation brings a garbage collector pause closer.
         private List<Entry> _all, _left, _right;
         private int _entriesFrame = -1;
 
@@ -49,7 +49,7 @@ namespace TournoiDelom.UI
         private Vector3 _mouse;
         private float _controlsUntil;
 
-        /// <summary>L'host consulte la room à la place de la vue.</summary>
+        /// <summary>The host is looking at the room instead of the view.</summary>
         public bool Hidden { get; set; }
         public bool ShowsControls => (_scene == Scene.Mappool && _mappool.Editing) || (!ControlledFromPanel && Time.realtimeSinceStartup < _controlsUntil);
 
@@ -65,7 +65,7 @@ namespace TournoiDelom.UI
             _mappool = new MappoolView(session, maps, workshop, roulette, () => match.UsesTournamentView);
             _mappool.ShowRequested += ShowInShowcase;
             _showcase = new Showcase(session, match, _mappool.SpeedOf);
-            session.RouletteStarted += _ => _showcase.Stop(); // le tirage passe devant
+            session.RouletteStarted += _ => _showcase.Stop(); // the draw comes first
         }
 
         public void Dispose()
@@ -77,10 +77,10 @@ namespace TournoiDelom.UI
 
         public void SaveMappool() => _mappool.Save();
 
-        /// <summary>Scène des écrans. Appelée aussi au lancement d'une map.</summary>
+        /// <summary>Scene of the player screens. Also called when a map starts.</summary>
         public void ShowMatch()
         {
-            GUIUtility.keyboardControl = 0; // le champ en cours de saisie n'est plus affiché
+            GUIUtility.keyboardControl = 0; // the field being typed in is no longer shown
             ShowScene(Scene.Match);
         }
 
@@ -105,23 +105,22 @@ namespace TournoiDelom.UI
 
         private void ToggleMappool() => ShowScene(_wantedScene == Scene.Mappool ? Scene.Match : Scene.Mappool);
 
-        /// <summary>À appeler à chaque image tant qu'une room est ouverte, même si la vue est masquée : une map montrée s'arrête avec elle.</summary>
+        /// <summary>To call every frame while a room is open, even when the view is hidden: a showcased map stops with it.</summary>
         public void UpdateShowcase(bool shown) => _showcase.Update(shown && _scene == Scene.Showcase);
 
         public void EndOfFrame() => _fade.EndOfFrame(cut: Streaming);
 
-        /// <summary>L'extrait à jouer est celui de la map présentée, et non de celle de la room.</summary>
         public bool IsShowcase => _scene == Scene.Showcase;
-        /// <summary>Map dont l'extrait accompagne la scène affichée, et sa vitesse.</summary>
+        /// <summary>Map whose preview goes with the current scene, and its speed.</summary>
         public (MapDetails Details, float Speed) MapMusic => IsShowcase ? (_showcase.Details, _showcase.Settings.Speed) : (_details, Room.Settings.Speed);
 
         private Stage Stage => _match.Stage;
         private RoomInfo Room => _session.Room;
-        /// <summary>Une partie est suivie à l'écran, et pas seulement une map montrée en autoplay.</summary>
+        /// <summary>A match is on screen, and not just a map showcased in autoplay.</summary>
         private bool Following => _match.IsSpectating && !_match.IsShowcasing;
         private RoomSettings Rules => Following ? _match.Settings : Results?.Settings ?? Room.Settings;
 
-        /// <summary>Résultats à montrer : jamais avant la fin du replay, ni une fois la map suivante choisie.</summary>
+        /// <summary>Results to show: never before the end of the replay, nor once the next map is chosen.</summary>
         private MatchResults Results
         {
             get
@@ -131,12 +130,12 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Scores en phase avec l'image, ou en direct si le niveau n'est pas affiché.</summary>
+        /// <summary>Scores in step with the picture, or live if the level isn't shown.</summary>
         private Dictionary<int, LiveScore> Scores => Following ? _match.Spectator.Scores : _session.Scores;
 
         public void Update()
         {
-            _entriesFrame = -1; // Unity envoie les clics avant Update : la liste qu'ils ont préparée peut déjà être dépassée
+            _entriesFrame = -1; // Unity sends clicks before Update: the list they prepared may already be outdated
             if (Input.mousePosition != _mouse || GUIUtility.keyboardControl != 0)
             {
                 _mouse = Input.mousePosition;
@@ -144,21 +143,21 @@ namespace TournoiDelom.UI
             }
             _mappool.Update();
             _wide = Mathf.MoveTowards(_wide, Streaming && InGame ? 1 : 0, Time.unscaledDeltaTime / WideSeconds);
-            // Le point est attribué dès que les joueurs ont fini : l'afficher pendant le replay en dévoilerait la fin.
-            // Un retour à zéro annonce seulement une nouvelle rencontre.
+            // The point is given as soon as the players finish: showing it during the replay would spoil the end. A reset to zero only announces a
+            // new match.
             if (!Following || (Room.Red.Points == 0 && Room.Blue.Points == 0)) _points = (Room.Red.Points, Room.Blue.Points);
         }
 
-        // ---- Participants ----
+        // ---- Players ----
 
         private sealed class Entry
         {
             public int Id;
             public string Name;
             public Team Team;
-            /// <summary>Dans la room, avant la partie.</summary>
+            /// <summary>In the room, before the match.</summary>
             public MemberInfo Member;
-            /// <summary>Pendant ou après la partie.</summary>
+            /// <summary>During or after the match.</summary>
             public PlayerScore Score;
             public List<HitInfo> Recent;
             public ReplaySlot Slot;
@@ -191,7 +190,7 @@ namespace TournoiDelom.UI
             Main.Settings.TournamentScreens > 0 ? Mathf.Min(Main.Settings.TournamentScreens, Stage.MaxPerSide)
                 : Mathf.Clamp(Mathf.Max(left.Count, right.Count), 1, Stage.MaxPerSide);
 
-        // ---- Dessin ----
+        // ---- Drawing ----
 
         public void Draw()
         {
@@ -237,7 +236,7 @@ namespace TournoiDelom.UI
             List<Entry> all = _all, left = _left, right = _right;
             int screens = ScreensPerSide(left, right);
 
-            // Les réglages recouvrent le haut des écrans : dessinés après eux, mais servis avant pour les clics.
+            // The controls cover the top of the screens: drawn after them, but served first for clicks.
             if (controls && !repaint) DrawControls(screens);
             DrawSide(Grid(left: true), left, true, screens);
             DrawSide(Grid(left: false), right, false, screens);
@@ -246,7 +245,7 @@ namespace TournoiDelom.UI
                 DrawStrip(new Rect(16, StripTop, Theme.Width - 32, StripHeight), all, teams);
                 float bottom = Theme.Height - BottomTop - 16;
                 var corner = new Rect(16, BottomTop, middle - 24, bottom);
-                // En mode stream, la fiche de la map prend la place du chat : les scores sont déjà sur les écrans.
+                // In stream mode, the map panel takes the place of the chat: the scores are already on the screens.
                 if (InGame && !Streaming) DrawRanking(corner, all, teams);
                 else if (!InGame && _wide <= 0) _chat.Draw(corner, stamped: true, canWrite: false);
                 DrawMap(Rect.MinMaxRect(Mathf.Lerp(middle + 8, 16, Mathf.SmoothStep(0, 1, _wide)), BottomTop, Theme.Width - 16, BottomTop + bottom));
@@ -255,14 +254,14 @@ namespace TournoiDelom.UI
             if (controls && repaint) DrawControls(screens);
         }
 
-        /// <summary>Zone des écrans d'un côté : toute la hauteur quand ils sont seuls affichés.</summary>
+        /// <summary>Area of the screens of one side: the full height when nothing else is shown.</summary>
         private Rect Grid(bool left)
         {
             float middle = Theme.Width / 2, top = ScreensOnly ? 16 : GridTop;
             return new Rect(left ? 16 : middle + 8, top, middle - 24, ScreensOnly ? Theme.Height - 32 : GridHeight);
         }
 
-        /// <summary>Entre deux équipes, à la fin de la rencontre : confettis d'un côté, tomates de l'autre. Sinon, confettis à chaque map.</summary>
+        /// <summary>Between two teams, at the end of the match: confetti on one side, tomatoes on the other. Otherwise, confetti after every map.</summary>
         private void Celebrate(MatchResults results, float middle)
         {
             if (results.Stopped) return;
@@ -280,7 +279,7 @@ namespace TournoiDelom.UI
             _celebration.Draw(results, half, Grid(left: !red), ScoreView.TeamResult(results, Room), results.RedPoints + " - " + results.BluePoints, Theme.Of(results.Winner));
         }
 
-        /// <summary>Le chat disparaît dès qu'une map se charge, et jusqu'à la fin du replay : il pourrait en dévoiler l'issue.</summary>
+        /// <summary>The chat goes away as soon as a map loads and until the end of the replay, which it could spoil.</summary>
         private bool InGame => Following || Room.Phase != RoomPhase.Lobby;
 
         private void HandleKeys()
@@ -309,13 +308,13 @@ namespace TournoiDelom.UI
         private void DrawScenes(float x, float y) =>
             ShowScene((Scene)Theme.Segments(new Rect(x, y, ScenesWidth, 48), SceneNames, (int)_wantedScene, true, 18, Help.Scenes));
 
-        /// <summary>Les réglages restent affichés tant que la souris est dessus.</summary>
+        /// <summary>The controls stay while the mouse is over them.</summary>
         private void KeepControls(Rect r)
         {
             if (r.Contains(Event.current.mousePosition)) _controlsUntil = Time.realtimeSinceStartup + ControlsSeconds;
         }
 
-        /// <summary>À la place du chat pendant une map.</summary>
+        /// <summary>Replaces the chat during a map.</summary>
         private void DrawRanking(Rect r, List<Entry> all, bool teams)
         {
             Theme.Glass(r);
@@ -371,14 +370,14 @@ namespace TournoiDelom.UI
             }
         }
 
-        // ---- Écrans ----
+        // ---- Screens ----
 
         private void DrawSide(Rect area, List<Entry> side, bool left, int screens)
         {
             var slots = left ? Stage.Left : Stage.Right;
             float aspect = (float)Screen.width / Screen.height;
 
-            // Grille qui donne les plus grands écrans ; à peu près égales, la plus large est préférée.
+            // Grid that gives the largest screens; when nearly equal, the widest one wins.
             int columns = 1;
             float width = 0;
             for (int c = screens; c >= 1; c--)
@@ -411,14 +410,14 @@ namespace TournoiDelom.UI
             }
         }
 
-        /// <summary>Emotes à envoyer au joueur dont l'écran est survolé. Vrai si la souris est sur la barre.</summary>
+        /// <summary>Emotes to send to the player whose screen is under the mouse. True if the mouse is over the bar.</summary>
         private bool DrawEmoteBar(Rect cell, int playerId)
         {
             var mouse = Event.current.mousePosition;
             if (!cell.Contains(mouse)) return false;
             if (!ShowsControls)
             {
-                _emotes.HandleKeys(playerId); // les touches marchent sans faire apparaître les réglages sur le stream
+                _emotes.HandleKeys(playerId); // the keys work without bringing up the controls on the stream
                 return false;
             }
             float width = EmoteView.BarWidth(cell.width - 24), height = Mathf.Min(46, width / EmoteView.Count + 4);
@@ -451,7 +450,7 @@ namespace TournoiDelom.UI
             var color = !Rules.Teams ? Theme.Text : left ? Theme.Fire : Theme.Ice;
             bool large = IsLarge(r);
 
-            // L'image demandée ici est rendue avant la frame suivante, à la taille exacte de l'écran.
+            // The picture requested here is rendered before the next frame, at the exact size of the screen.
             Texture image = null;
             Theme.Halo(r, entry == null ? new Color(0, 0, 0, 0.3f) : Theme.Fade(color, Rules.Teams ? 0.3f : 0.15f));
             if (entry?.Slot != null && _match.IsReplaying && Event.current.type == EventType.Repaint)
@@ -505,16 +504,16 @@ namespace TournoiDelom.UI
         private static string Value(PlayerScore p, WinCondition condition) =>
             condition == WinCondition.MaxCombo ? p.Score.MaxCombo + "x" : Theme.Percent(condition == WinCondition.Accuracy ? p.Score.Accuracy : p.Score.XAccuracy);
 
-        /// <summary>Les deux planètes du jeu, tant qu'il n'y a pas d'image.</summary>
+        /// <summary>The two planets of the game, while there is no picture.</summary>
         private void DrawPlaceholder(Rect r, Entry entry, bool large)
         {
             Theme.Fill(r, Theme.Fade(Theme.Panel, Theme.Solid ? 1 : 0.6f));
-            if (entry != null && IsOut(entry)) return; // l'écran porte déjà « OUT »
+            if (entry != null && IsOut(entry)) return; // the screen already says "OUT"
             float size = r.height * 0.13f, angle = Time.realtimeSinceStartup * 1.6f;
-            // Au milieu de la partie visible : le nom du joueur occupe le bas de l'écran.
+            // In the middle of the visible part: the name of the player fills the bottom of the screen.
             var center = new Vector2(r.center.x, entry == null ? r.center.y : r.y + (r.height - FooterHeight(r)) / 2);
             var fun = entry == null || Results == null ? null : FunTitle.Of(Results, entry.Id);
-            if (fun != null) center.y -= r.height * 0.08f; // laisse la place au titre : l'ensemble reste au milieu
+            if (fun != null) center.y -= r.height * 0.08f; // makes room for the title, so that the whole stays centered
             var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (r.height * 0.11f);
             float alpha = entry == null ? 0.2f : 1f;
             void Planet(Vector2 at, Color color)
@@ -545,7 +544,7 @@ namespace TournoiDelom.UI
             Theme.Label(new Rect(r.x + 10, y, r.width - 20, large ? 40 : 30), text, large ? 28 : 21, textColor, true, TextAnchor.MiddleCenter);
         }
 
-        // ---- Bandeau central : attente, score des équipes, résultat ----
+        // ---- Middle strip: waiting, team scores, result ----
 
         private void DrawStrip(Rect r, List<Entry> all, bool teams)
         {
@@ -576,7 +575,7 @@ namespace TournoiDelom.UI
                 return;
             }
 
-            // Barre d'avance : pleine pour 5 points de précision, ou pour un quart du combo de la meilleure équipe.
+            // Lead bar: full at 5 points of accuracy, or at a quarter of the best team's combo.
             double full = condition == WinCondition.MaxCombo ? Math.Max(20, Math.Max(red, blue) / 4) : 0.05;
             float half = r.width / 2 - 350, lead = Mathf.Clamp01((float)(Math.Abs(red - blue) / full)) * half;
             var track = new Rect(r.center.x - half, r.center.y - 9, half * 2, 18);
@@ -604,7 +603,7 @@ namespace TournoiDelom.UI
             if (Following)
                 return _match.SecondsToGo is double s ? "Starting in " + Mathf.Max(1, Mathf.CeilToInt((float)s)) : "Loading the map…";
             if (Room.Phase == RoomPhase.Loading) return "Players are loading the map…";
-            if (Room.Phase == RoomPhase.Playing) return null; // la map manque ici : il reste les scores en direct
+            if (Room.Phase == RoomPhase.Playing) return null; // the map is missing here: the live scores remain
             if (_session.StartsAt is float at) return "Starting in " + Mathf.Max(1, Mathf.CeilToInt(at - Time.realtimeSinceStartup));
             var players = Room.Members.Where(m => !m.IsSpectator).ToList();
             if (players.Count == 0) return "Waiting for players";
@@ -633,7 +632,7 @@ namespace TournoiDelom.UI
 
             var rules = Room.Settings;
             var facts = Facts(_details, rules);
-            float cell = Mathf.Min(w / facts.Count, 260); // resserrés quand la fiche prend toute la largeur
+            float cell = Mathf.Min(w / facts.Count, 260); // kept close together when the panel takes the full width
             for (int i = 0; i < facts.Count; i++)
             {
                 Theme.Label(new Rect(x + i * cell, r.y + 124, cell - 8, 24), facts[i].Item1, 18, Theme.Muted);
@@ -643,7 +642,7 @@ namespace TournoiDelom.UI
             Theme.Label(new Rect(x, r.yMax - 50, w, 32), text, 20, Theme.Text);
         }
 
-        /// <summary>Chiffres connus de la map, à la vitesse où elle est jouée.</summary>
+        /// <summary>Known figures of the map, at the speed it is played.</summary>
         private static List<(string Name, string Value)> Facts(MapDetails details, RoomSettings rules)
         {
             var facts = new List<(string, string)>();
@@ -655,7 +654,7 @@ namespace TournoiDelom.UI
             return facts;
         }
 
-        // ---- Réglages ----
+        // ---- Controls ----
 
         private void DrawControls(int screens)
         {
@@ -688,7 +687,7 @@ namespace TournoiDelom.UI
             DrawRoomButton(new Rect(r.xMax - 206, y, 190, 48));
         }
 
-        /// <summary>Quitter, arrêter la partie ou la préparer, selon le rôle et le moment.</summary>
+        /// <summary>Leave, stop the match or prepare it, depending on the role and the moment.</summary>
         private void DrawRoomButton(Rect button)
         {
             if (!_session.IsHost)
@@ -722,10 +721,10 @@ namespace TournoiDelom.UI
             Main.SaveSettings();
         }
 
-        /// <summary>Pas de tirage pendant un replay : la roulette attendrait derrière.</summary>
+        /// <summary>No draw during a replay: the roulette would wait behind it.</summary>
         private bool CanSpin => _mappool.CanPutInRoom && !Following;
 
-        /// <summary>Roulette et mode stream, sous la barre principale.</summary>
+        /// <summary>Roulette and stream mode, under the main bar.</summary>
         private void DrawStreamBar(Rect main)
         {
             bool reopen = Streaming && !_panel.IsWatched, roulette = _session.IsHost;
@@ -755,12 +754,12 @@ namespace TournoiDelom.UI
             if (Theme.Check(box, "Stream mode", Streaming)) SetStreaming(!Streaming);
         }
 
-        // ---- Départ, pour l'host ----
+        // ---- Start, for the host ----
 
         private const float StartButton = 150;
         private float _forceUntil;
 
-        /// <summary>L'host peut lancer la partie, ou arrêter le compte à rebours.</summary>
+        /// <summary>The host can start the match, or stop the countdown.</summary>
         private bool OffersStart => _session.IsHost && Room.ManualStart && Room.Phase == RoomPhase.Lobby && !Following;
         private float StartWidth => !OffersStart ? 0 : _session.StartsAt != null ? StartButton + 10 : 2 * (StartButton + 10);
 

@@ -8,7 +8,6 @@ using System.Windows.Forms;
 
 namespace TournoiDelom.Installer
 {
-    /// <summary>La seule fenêtre : l'état du mod, et un gros bouton qui fait ce qu'il y a à faire.</summary>
     internal sealed class MainForm : Form
     {
         private static readonly Color Back = Color.FromArgb(0x0B, 0x0E, 0x1A), Card = Color.FromArgb(0x16, 0x1B, 0x2E), Line = Color.FromArgb(0x32, 0x3B, 0x5C);
@@ -21,12 +20,12 @@ namespace TournoiDelom.Installer
         private readonly FlatButton _main, _change, _uninstall;
         private readonly CheckBox _keep;
         private readonly bool _installNow;
-        private bool _busy; // téléchargement ou attente en cours : les boutons restent bloqués
+        private bool _busy; // a download or a wait is running: the buttons stay locked
         private string _game;
-        private Version _latest; // dernière version publiée, si on a pu la lire
+        private Version _latest; // latest published version, if it could be read
         private Action _action;
 
-        /// <param name="installNow">La mise à jour a déjà été demandée : l'appliquer dès que le jeu est fermé.</param>
+        /// <param name="installNow">The update was already requested: apply it as soon as the game is closed.</param>
         public MainForm(string game, bool installNow = false)
         {
             _installNow = installNow;
@@ -86,7 +85,7 @@ namespace TournoiDelom.Installer
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
-            Reload(); // le dossier a pu changer pendant que la fenêtre était derrière
+            Reload(); // the folder may have changed while the window was in the background
         }
 
         protected override async void OnShown(EventArgs e)
@@ -96,12 +95,12 @@ namespace TournoiDelom.Installer
             else await FindLatest();
         }
 
-        // ---- Mise à jour ----
+        // ---- Update ----
 
         private static HttpClient NewClient()
         {
             var client = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("TournoiDelom-Installer"); // exigé par GitHub
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("TournoiDelom-Installer"); // required by GitHub
             return client;
         }
 
@@ -111,11 +110,11 @@ namespace TournoiDelom.Installer
             {
                 using (var client = NewClient()) _latest = Release.Parse(await client.GetStringAsync(Release.LatestUrl));
             }
-            catch (Exception) { } // hors ligne : cet installeur contient déjà tout ce qu'il faut
+            catch (Exception) { } // offline: this installer already holds everything it needs
             if (!IsDisposed) Reload();
         }
 
-        /// <summary>Télécharge l'installeur de la dernière version et lui passe la main.</summary>
+        /// <summary>Downloads the installer of the latest version and hands over to it.</summary>
         private async void InstallLatest()
         {
             SetBusy(true);
@@ -130,7 +129,7 @@ namespace TournoiDelom.Installer
             }
             catch (Exception)
             {
-                _latest = null; // reste la version contenue dans cet installeur
+                _latest = null; // fall back to the version held by this installer
                 Say("The download failed. You can still install the version of this installer.", Warn);
             }
             SetBusy(false);
@@ -152,9 +151,9 @@ namespace TournoiDelom.Installer
             Run(install: true);
         }
 
-        // ---- État ----
+        // ---- State ----
 
-        /// <summary>Relit le dossier du jeu et choisit ce que fait le bouton.</summary>
+        /// <summary>Reads the game folder again and decides what the button does.</summary>
         private void Reload()
         {
             _uninstall.Enabled = _change.Enabled = !_busy;
@@ -261,9 +260,9 @@ namespace TournoiDelom.Installer
             _message.Text = text;
         }
 
-        // ---- Dessin ----
+        // ---- Drawing ----
 
-        /// <summary>Un chemin trop long est raccourci au milieu : la fin compte autant que le début.</summary>
+        /// <summary>Shortens a long path in the middle: its end matters as much as its start.</summary>
         private sealed class PathLabel : Control
         {
             public PathLabel() => SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
@@ -319,7 +318,6 @@ namespace TournoiDelom.Installer
             }
         }
 
-        /// <summary>Les deux planètes du jeu.</summary>
         private sealed class Planets : Control
         {
             public Planets() => SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);

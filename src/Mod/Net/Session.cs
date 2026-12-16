@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace TournoiDelom.Net
 {
-    /// <summary>Score en direct d'un joueur, avec ses dernières frappes.</summary>
     public sealed class LiveScore
     {
         public const int MaxRecentHits = 48;
@@ -22,7 +21,7 @@ namespace TournoiDelom.Net
         }
     }
 
-    /// <summary>Message de chat et heure locale de réception.</summary>
+    /// <summary>Chat message and the local time it arrived.</summary>
     public sealed class ChatLine
     {
         public int PlayerId;
@@ -31,13 +30,13 @@ namespace TournoiDelom.Net
         public DateTime ReceivedAt;
     }
 
-    /// <summary>Ce que le client sait du serveur : connexion, room, scores, résultats. Thread principal uniquement.</summary>
+    /// <summary>What the client knows about the server: connection, room, scores, results. Main thread only.</summary>
     public sealed class Session
     {
         internal const int MaxChatLines = 100;
 
         private NetClient _net;
-        // Outil de debug : un faux serveur prend la place de la connexion.
+        // UI preview: a fake server takes the place of the connection.
         private Func<Message, bool> _demo;
         private readonly Queue<Message> _demoInbox = new Queue<Message>();
 
@@ -45,27 +44,26 @@ namespace TournoiDelom.Net
         public bool IsConnecting => _net != null && PlayerId == 0;
         public bool IsConnected => _net != null && PlayerId != 0;
         public int PlayerId { get; private set; }
-        /// <summary>Faux avec un serveur plus ancien que le mod.</summary>
+        /// <summary>False with a server older than the mod.</summary>
         public bool CanSetHost { get; private set; }
         public string PlayerName { get; private set; }
-        /// <summary>Adresse du serveur de la connexion en cours.</summary>
         public string Address { get; private set; }
         public List<RoomSummary> Rooms { get; private set; } = new List<RoomSummary>();
-        /// <summary>Change à chaque liste de rooms reçue.</summary>
+        /// <summary>Changes with every room list received.</summary>
         public int RoomsVersion { get; private set; }
         public RoomInfo Room { get; private set; }
         public MemberInfo Me => Room?.Members.Find(m => m.Id == PlayerId);
         public bool IsHost => Me?.IsHost ?? false;
-        /// <summary>Heure locale (realtimeSinceStartup) du lancement automatique, ou null.</summary>
+        /// <summary>Local time (realtimeSinceStartup) of the automatic start, or null.</summary>
         public float? StartsAt { get; private set; }
         public Dictionary<int, LiveScore> Scores { get; } = new Dictionary<int, LiveScore>();
         public MatchResults Results { get; private set; }
-        /// <summary>Messages de la room courante, du plus ancien au plus récent.</summary>
+        /// <summary>Messages of the current room, oldest first.</summary>
         public List<ChatLine> Chat { get; } = new List<ChatLine>();
 
-        /// <summary>Message destiné au joueur (erreur, exclusion...).</summary>
+        /// <summary>Message for the player (error, kick…).</summary>
         public event Action<string> Notice;
-        /// <summary>Affiche un message au joueur, comme ceux du serveur.</summary>
+        /// <summary>Shows a message to the player, like those of the server.</summary>
         internal void Notify(string text) => Notice?.Invoke(text);
         public event Action RoomChanged;
         public event Action<ChatMessage> ChatReceived;
@@ -74,7 +72,7 @@ namespace TournoiDelom.Net
         public event Action<Scoreboard> ScoresReceived;
         public event Action<MatchLoad> MatchLoading;
         public event Action<MatchGo> MatchStarting;
-        /// <summary>Fin de partie : résultats reçus, ou partie annulée (argument null).</summary>
+        /// <summary>End of a match: results, or null if it was cancelled.</summary>
         public event Action<MatchResults> MatchOver;
 
         public void Connect(string address, string name)
@@ -121,7 +119,7 @@ namespace TournoiDelom.Net
             else if (!_demo(message)) Disconnect();
         }
 
-        /// <summary>Remplace la connexion par un faux serveur, qui reçoit tout ce que le joueur envoie.</summary>
+        /// <summary>Replaces the connection with a fake server, which receives everything the player sends.</summary>
         internal void StartDemo(Func<Message, bool> server)
         {
             Disconnect();
@@ -132,7 +130,7 @@ namespace TournoiDelom.Net
             Address = GameServer.Address;
         }
 
-        /// <summary>Comme sur le réseau, le message est traité à la prochaine image, et non au milieu d'un affichage.</summary>
+        /// <summary>As on the network, the message is handled on the next frame and not in the middle of a draw.</summary>
         internal void ReceiveDemo(Message message) => _demoInbox.Enqueue(Wire.Decode(Wire.Encode(message).Skip(4).ToArray()));
 
         public void DismissResults() => Results = null;
@@ -140,7 +138,7 @@ namespace TournoiDelom.Net
         public void Update()
         {
             while (_demoInbox.Count > 0) Handle(_demoInbox.Dequeue());
-            // Lu avant de vider la file : sinon un dernier message arrivé entre les deux serait perdu.
+            // Read before emptying the queue: otherwise a last message arriving in between would be lost.
             bool closed = _net != null && _net.IsClosed;
             while (_net != null && _net.TryReceive(out var message)) Handle(message);
             if (_net == null || !closed) return;

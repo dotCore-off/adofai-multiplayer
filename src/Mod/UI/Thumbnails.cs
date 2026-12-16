@@ -4,7 +4,7 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Miniatures du Workshop, téléchargées à la demande. Les plus anciennes sont libérées au-delà d'une limite.</summary>
+    /// <summary>Workshop thumbnails, downloaded on demand. The oldest are released beyond a limit.</summary>
     internal sealed class Thumbnails
     {
         private const int Capacity = 80;
@@ -12,13 +12,13 @@ namespace TournoiDelom.UI
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
         private readonly Queue<string> _order = new Queue<string>();
 
-        /// <summary>La miniature, ou null tant qu'elle n'est pas chargée (ou si elle est illisible).</summary>
+        /// <summary>The thumbnail, or null until it is loaded (or if it is unreadable).</summary>
         public Texture2D Get(string url)
         {
             if (string.IsNullOrEmpty(url)) return null;
             if (_textures.TryGetValue(url, out var texture)) return texture;
 
-            _textures[url] = null; // demande en cours
+            _textures[url] = null; // request in progress
             _order.Enqueue(url);
             if (_order.Count > Capacity)
             {
@@ -27,7 +27,7 @@ namespace TournoiDelom.UI
                 _textures.Remove(oldest);
             }
 
-            // Le serveur d'images de Steam redimensionne lui-même.
+            // Steam's image server does the resizing.
             string small = url.Contains("?") ? url : url + "?imw=192&imh=108&ima=fit";
             var request = UnityWebRequestTexture.GetTexture(small, nonReadable: true);
             request.SendWebRequest().completed += _ =>

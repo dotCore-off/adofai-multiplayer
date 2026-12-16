@@ -1,6 +1,6 @@
-# Publie une version : powershell -ExecutionPolicy Bypass -File deploy\release.ps1
-# Le mod ne peut pas être compilé par GitHub, qui n'a pas le jeu : l'installeur est construit ici,
-# puis ajouté au commit du tag seulement, pour ne pas alourdir la branche main. GitHub fait le reste.
+# Publishes a version: powershell -ExecutionPolicy Bypass -File deploy\release.ps1
+# GitHub can't build the mod without the game: the installer is built here, then added only to the commit
+# of the tag, to keep the main branch light. GitHub does the rest.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 function Run { & $args[0] $args[1..($args.Count - 1)]; if ($LASTEXITCODE) { throw "Echec : $args" } }
@@ -15,7 +15,7 @@ if (git tag -l "v$version") { throw "La version $version existe deja : changez-l
 Run dotnet test tests/Server.Tests
 Run dotnet build src/Installer -c Release
 Run git push origin main
-# Un index temporaire : le dossier de travail et la branche main ne bougent pas.
+# A temporary index: the working folder and the main branch don't move.
 $env:GIT_INDEX_FILE = Join-Path $env:TEMP 'tournoidelom-release.index'
 try {
     Run git read-tree HEAD

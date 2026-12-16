@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
-  <!-- Publication pour le serveur Debian (voir deploy/GUIDE.md) : un seul fichier, qui contient .NET. -->
+  <!-- Publishing for the Debian server (see deploy/GUIDE.md): a single file, which contains .NET. -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>

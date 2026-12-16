@@ -9,8 +9,8 @@ using Newtonsoft.Json.Linq;
 namespace TournoiDelom.Protocol
 {
     /// <summary>
-    /// Trame = longueur (4 octets, big-endian) + JSON UTF-8 {"t": type, "d": données}.
-    /// Le type est résolu dans une liste fermée : un client ne peut pas faire instancier autre chose.
+    /// Frame = length (4 bytes, big-endian) + UTF-8 JSON {"t": type, "d": data}. The type is looked up in a closed list: a client can't have anything
+    /// else instantiated.
     /// </summary>
     public static class Wire
     {
@@ -40,7 +40,7 @@ namespace TournoiDelom.Protocol
             return frame;
         }
 
-        /// <exception cref="InvalidDataException">Longueur hors limites.</exception>
+        /// <exception cref="InvalidDataException">Length out of range.</exception>
         public static int DecodeLength(byte[] header)
         {
             int size = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
@@ -48,7 +48,7 @@ namespace TournoiDelom.Protocol
             return size;
         }
 
-        /// <exception cref="InvalidDataException">JSON invalide ou type inconnu.</exception>
+        /// <exception cref="InvalidDataException">Invalid JSON or unknown type.</exception>
         public static Message Decode(byte[] body)
         {
             try

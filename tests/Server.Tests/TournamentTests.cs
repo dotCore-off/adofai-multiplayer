@@ -3,7 +3,7 @@ using TournoiDelom.Server;
 
 namespace TournoiDelom.Tests;
 
-/// <summary>Équipes, points de rencontre et clients tournoi.</summary>
+/// <summary>Teams, match points and tournament clients.</summary>
 public sealed class TournamentTests
 {
     private readonly Fixture _f = new();
@@ -155,7 +155,7 @@ public sealed class TournamentTests
             Assert.Equal(Team.Blue, results.Winner);
             Assert.Equal((.9, .95), (Math.Round(results.RedScore, 4), Math.Round(results.BlueScore, 4)));
             Assert.Equal("Bob", results.Ranking.Single(r => r.IsWinner).Name);
-            int points = map == 2 ? 2 : 1; // 3 maps : 2 points suffisent, la troisième ouvre une nouvelle rencontre
+            int points = map == 2 ? 2 : 1; // 3 maps: 2 points are enough, and the third one opens a new match
             Assert.Equal((0, points), (stream.Room.Red.Points, stream.Room.Blue.Points));
             Assert.Equal((0, points, map == 2), (results.RedPoints, results.BluePoints, results.IsFinal));
         }
@@ -217,7 +217,7 @@ public sealed class TournamentTests
         host.Do(new SetSettings { Settings = new RoomSettings { Teams = true, BestOf = 1 } });
         Assert.Equal(1, stream.Room.Red.Points);
         host.Do(new SetSettings { Settings = new RoomSettings { Teams = true, BestOf = 4 } });
-        Assert.Equal(5, stream.Room.Settings.BestOf); // toujours impair
+        Assert.Equal(5, stream.Room.Settings.BestOf); // always odd
     }
 
     [Fact]

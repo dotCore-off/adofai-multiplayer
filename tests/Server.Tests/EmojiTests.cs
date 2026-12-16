@@ -21,7 +21,7 @@ public class EmojiTests
 
     [Theory]
     [InlineData("gg 🔥!", "gg :fire:!")]
-    [InlineData("❤️👍🏽", ":heart::yes:")] // variante en couleur et teinte de peau
+    [InlineData("❤️👍🏽", ":heart::yes:")] // color variant and skin tone
     [InlineData("🤷‍♂️ 🤦🏽‍♀️", ":shrug: :facepalm:")]
     [InlineData("🏴‍☠️🇮🇱 ⚔️☢️⛓️", ":pirate::israel: :swords::nuclear::chains:")]
     [InlineData("héhé 🦄 é", "héhé 🦄 é")]

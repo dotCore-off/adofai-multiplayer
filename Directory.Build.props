@@ -3,7 +3,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <Version>1.13.2</Version>
-    <!-- Dossier d'installation du jeu. À surcharger dans Directory.Build.local.props ou avec -p:GameDir=... -->
+    <!-- Game folder. Override it in Directory.Build.local.props or with -p:GameDir=... -->
     <GameDir>D:\SteamLibrary\steamapps\common\A Dance of Fire and Ice</GameDir>
   </PropertyGroup>
   <Import Project="Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />

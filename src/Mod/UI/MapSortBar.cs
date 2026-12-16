@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Ligne « Sort by / Difficulty » au-dessus des listes de maps, et les listes qui en résultent.</summary>
+    /// <summary>"Sort by / Difficulty" line above the map lists, and the resulting lists.</summary>
     internal sealed class MapSortBar
     {
         private const float Line = 44, Gap = 8, OneLineWidth = 1250;
@@ -15,7 +15,7 @@ namespace TournoiDelom.UI
         private static readonly string[] InstalledNames = { "A–Z", "Artist", "Easiest", "Hardest", "Newest" };
         private static readonly MapOrder[] OfficialOrders = { MapOrder.Standard, MapOrder.Title, MapOrder.Easiest, MapOrder.Hardest };
         private static readonly string[] OfficialNames = { "Game order", "A–Z", "Easiest", "Hardest" };
-        // Steam ne sait trier que de trois façons ; les suivantes classent ce qui est déjà chargé.
+        // Steam can only sort in three ways; the next ones sort what is already loaded.
         private static readonly MapOrder[] LoadedOrders = { MapOrder.Title, MapOrder.Easiest, MapOrder.Hardest };
         private static readonly string[] WorkshopNames = { "Trending", "Popular", "Newest", "A–Z", "Easiest", "Hardest" };
         private static readonly string[] FoundNames = { "Best match", "A–Z", "Easiest", "Hardest" };
@@ -23,7 +23,7 @@ namespace TournoiDelom.UI
         private readonly MapLibrary _maps;
         private MapOrder _installed = MapOrder.Title, _official = MapOrder.Standard, _loaded = MapOrder.Standard;
 
-        // Listes gardées d'une image à l'autre : OnGUI passe plusieurs fois par image.
+        // Lists kept between frames: OnGUI runs several times per frame.
         private List<MapInfo> _local = new List<MapInfo>();
         private (List<MapInfo>, MapKind, string, MapOrder, int) _localKey;
         private List<WorkshopMap> _online = new List<WorkshopMap>();
@@ -31,15 +31,15 @@ namespace TournoiDelom.UI
 
         public MapSortBar(MapLibrary maps) { _maps = maps; }
 
-        /// <summary>Tri demandé à Steam.</summary>
+        /// <summary>Sort requested from Steam.</summary>
         public WorkshopSort Sort { get; private set; }
-        /// <summary>Tranche de difficulté (voir <see cref="MapSorting.Levels"/>).</summary>
+        /// <summary>Difficulty range (see <see cref="MapSorting.Levels"/>).</summary>
         public int Level { get; private set; }
 
-        /// <summary>Une seule ligne si la place le permet.</summary>
+        /// <summary>A single line if there is room.</summary>
         public static float Height(float width) => width >= OneLineWidth ? Line : 2 * Line + Gap;
 
-        /// <summary>Vrai si un réglage vient de changer.</summary>
+        /// <summary>True if a setting just changed.</summary>
         public bool DrawLocal(Rect r, MapKind kind)
         {
             bool official = kind == MapKind.Official;
@@ -51,8 +51,8 @@ namespace TournoiDelom.UI
             return DrawLevel(r) | order != current;
         }
 
-        /// <summary>Vrai s'il faut interroger Steam de nouveau.</summary>
-        /// <param name="text">Une recherche par texte est classée par pertinence : les tris de Steam ne s'y appliquent pas.</param>
+        /// <summary>True if Steam must be asked again.</summary>
+        /// <param name="text">A text search is sorted by relevance: Steam's other sorts don't apply to it.</param>
         public bool DrawWorkshop(Rect r, bool text)
         {
             var names = text ? FoundNames : WorkshopNames;
@@ -95,7 +95,7 @@ namespace TournoiDelom.UI
             return true;
         }
 
-        // ---- Listes ----
+        // ---- Lists ----
 
         public List<MapInfo> Local(MapKind kind, string filter)
         {
@@ -109,7 +109,7 @@ namespace TournoiDelom.UI
 
         public List<WorkshopMap> Online(WorkshopBrowser workshop)
         {
-            var key = (workshop, workshop.Version, _loaded, _maps.Maps); // la note exacte arrive avec l'installation
+            var key = (workshop, workshop.Version, _loaded, _maps.Maps); // the exact rating comes with the installation
             if (key.Equals(_onlineKey)) return _online;
             _onlineKey = key;
             return _online = MapSorting.Sort(workshop.Maps, _loaded, m => m.Title ?? "", _maps.RatingOf);

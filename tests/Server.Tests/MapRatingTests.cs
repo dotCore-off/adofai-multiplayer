@@ -4,7 +4,7 @@ namespace TournoiDelom.Tests;
 
 public class MapRatingTests
 {
-    // Étiquettes de vraies maps du Workshop.
+    // Tags of real Workshop maps.
     [Theory]
     [InlineData("easy,creo, -k, dimension,level", "1–3")]
     [InlineData(" normal,square,medium, tetris,level", "4–6")]
@@ -12,7 +12,7 @@ public class MapRatingTests
     [InlineData("tough,hard,level", "7–9")]
     [InlineData("very tough,cry, xtrullor,level", "10")]
     [InlineData("seizure warning,level", "")]
-    [InlineData("easy,fast,light vfx,medium,level", "")] // contradictoires
+    [InlineData("easy,fast,light vfx,medium,level", "")] // contradictory
     [InlineData("", "")]
     public void Etiquettes_du_Workshop(string tags, string expected) => Assert.Equal(expected, MapRating.FromTags(tags.Split(',')).Text);
 
@@ -22,8 +22,8 @@ public class MapRatingTests
     [Theory]
     [InlineData(MapOrder.Standard, "c A b d")]
     [InlineData(MapOrder.Title, "A b c d")]
-    [InlineData(MapOrder.Artist, "b c d A")] // sans artiste : à la fin
-    [InlineData(MapOrder.Easiest, "b A c d")] // sans note : à la fin
+    [InlineData(MapOrder.Artist, "b c d A")] // no artist: last
+    [InlineData(MapOrder.Easiest, "b A c d")] // unrated: last
     [InlineData(MapOrder.Hardest, "c A b d")]
     [InlineData(MapOrder.Newest, "d b A c")]
     public void Tri(MapOrder order, string expected) => Assert.Equal(expected, Sorted(order,

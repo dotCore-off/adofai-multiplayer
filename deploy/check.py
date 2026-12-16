@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vérifie qu'un serveur répond : se connecte et crée une room privée. Exemple : python3 check.py 57.128.22.118 27500"""
+"""Checks that a server answers: connects and creates a private room. Example: python3 check.py 57.128.22.118 27500"""
 import json
 import socket
 import struct

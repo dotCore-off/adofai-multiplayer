@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Map qui vient d'être choisie : sa carte sort du pool, s'ouvre au centre avec le nom de l'équipe, puis retourne à sa place.
-    /// Aucune transparence sur le fond : en mode stream, le vert passerait au travers.
+    /// Map that was just picked: its card leaves the pool, opens in the center with the name of the team, then goes back. Nothing transparent over
+    /// the background: in stream mode, the green would show through.
     /// </summary>
     internal sealed class PickAnimation
     {
@@ -16,12 +16,12 @@ namespace TournoiDelom.UI
         private float _start;
         private int _seed;
 
-        /// <summary>Map animée, ou null.</summary>
+        /// <summary>Animated map, or null.</summary>
         public PoolMap Map { get; private set; }
 
         private float Age => Time.realtimeSinceStartup - _start;
 
-        /// <summary>0 à sa place dans le pool, 1 au centre.</summary>
+        /// <summary>0 at its place in the pool, 1 in the center.</summary>
         public float Open => Map == null ? 0 : Mathf.Clamp01(Mathf.Min(Age / OpenSeconds, (CloseAt + CloseSeconds - Age) / CloseSeconds));
 
         public void Start(PoolMap map)
@@ -33,19 +33,19 @@ namespace TournoiDelom.UI
 
         public void Stop() => Map = null;
 
-        /// <param name="from">Carte dans le pool.</param>
+        /// <param name="from">Card in the pool.</param>
         public void Draw(Rect from, Vector2 center, string banner, Color color, string title, string artist, string mapper, string label, Color category, Texture image, MapRating rating)
         {
             float t = Age;
             if (t >= CloseAt + CloseSeconds) Stop();
             if (Map == null || Event.current.type != EventType.Repaint) return;
 
-            // Dépasse un peu sa taille en s'ouvrant, se referme sans rebond.
+            // Opens slightly past its size, closes without a bounce.
             float open = t < OpenSeconds ? EmoteView.Pop(t / OpenSeconds) : Mathf.SmoothStep(0, 1, Open);
             float scale = Mathf.LerpUnclamped(from.width / Width, 1, open), height = Mathf.LerpUnclamped(from.height / (from.width / Width), Height, open);
             var at = Vector2.Lerp(from.center, center, Mathf.SmoothStep(0, 1, Open));
 
-            // Dessinée à taille fixe puis agrandie : la police garde en mémoire chaque taille de texte utilisée.
+            // Drawn at a fixed size then scaled: the font keeps every text size used in memory.
             var matrix = GUI.matrix;
             GUI.matrix = matrix * Matrix4x4.TRS(at, Quaternion.identity, new Vector3(scale, scale, 1));
             DrawSparks(t - BannerAt, height, color);
@@ -60,7 +60,7 @@ namespace TournoiDelom.UI
             {
                 var band = new Rect(-Width / 2 * reveal, r.y + 34, Width * reveal, BannerHeight);
                 Theme.Fill(band, color);
-                // Le texte attend que le bandeau puisse le contenir : sinon il serait raccourci avec « … ».
+                // The text waits until the band can hold it, or it would be cut with "…".
                 if (reveal > 0.98f) Theme.Label(band, banner, 50, new Color(0.06f, 0.07f, 0.12f), true, TextAnchor.MiddleCenter);
             }
 
@@ -89,7 +89,7 @@ namespace TournoiDelom.UI
             GUI.matrix = matrix;
         }
 
-        /// <summary>Éclats qui partent des bords. Ils rapetissent au lieu de devenir transparents.</summary>
+        /// <summary>Sparks leaving the edges. They shrink instead of becoming transparent.</summary>
         private void DrawSparks(float t, float height, Color color)
         {
             const float life = 0.9f;
@@ -99,7 +99,7 @@ namespace TournoiDelom.UI
             {
                 float angle = (i + EmoteView.Noise(_seed, i)) * 2 * Mathf.PI / Sparks, reach = 60 + 150 * EmoteView.Noise(_seed, i + 100);
                 var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                // Point de départ sur le bord de la carte, dans cette direction.
+                // Starting point on the edge of the card, in this direction.
                 float edge = Mathf.Min(Width / 2 / Mathf.Max(0.001f, Mathf.Abs(direction.x)), height / 2 / Mathf.Max(0.001f, Mathf.Abs(direction.y)));
                 var at = direction * (edge - 10 + reach * distance);
                 float size = (12 + 16 * EmoteView.Noise(_seed, i + 200)) * (1 - p);

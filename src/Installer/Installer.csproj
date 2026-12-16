@@ -13,10 +13,10 @@
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <DebugType>none</DebugType>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- L'installeur tient en un seul fichier : pas de .config à côté. -->
+    <!-- The installer is a single file: no .config next to it. -->
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
-    <!-- Toujours la version Release : la version Debug du mod laisse choisir le serveur. -->
+    <!-- Always the Release build: the Debug build of the mod lets players choose the server. -->
     <ModOutput>..\Mod\bin\Release\</ModOutput>
   </PropertyGroup>
 
@@ -24,7 +24,7 @@
     <Reference Include="System.Net.Http" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Lib.Harmony" Version="2.4.3" ExcludeAssets="all" GeneratePathProperty="true" />
-    <!-- Construit le mod d'abord ; ses fichiers sont embarqués ci-dessous. -->
+    <!-- Builds the mod first; its files are embedded below. -->
     <ProjectReference Include="..\Mod\Mod.csproj" ReferenceOutputAssembly="false" AdditionalProperties="Configuration=Release" />
     <EmbeddedResource Include="$(ModOutput)TournoiDelom.dll" LogicalName="mod/TournoiDelom.dll" />
     <EmbeddedResource Include="..\Mod\Info.json" LogicalName="mod/Info.json" />
@@ -32,7 +32,7 @@
     <EmbeddedResource Include="$(PkgLib_Harmony)\lib\net48\0Harmony.dll" LogicalName="loader/0Harmony.dll" />
     <EmbeddedResource Include="Loader\Harmony-LICENSE.txt" LogicalName="loader/Harmony-LICENSE.txt" />
     <EmbeddedResource Include="Loader\Doorstop-LICENSE.txt" LogicalName="loader/Doorstop-LICENSE.txt" />
-    <!-- Unity Doorstop 4.6.0, x64, tel que publié : https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.6.0 -->
+    <!-- Unity Doorstop 4.6.0, x64, as published: https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.6.0 -->
     <EmbeddedResource Include="Loader\winhttp.dll" LogicalName="winhttp.dll" />
   </ItemGroup>
 

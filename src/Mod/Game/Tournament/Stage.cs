@@ -7,15 +7,14 @@ using UnityEngine;
 namespace TournoiDelom.Game.Tournament
 {
     /// <summary>
-    /// Scène du client tournoi : un seul niveau chargé, donc une seule musique et une synchro exacte, filmé une fois par participant.
-    /// Le joueur du jeu reste en autoplay et sert de référence (caméra, tuiles, effets) sans être montré ;
-    /// chaque participant a son propre jeu de planètes, visible seulement sur son écran.
+    /// Stage of the tournament client: a single level, so a single song and exact synchronization, filmed once per player. The player of the game
+    /// stays in autoplay as a hidden reference (camera, tiles, effects); each participant has their own planets, visible only on their screen.
     /// </summary>
     public sealed class Stage
     {
         public const int MaxPerSide = 4;
 
-        /// <summary>Sans équipes, les joueurs sont répartis entre la gauche et la droite.</summary>
+        /// <summary>Without teams, players are split between left and right.</summary>
         public static int LeftCount(int players) => (players + 1) / 2;
 
         private static readonly Action<scrPlayerManager, scrPlayer[]> SetPlayers =
@@ -24,22 +23,22 @@ namespace TournoiDelom.Game.Tournament
         private readonly Spectator _spectator;
         private readonly StageCameras _cameras = new StageCameras();
         private readonly List<ReplaySlot> _slots = new List<ReplaySlot>();
-        /// <summary>Hauteur demandée pour chaque écran : un participant, ou la scène elle-même pour l'écran principal d'une map montrée.</summary>
+        /// <summary>Height requested for each screen: a player, or the stage itself for the main screen of a showcased map.</summary>
         private readonly Dictionary<object, int> _requests = new Dictionary<object, int>();
         private Renderer[] _reference = Array.Empty<Renderer>();
         private bool _attached, _failed, _showcase;
 
-        /// <summary>Le niveau en cours (ou en chargement) est filmé pour plusieurs écrans.</summary>
+        /// <summary>The level, loaded or loading, is filmed for several screens.</summary>
         public bool Active { get; private set; }
         public IReadOnlyList<ReplaySlot> Left { get; private set; } = Array.Empty<ReplaySlot>();
         public IReadOnlyList<ReplaySlot> Right { get; private set; } = Array.Empty<ReplaySlot>();
 
-        /// <summary>Vrai pendant qu'un participant avance : ce qu'il déclenche sur le niveau commun est ignoré.</summary>
+        /// <summary>True while a participant moves: what they trigger on the shared level is ignored.</summary>
         internal bool Shielded { get; private set; }
-        /// <summary>Participant pour qui le jeu affiche un texte de jugement.</summary>
+        /// <summary>Participant the game is showing a judgement text for.</summary>
         internal ReplaySlot Writing { get; set; }
 
-        /// <summary>Les textes viennent d'une réserve commune : chacun n'appartient qu'à un écran à la fois.</summary>
+        /// <summary>Texts come from a shared pool: each belongs to one screen at a time.</summary>
         internal void OnTextShown(scrHitTextMesh text)
         {
             foreach (var slot in _slots) slot.Disown(text);
@@ -52,7 +51,7 @@ namespace TournoiDelom.Game.Tournament
             Application.onBeforeRender += Render;
         }
 
-        /// <summary>À appeler avant de charger le niveau : les planètes supplémentaires sont créées avec lui.</summary>
+        /// <summary>To call before loading the level: the extra planets are created with it.</summary>
         public void Prepare(IEnumerable<int> left, IEnumerable<int> right)
         {
             ReplaySlot[] Create(IEnumerable<int> players) => players.Take(MaxPerSide).Select(id => new ReplaySlot(this, _spectator, id)).ToArray();
@@ -66,11 +65,11 @@ namespace TournoiDelom.Game.Tournament
             Active = true;
         }
 
-        /// <summary>Une map montrée sans joueurs : un seul écran, celui de la référence en autoplay.</summary>
+        /// <summary>A map shown without players: one screen, that of the reference in autoplay.</summary>
         public void PrepareShowcase()
         {
             Prepare(Enumerable.Empty<int>(), Enumerable.Empty<int>());
-            _reference = Array.Empty<Renderer>(); // celle de la map précédente n'a plus à être masquée
+            _reference = Array.Empty<Renderer>(); // that of the previous map no longer has to be hidden
             _showcase = true;
         }
 
@@ -89,9 +88,9 @@ namespace TournoiDelom.Game.Tournament
             Application.onBeforeRender -= Render;
         }
 
-        // ---- Création des planètes ----
+        // ---- Creating the planets ----
 
-        /// <summary>Juste avant l'initialisation des joueurs par le jeu. Le mode co-op n'est pas utilisé : il change l'affichage et s'arrête à 4.</summary>
+        /// <summary>Right before the game sets up its players. Co-op mode isn't used: it changes the display and stops at 4.</summary>
         internal void BeforePlayersCreated()
         {
             int count = scrPlayerManager.playerCount + (Creates ? _slots.Count : 0);
@@ -109,7 +108,7 @@ namespace TournoiDelom.Game.Tournament
             if (_slots.Count == 0) return;
             var one = manager.players[0];
             var players = new List<scrPlayer> { one };
-            // Les joueurs 2 à 4 existent dans toutes les scènes, inactifs ; au-delà, on copie le deuxième avant qu'il serve.
+            // Players 2 to 4 exist in every scene, inactive; beyond that, copy the second one before it is used.
             var template = manager.allPlayers[1];
             for (int i = 1; i <= _slots.Count; i++)
                 players.Add(i < manager.allPlayers.Length ? manager.allPlayers[i] : UnityEngine.Object.Instantiate(template, template.transform.parent));
@@ -124,12 +123,12 @@ namespace TournoiDelom.Game.Tournament
         }
 
         /// <summary>
-        /// Joueur ajouté par la scène : hors co-op, le jeu lui-même n'utilise que le joueur 0. Reste vrai pour les planètes
-        /// de la map précédente pendant que la suivante se charge : le jeu ne doit jamais reprendre la main dessus.
+        /// Player added by the stage: outside co-op, the game only uses player 0. Stays true for the planets of the previous map while the next one
+        /// loads: the game must never take them over.
         /// </summary>
         internal static bool IsExtra(scrPlayer player) => player != null && player.playerID > 0 && !scrController.coopMode;
 
-        // ---- Boucle ----
+        // ---- Loop ----
 
         public void Update()
         {
@@ -138,7 +137,7 @@ namespace TournoiDelom.Game.Tournament
             foreach (var slot in _slots) slot.Update();
         }
 
-        /// <summary>Après l'affichage : le jeu doit retrouver ses caméras telles qu'il les a laissées.</summary>
+        /// <summary>After rendering: the game must find its cameras as it left them.</summary>
         public void EndOfFrame() => _cameras.Restore();
 
         internal void Step(scrPlayer player)
@@ -150,16 +149,16 @@ namespace TournoiDelom.Game.Tournament
 
         private void Fail(Exception e)
         {
-            _failed = true; // les scores et les panneaux restent affichés, sans image
+            _failed = true; // scores and panels stay on screen, without a picture
             Main.LogError(e);
         }
 
-        // ---- Écrans ----
+        // ---- Screens ----
 
-        /// <summary>Image de l'écran d'un participant, null tant que le niveau n'est pas prêt. À redemander à chaque affichage.</summary>
+        /// <summary>Picture of a player's screen, null until the level is ready. To request again on every draw.</summary>
         public Texture Screen(ReplaySlot slot, int pixelHeight) => Request(slot, pixelHeight);
 
-        /// <summary>Même chose pour l'écran d'une map montrée.</summary>
+        /// <summary>Same for the screen of a showcased map.</summary>
         public Texture MainScreen(int pixelHeight) => _showcase ? Request(this, pixelHeight) : null;
 
         private Texture Request(object key, int pixelHeight)
@@ -196,14 +195,14 @@ namespace TournoiDelom.Game.Tournament
                 if (r != null) r.forceRenderingOff = !visible;
         }
 
-        // ---- Protection du niveau commun ----
+        // ---- Protecting the shared level ----
 
         internal IDisposable Shield() => new SharedState(this);
 
         internal void BeginPlanetUpdate(scrPlanet planet) => Shielded = IsExtra(planet.player);
         internal void EndPlanetUpdate() => Shielded = false;
 
-        /// <summary>Remet en place, à la fin, les variables globales du jeu que modifie l'avancée d'une planète.</summary>
+        /// <summary>Restores the global variables of the game that a moving planet changes.</summary>
         private sealed class SharedState : IDisposable
         {
             private readonly Stage _stage;

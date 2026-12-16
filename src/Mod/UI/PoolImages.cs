@@ -10,8 +10,8 @@ using UnityEngine.Networking;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Image et difficulté des maps du mappool, lues dans la map installée, ou à défaut dans l'aperçu du Workshop.
-    /// Les images sont réduites : un pool entier en pleine résolution prendrait des centaines de Mo.
+    /// Picture and difficulty of the maps of the mappool, from the installed map or else from the Workshop. Pictures are reduced: a whole pool in
+    /// full resolution would take hundreds of MB.
     /// </summary>
     internal sealed class PoolImages
     {
@@ -34,7 +34,7 @@ namespace TournoiDelom.UI
             if (_items.TryGetValue(key, out var item))
             {
                 if (item.Image == null || item.Image.IsCreated()) return item;
-                item.Image.Release(); // contenu perdu avec le périphérique graphique (changement de mode d'affichage)
+                item.Image.Release(); // content lost with the graphics device (display mode change)
                 UnityEngine.Object.Destroy(item.Image);
                 item.Image = null;
                 item.Installed = false;
@@ -45,7 +45,7 @@ namespace TournoiDelom.UI
             return item;
         }
 
-        /// <summary>Les maps installées depuis la dernière lecture ont maintenant leur image et leur difficulté.</summary>
+        /// <summary>Maps installed since the last read now have their picture and difficulty.</summary>
         public void Refresh(IEnumerable<PoolMap> maps)
         {
             foreach (var map in maps)
@@ -63,7 +63,7 @@ namespace TournoiDelom.UI
             _items.Clear();
         }
 
-        /// <summary>Une map à la fois, pour ne pas figer l'affichage à l'ouverture du pool.</summary>
+        /// <summary>One map at a time, so that opening the pool doesn't freeze the display.</summary>
         private async void LoadNext()
         {
             if (_busy) return;

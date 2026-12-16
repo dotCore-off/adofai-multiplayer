@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace TournoiDelom
 {
-    /// <summary>Le mod lui-même, quelle que soit la façon dont il est démarré (voir Loading.cs).</summary>
+    /// <summary>The mod itself, however it is started (see Loading.cs).</summary>
     public static class Main
     {
         private static Action<string> _log;
@@ -25,13 +25,13 @@ namespace TournoiDelom
         public static Updates Updates { get; private set; }
         public static Overlay Overlay { get; private set; }
 
-        /// <summary>Dossier du mod, où il peut écrire.</summary>
+        /// <summary>Folder of the mod, where it can write.</summary>
         public static string Folder { get; private set; }
         public static string Version => typeof(Main).Assembly.GetName().Version.ToString(3);
 
         private static string SettingsPath => Path.Combine(Folder, "Settings.xml");
 
-        /// <summary>Faux si le mod tourne déjà, démarré d'une autre façon.</summary>
+        /// <summary>False if the mod is already running, started another way.</summary>
         public static bool Load(string folder, Action<string> log, Action<Exception> logError)
         {
             const string Flag = "TournoiDelom";

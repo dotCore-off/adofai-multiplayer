@@ -5,10 +5,9 @@ namespace TournoiDelom.Server;
 public static class Ranking
 {
     /// <summary>
-    /// Classe les joueurs selon le critère de la room. Les forfaits sont toujours derniers.
-    /// Pour les critères de précision, terminer la map passe avant tout (sinon mourir à la première
-    /// frappe donnerait 100 %) ; les joueurs éliminés sont départagés par leur progression.
-    /// Une égalité parfaite donne le même rang, donc éventuellement plusieurs gagnants.
+    /// Ranks the players by the criterion of the room. Forfeits always come last. With accuracy, finishing the map comes first (otherwise dying on
+    /// the first hit would give 100%), and eliminated players are ranked by progress. A perfect tie gives the same rank, so there can be several
+    /// winners.
     /// </summary>
     public static List<RankedScore> Rank(IEnumerable<PlayerScore> players, WinCondition condition)
     {

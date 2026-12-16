@@ -8,23 +8,22 @@ using UnityEngine;
 namespace TournoiDelom.Game
 {
     /// <summary>
-    /// Vue du spectateur : le niveau tourne chez lui en autoplay, et les planètes rejouent les frappes du joueur observé.
-    /// Tout est montré avec un léger retard, le temps que les frappes arrivent par le réseau. Les scores sont
-    /// retardés d'autant, pour ne pas annoncer une erreur avant qu'elle soit visible.
+    /// Spectator view: the level runs in autoplay, and the planets replay the hits of the watched player. Everything runs slightly late to leave time
+    /// for the hits to arrive, scores included, so that they don't reveal a mistake before it is visible.
     /// </summary>
     public sealed class Spectator
     {
-        /// <summary>Retard du niveau du spectateur sur celui des joueurs, sauf pour un client tournoi qui choisit le sien.</summary>
+        /// <summary>How far a spectator runs behind the players. A tournament client picks its own delay.</summary>
         public const double DefaultDelaySeconds = 1.2;
-        /// <summary>Temps moyen entre une frappe et la réception du score qui la contient.</summary>
+        /// <summary>Average time between a hit and the score that carries it.</summary>
         private const double TransportSeconds = 0.2;
 
-        /// <summary>Tout ce qui a été reçu d'un joueur, en avance sur ce qui est montré.</summary>
+        /// <summary>Everything received from a player, ahead of what is shown.</summary>
         internal sealed class Feed
         {
             public readonly Dictionary<int, List<HitInfo>> ByFloor = new Dictionary<int, List<HitInfo>>();
             public readonly Queue<(double At, PlayerScore Score)> Pending = new Queue<(double, PlayerScore)>();
-            /// <summary>Tuile atteinte par la dernière frappe acceptée.</summary>
+            /// <summary>Tile reached by the last accepted hit.</summary>
             public int LastFloor;
             public PlayStatus Status;
             public bool HasEnded => Status == PlayStatus.Failed || Status == PlayStatus.Forfeit;
@@ -33,17 +32,17 @@ namespace TournoiDelom.Game
         private readonly Session _session;
         private readonly Dictionary<int, Feed> _feeds = new Dictionary<int, Feed>();
 
-        // Appuis refusés déjà montrés sur la tuile courante.
+        // Rejected presses already shown on the current tile.
         private int _floor = -1, _shown;
         private int _matchId;
 
-        /// <summary>Scores à afficher, en phase avec le niveau du spectateur.</summary>
+        /// <summary>Scores to display, in step with the spectator's level.</summary>
         public Dictionary<int, LiveScore> Scores { get; } = new Dictionary<int, LiveScore>();
         public int ObservedId { get; private set; }
         public LiveScore Observed => Scores.TryGetValue(ObservedId, out var live) ? live : null;
-        /// <summary>Retard réel : plus grand que prévu si le niveau a fini de charger après le départ.</summary>
+        /// <summary>Real delay: longer than planned if the level finished loading after the start.</summary>
         public double Delay { get; set; } = DefaultDelaySeconds;
-        /// <summary>Frappe rejouée en ce moment, null si la tuile est passée en autoplay.</summary>
+        /// <summary>Hit being replayed, null if autoplay passed the tile.</summary>
         public HitInfo Current { get; private set; }
 
         public Spectator(Session session)
@@ -73,7 +72,7 @@ namespace TournoiDelom.Game
 
         private void OnScores(Scoreboard board)
         {
-            if (board.MatchId != _matchId) return; // la partie suivante se charge pendant la fin de ce replay
+            if (board.MatchId != _matchId) return; // the next match is loading while this replay ends
             double at = Time.realtimeSinceStartupAsDouble;
             foreach (var p in board.Scores)
             {
@@ -96,7 +95,7 @@ namespace TournoiDelom.Game
             foreach (var pair in _feeds)
             {
                 var pending = pair.Value.Pending;
-                // Avant le départ, rien à retarder : l'état de chargement s'affiche tout de suite.
+                // Nothing to delay before the start: the loading state shows at once.
                 while (pending.Count > 0 && (pending.Peek().At <= until || pending.Peek().Score.Status <= PlayStatus.Loaded))
                 {
                     if (!Scores.TryGetValue(pair.Key, out var live)) Scores[pair.Key] = live = new LiveScore();
@@ -108,9 +107,9 @@ namespace TournoiDelom.Game
 
         internal Feed FeedOf(int playerId) => _feeds.TryGetValue(playerId, out var feed) ? feed : null;
 
-        // ---- Replay (appelé par les patches) ----
+        // ---- Replay (called by the patches) ----
 
-        /// <summary>Remplace la décision de l'autoplay : la planète avance quand celle du joueur observé a avancé.</summary>
+        /// <summary>Replaces the decision of autoplay: the planet moves when that of the watched player did.</summary>
         internal bool ShouldHitNow(scrPlanet planet, bool autoplay)
         {
             int floor = planet.currfloor.seqID;
@@ -135,7 +134,7 @@ namespace TournoiDelom.Game
                 }
                 ShowRefusedHit(planet, hit);
             }
-            // Le joueur a appuyé sans avancer, et la suite n'est pas arrivée : l'autoplay évite de rester bloqué.
+            // The player pressed without moving and the rest hasn't arrived: autoplay avoids getting stuck.
             return autoplay;
         }
 
@@ -146,7 +145,7 @@ namespace TournoiDelom.Game
             ADOBase.playerManager.hitTextManager.ShowHitText(Margin(hit.J), planet.next, 0f, Mathf.RoundToInt(hit.Ms));
         }
 
-        /// <summary>Angle parcouru par la planète en une milliseconde.</summary>
+        /// <summary>Angle covered by the planet in a millisecond.</summary>
         internal static double RadiansPerMs(double speed) =>
             Math.PI * ADOBase.conductor.bpm * speed * ADOBase.conductor.song.pitch / 60000.0;
 
@@ -168,7 +167,7 @@ namespace TournoiDelom.Game
             }
         }
 
-        /// <summary>Tuile où le joueur éliminé s'est arrêté, ou null.</summary>
+        /// <summary>Tile where the eliminated player stopped, or null.</summary>
         public scrFloor FloorOfElimination(int playerId)
         {
             if (!Scores.TryGetValue(playerId, out var live) || live.Player.Status != PlayStatus.Failed) return null;

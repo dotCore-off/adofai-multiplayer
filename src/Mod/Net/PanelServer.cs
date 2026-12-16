@@ -11,15 +11,15 @@ using System.Threading;
 namespace TournoiDelom.Net
 {
     /// <summary>
-    /// Petit serveur web de la fenêtre de contrôle, joignable seulement depuis cet ordinateur et par qui connaît la clé de son
-    /// adresse. La page demande l'état et le serveur retient la réponse jusqu'à un changement : rien n'est envoyé pour rien.
-    /// Ne dépend pas d'Unity : l'appelant publie l'état et récupère les actions depuis son propre fil.
+    /// Small web server of the control window, reachable only from this computer and by whoever knows the key in its address. The page asks for the
+    /// state and the server holds the answer until something changes. Doesn't depend on Unity: the caller publishes the state and reads the actions
+    /// from its own thread.
     /// </summary>
     public sealed class PanelServer : IDisposable
     {
         private const int MaxHeaderBytes = 8192, MaxBodyBytes = 4096, MaxClients = 32;
         private const int HoldMs = 1000, SocketTimeoutMs = 4000;
-        /// <summary>Sans demande depuis ce délai, la fenêtre est considérée comme fermée.</summary>
+        /// <summary>The window is seen as closed after this long without a request.</summary>
         private const int SeenMs = 4000;
 
         private readonly TcpListener _listener;
@@ -35,7 +35,7 @@ namespace TournoiDelom.Net
         public int Port { get; }
         public string Url => "http://127.0.0.1:" + Port + "/" + _key + "/";
 
-        /// <param name="file">Contenu d'un fichier de la page (« index.html », « clown.png »...), null s'il n'existe pas.</param>
+        /// <param name="file">Content of a file of the page ("index.html", "clown.png"…), null if there is none.</param>
         public PanelServer(string key, int preferredPort, Func<string, byte[]> file)
         {
             _key = key;
@@ -44,7 +44,7 @@ namespace TournoiDelom.Net
             try { _listener.Start(); }
             catch (SocketException)
             {
-                _listener = new TcpListener(IPAddress.Loopback, 0); // port pris : n'importe quel autre
+                _listener = new TcpListener(IPAddress.Loopback, 0); // port taken: use any other
                 _listener.Start();
             }
             Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -58,13 +58,13 @@ namespace TournoiDelom.Net
             return BitConverter.ToString(bytes).Replace("-", "").ToLowerInvariant();
         }
 
-        /// <summary>Une page est ouverte et suit l'état.</summary>
+        /// <summary>A page is open and follows the state.</summary>
         public bool IsWatched
         {
             get { lock (_lock) return (DateTime.UtcNow - _seen).TotalMilliseconds < SeenMs; }
         }
 
-        /// <summary>Attend une nouvelle demande avant de considérer la page comme ouverte.</summary>
+        /// <summary>Waits for a new request before seeing the page as open again.</summary>
         public void Forget()
         {
             lock (_lock) _seen = DateTime.MinValue;
@@ -81,7 +81,7 @@ namespace TournoiDelom.Net
             }
         }
 
-        /// <summary>Action demandée par la page, en JSON. Contenu non vérifié.</summary>
+        /// <summary>Action requested by the page, as unchecked JSON.</summary>
         public bool TryReceive(out string action) => _actions.TryDequeue(out action);
 
         public void Dispose()
@@ -112,11 +112,11 @@ namespace TournoiDelom.Net
                     client.Close();
                     continue;
                 }
-                // Un fil par demande : la plupart attendent un changement, elles occuperaient la réserve commune du jeu.
+                // One thread per request: most wait for a change, and would use up the shared pool of the game.
                 new Thread(() =>
                 {
                     try { Serve(client); }
-                    catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException) { } // page fermée
+                    catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException) { } // page closed
                     finally
                     {
                         client.Close();
@@ -137,7 +137,7 @@ namespace TournoiDelom.Net
                 DiscardRest(client, stream);
                 return;
             }
-            // L'hôte est vérifié aussi : un site ne doit pas pouvoir passer par un nom de domaine qui mène ici.
+            // The host is checked too: a site must not get here through a domain name that leads to this address.
             string prefix = "/" + _key + "/";
             if (host != "127.0.0.1:" + Port || !target.StartsWith(prefix, StringComparison.Ordinal))
             {
@@ -165,7 +165,7 @@ namespace TournoiDelom.Net
             }
         }
 
-        /// <summary>Fermer avec des données non lues couperait la connexion avant que la réponse arrive. On en lit donc le reste, dans une certaine limite.</summary>
+        /// <summary>Closing with unread data would drop the connection before the answer arrives, so read the rest of it, within limits.</summary>
         private static void DiscardRest(TcpClient client, Stream stream)
         {
             client.Client.Shutdown(SocketShutdown.Send);
@@ -174,7 +174,7 @@ namespace TournoiDelom.Net
             for (int i = 0; i < 16 && stream.Read(rest, 0, rest.Length) > 0; i++) { }
         }
 
-        /// <summary>« v=12 » : attend une version différente de celle que la page connaît déjà.</summary>
+        /// <summary>"v=12": waits for another version than the one the page already has.</summary>
         private byte[] WaitState(string query)
         {
             int known = query.StartsWith("v=") && int.TryParse(query.Substring(2), NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : 0;

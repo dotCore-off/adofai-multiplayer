@@ -3,8 +3,8 @@ using TournoiDelom.Protocol;
 namespace TournoiDelom.Net
 {
     /// <summary>
-    /// Le serveur de jeu. Son adresse est écrite ici, et rien ne permet au joueur d'en choisir une autre.
-    /// Seule exception, le développement local : une compilation Debug affiche un champ « Server » et accepte toutes les adresses.
+    /// The game server. Its address is written here and the player can't choose another, except in a Debug build, which shows a "Server" field and
+    /// accepts any address.
     /// </summary>
     public static class GameServer
     {
@@ -18,7 +18,7 @@ namespace TournoiDelom.Net
 
         public static string Address => IsDevelopment ? Main.Settings.Server : Official;
 
-        /// <summary>Une invitation ne doit pas emmener un joueur sur un autre serveur.</summary>
+        /// <summary>An invitation must not take a player to another server.</summary>
         public static bool Accepts(string address) => IsDevelopment ? Session.TryParseAddress(address, out _, out _) : address == Official;
     }
 }

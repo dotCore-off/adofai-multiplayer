@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace TournoiDelom.UI
 {
-    /// <summary>Réglages du mod : un bouton en haut du menu, et l'écran qu'il ouvre.</summary>
+    /// <summary>Settings of the mod: a button at the top of the menu, and the screen it opens.</summary>
     internal sealed class SettingsView
     {
         private const float LabelWidth = 330f;
@@ -10,12 +10,12 @@ namespace TournoiDelom.UI
         private string _hint;
 
         public bool IsOpen { get; private set; }
-        /// <summary>La prochaine touche enfoncée devient celle du menu : personne d'autre ne doit y réagir.</summary>
+        /// <summary>The next key pressed becomes that of the menu: nothing else may react to it.</summary>
         public bool IsCapturing { get; private set; }
 
         public void Close() => IsOpen = IsCapturing = false;
 
-        /// <summary>À appeler tant que <see cref="IsCapturing"/>.</summary>
+        /// <summary>To call while <see cref="IsCapturing"/>.</summary>
         public void Capture()
         {
             if (Input.GetKeyDown(KeyCode.Escape))
