@@ -49,6 +49,8 @@ jobs:
           journalctl -u tournoidelom --no-pager | grep "Server stopped"
       - name: Run on Debian 13, with only what install.sh installs
         run: |
+          # Anonymous: the image is public, and Docker Hub sometimes refuses the account that GitHub sets up on its machines.
+          export DOCKER_CONFIG=$(mktemp -d)
           # Docker's own errors become annotations, which are readable without signing in to GitHub.
           for i in 1 2 3; do error=$(docker pull -q debian:13 2>&1) && break; echo "::warning::$(echo "$error" | tr '\n' ' ')"; sleep 15; done
           docker run -d --name debian --network host -v "$PWD/out/tournoidelom-server:/server:ro" debian:13 \
