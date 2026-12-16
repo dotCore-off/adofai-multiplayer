@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using TournoiDelom.Installer;
 using TournoiDelom.Net;
@@ -44,8 +43,7 @@ namespace TournoiDelom.Game
                     if (request == null) throw new IOException("The download failed.");
                     string game = Path.GetFullPath(Path.GetDirectoryName(Application.dataPath));
                     string installer = Release.Save(Release.Folder, Available, request.downloadHandler.data, game);
-                    // Par l'explorateur : lancé directement, l'installeur ferait croire à Steam que le jeu tourne encore.
-                    Process.Start("explorer.exe", "\"" + installer + "\"");
+                    OutsideSteam.Start(installer);
                     Application.Quit();
                 }
                 catch (Exception e)

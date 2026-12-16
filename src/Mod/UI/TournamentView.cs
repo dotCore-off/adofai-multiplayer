@@ -104,6 +104,7 @@ namespace TournoiDelom.UI
 
         public void Update()
         {
+            _entriesFrame = -1; // Unity envoie les clics avant Update : la liste qu'ils ont préparée peut déjà être dépassée
             if (Input.mousePosition != _mouse || GUIUtility.keyboardControl != 0)
             {
                 _mouse = Input.mousePosition;

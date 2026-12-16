@@ -110,6 +110,7 @@ namespace TournoiDelom
             {
                 Overlay.SaveMappool();
                 Session.Disconnect();
+                OutsideSteam.StopCrashHandler();
             }
         }
     }

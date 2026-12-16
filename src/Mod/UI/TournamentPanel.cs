@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
@@ -79,12 +78,17 @@ namespace TournoiDelom.UI
                 if (!File.Exists(edge)) continue;
                 try
                 {
-                    Process.Start(new ProcessStartInfo(edge, "--app=" + _panel.Url + " --window-size=640,1000 --no-first-run") { UseShellExecute = false })?.Dispose();
+                    OutsideSteam.Start(edge, "--app=" + _panel.Url + " --window-size=640,1000 --no-first-run");
                     return;
                 }
                 catch (Exception e) { Main.LogError(e); }
             }
-            Application.OpenURL(_panel.Url);
+            try { OutsideSteam.OpenUrl(_panel.Url); }
+            catch (Exception e)
+            {
+                Main.LogError(e);
+                Application.OpenURL(_panel.Url);
+            }
         }
 
         private static byte[] PanelFile(string name)
