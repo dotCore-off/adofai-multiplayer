@@ -110,8 +110,10 @@ namespace TournoiDelom.UI
 
         public void EndOfFrame() => _fade.EndOfFrame();
 
-        /// <summary>L'extrait de la map de la room peut être joué. La scène « Showcase » a déjà sa propre musique.</summary>
-        public bool PlaysMapMusic => _wantedScene != Scene.Showcase && _scene != Scene.Showcase;
+        /// <summary>L'extrait à jouer est celui de la map présentée, et non de celle de la room.</summary>
+        public bool IsShowcase => _scene == Scene.Showcase;
+        /// <summary>Map dont l'extrait accompagne la scène affichée, et sa vitesse.</summary>
+        public (MapDetails Details, float Speed) MapMusic => IsShowcase ? (_showcase.Details, _showcase.Settings.Speed) : (_details, Room.Settings.Speed);
 
         private Stage Stage => _match.Stage;
         private RoomInfo Room => _session.Room;
@@ -414,7 +416,7 @@ namespace TournoiDelom.UI
                 _emotes.HandleKeys(playerId); // les touches marchent sans faire apparaître les réglages sur le stream
                 return false;
             }
-            float width = EmoteView.BarWidth(cell.width - 24), height = Mathf.Min(46, width / 10 + 4);
+            float width = EmoteView.BarWidth(cell.width - 24), height = Mathf.Min(46, width / EmoteView.Count + 4);
             var bar = new Rect(cell.center.x - width / 2, cell.yMax - FooterHeight(cell) - height - 8, width, height);
             KeepControls(bar);
             _emotes.DrawBar(bar, playerId, keys: true);
@@ -619,23 +621,22 @@ namespace TournoiDelom.UI
             }
             Theme.Cover(r, _details.Image);
             float x = r.x + 28, w = r.width - 56;
-            Theme.Label(new Rect(x, r.y + 18, w, 50), MapLibrary.DisplayTitle(map), 36, Theme.Text, true);
-            Theme.Label(new Rect(x, r.y + 68, w, 32), Credits(map), 22, Theme.Text);
+            string title = MapLibrary.DisplayTitle(map);
+            Theme.Label(new Rect(x, r.y + 14, w, 46), title, Theme.SizeToFit(title, w, 36, 26, true), Theme.Text, true);
+            var credits = MapLibrary.Credits(map);
+            for (int i = 0; i < credits.Length; i++) Theme.Label(new Rect(x, r.y + 60 + i * 28, w, 28), credits[i], 21, Theme.Text);
 
             var rules = Room.Settings;
             var facts = Facts(_details, rules);
             float cell = Mathf.Min(w / facts.Count, 260); // resserrés quand la fiche prend toute la largeur
             for (int i = 0; i < facts.Count; i++)
             {
-                Theme.Label(new Rect(x + i * cell, r.y + 116, cell - 8, 24), facts[i].Item1, 18, Theme.Muted);
-                Theme.Label(new Rect(x + i * cell, r.y + 140, cell - 8, 40), facts[i].Item2, 30, Theme.Text, true);
+                Theme.Label(new Rect(x + i * cell, r.y + 124, cell - 8, 24), facts[i].Item1, 18, Theme.Muted);
+                Theme.Label(new Rect(x + i * cell, r.y + 147, cell - 8, 38), facts[i].Item2, 30, Theme.Text, true);
             }
             string text = (rules.NoFail ? "No-fail" : "Elimination") + "  ·  " + Theme.Difficulties[(int)rules.Difficulty] + " judgement  ·  " + Theme.Limits[(int)rules.Limit];
             Theme.Label(new Rect(x, r.yMax - 50, w, 32), text, 20, Theme.Text);
         }
-
-        private static string Credits(MapInfo map) => map.Kind == MapKind.Official ? "Official level"
-            : string.Join("  ·  ", new[] { map.Artist, string.IsNullOrEmpty(map.Author) ? null : "map by " + map.Author }.Where(s => !string.IsNullOrEmpty(s)));
 
         /// <summary>Chiffres connus de la map, à la vitesse où elle est jouée.</summary>
         private static List<(string Name, string Value)> Facts(MapDetails details, RoomSettings rules)

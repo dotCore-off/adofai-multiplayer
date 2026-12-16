@@ -111,8 +111,8 @@ namespace TournoiDelom.Game
                 return;
             }
             if (play && !_music.isPlaying) Restart();
-            _music.pitch = speed; // comme pendant la partie
-            float left = (_music.clip.length - _music.time) / Mathf.Max(0.1f, speed);
+            if (play) _music.pitch = speed; // comme pendant la partie ; inchangée pendant le fondu de sortie
+            float left = (_music.clip.length - _music.time) / Mathf.Max(0.1f, _music.pitch);
             _music.volume = Volume * _fade * Mathf.Clamp01(left / EndFade);
         }
 

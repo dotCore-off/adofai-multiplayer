@@ -17,10 +17,12 @@ namespace TournoiDelom.UI
 
         private static readonly string[] Tips =
         {
-            "Clown", "Skulls", "Laugh", "Turtle: way too slow", "Chicken", "Throw tomatoes", "Salt", "Trash can", "Slow clap", "Boring"
+            "Clown", "Skulls", "Laugh", "Turtle: way too slow", "Chicken", "Throw tomatoes", "Salt", "Trash can", "Slow clap", "Boring", "Makes me sick"
         };
-        private static readonly float[] Durations = { 2.8f, 3.4f, 3.4f, 5f, 3f, 3.6f, 3.2f, 3f, 3.4f, 3.6f };
+        private static readonly float[] Durations = { 2.8f, 3.4f, 3.4f, 5f, 3f, 3.6f, 3.2f, 3f, 3.4f, 3.6f, 3.8f };
+        public static int Count => Tips.Length;
         private static readonly Color Juice = new Color(0.85f, 0.12f, 0.1f);
+        private static readonly Color[] Bile = { new Color(0.42f, 0.7f, 0.25f), new Color(0.55f, 0.79f, 0.3f), new Color(0.31f, 0.6f, 0.25f) };
 
         private sealed class Active
         {
@@ -54,9 +56,12 @@ namespace TournoiDelom.UI
 
         // ---- Envoi ----
 
+        /// <summary>Touche qui envoie cette emote : 1 à 0, puis V.</summary>
+        private static string KeyOf(int emote) => emote < 10 ? ((emote + 1) % 10).ToString() : "V";
+
         public static float BarWidth(float available) => Mathf.Min(BarCell, available / Tips.Length) * Tips.Length;
 
-        /// <summary>Rangée d'emotes à envoyer au joueur. Les touches 1 à 0 font la même chose quand <paramref name="keys"/> est vrai.</summary>
+        /// <summary>Rangée d'emotes à envoyer au joueur. Les touches 1 à 0 et V font la même chose quand <paramref name="keys"/> est vrai.</summary>
         public void DrawBar(Rect r, int playerId, bool keys)
         {
             Theme.Round(r, Theme.Fade(Theme.Panel, 0.88f));
@@ -69,20 +74,21 @@ namespace TournoiDelom.UI
                 float size = Mathf.Min(cell, r.height) * (hover ? 0.92f : 0.72f);
                 if (Event.current.type == EventType.Repaint)
                     GUI.DrawTexture(new Rect(slot.center.x - size / 2, slot.center.y - size / 2, size, size), TextureOf((Emote)i));
-                Theme.Tip(slot, keys ? Tips[i] + "  ·  key " + (i + 1) % 10 : Tips[i]);
+                Theme.Tip(slot, keys ? Tips[i] + "  ·  key " + KeyOf(i) : Tips[i]);
                 if (Theme.Clicked(slot)) Send(playerId, i);
             }
             if (keys) HandleKeys(playerId);
         }
 
-        /// <summary>Les dix emotes sur deux lignes. Renvoie celle qui vient d'être cliquée, ou -1.</summary>
+        /// <summary>Toutes les emotes sur deux lignes. Renvoie celle qui vient d'être cliquée, ou -1.</summary>
         public int DrawPicker(Rect r)
         {
             Theme.Round(r, Theme.Well);
-            float cell = r.width / 5, height = r.height / 2, size = Mathf.Min(cell, height) * 0.8f;
+            int columns = (Tips.Length + 1) / 2;
+            float cell = r.width / columns, height = r.height / 2, size = Mathf.Min(cell, height) * 0.8f;
             for (int i = 0; i < Tips.Length; i++)
             {
-                var slot = new Rect(r.x + i % 5 * cell, r.y + i / 5 * height, cell, height);
+                var slot = new Rect(r.x + i % columns * cell, r.y + i / columns * height, cell, height);
                 if (Event.current.type == EventType.Repaint)
                 {
                     if (slot.Contains(Event.current.mousePosition)) Theme.Round(slot, Theme.Hover);
@@ -100,8 +106,8 @@ namespace TournoiDelom.UI
             if (e.type != EventType.KeyDown || GUIUtility.keyboardControl != 0) return;
             int key = e.keyCode >= KeyCode.Alpha0 && e.keyCode <= KeyCode.Alpha9 ? e.keyCode - KeyCode.Alpha0
                 : e.keyCode >= KeyCode.Keypad0 && e.keyCode <= KeyCode.Keypad9 ? e.keyCode - KeyCode.Keypad0 : -1;
-            if (key < 0) return;
-            Send(playerId, (key + 9) % 10);
+            if (key < 0 && e.keyCode != KeyCode.V) return;
+            Send(playerId, key < 0 ? (int)Emote.Vomit : (key + 9) % 10);
             e.Use();
         }
 
@@ -216,7 +222,57 @@ namespace TournoiDelom.UI
                     }
                     break;
                 }
+                case Emote.Vomit: Vomit(r, texture, a.Seed, t, fade); break;
             }
+        }
+
+        /// <summary>Verdit, gonfle, puis arrose l'écran : le jet retombe, et quelques éclaboussures coulent sur la vitre.</summary>
+        private static void Vomit(Rect r, Texture texture, int seed, float t, float fade)
+        {
+            const float burst = 0.95f, jet = 1.7f, flight = 0.28f;
+            float h = r.height, size = h * 0.42f, since = t - burst;
+            bool spraying = since >= 0 && since < jet;
+            // Se balance en vomissant : le jet balaie l'écran.
+            float Sway(float at) => Mathf.Sin(at * 5) * Mathf.Clamp01(at * 4);
+            var center = new Vector2(r.center.x, r.y + h * 0.3f);
+            if (since < 0)
+            {
+                // Haut-le-cœur de plus en plus fort.
+                float nausea = Mathf.Clamp01(t / burst);
+                center.x += Mathf.Sin(t * 34) * h * 0.012f * nausea;
+                Sprite(r, Sprites.Get("sick"), center, size * Pop(t / 0.3f) * (1 + 0.14f * nausea * nausea), Mathf.Sin(t * 9) * 8 * nausea, 1);
+                return;
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float start = 0.1f + i * 0.22f, local = since - start;
+                if (local < 0) continue;
+                var target = new Vector2(r.x + r.width * (0.16f + 0.68f * (i % 2 * 0.5f + 0.5f * Noise(seed, i))), r.y + h * (0.2f + 0.46f * Noise(seed, i + 10)));
+                var color = Theme.Fade(Bile[i % Bile.Length], fade);
+                float diameter = h * (0.12f + 0.07f * Noise(seed, i + 20));
+                if (local >= flight)
+                {
+                    Splash(r, target, diameter, color, seed, i, local - flight);
+                    continue;
+                }
+                // Grossit en s'approchant de la vitre.
+                float p = local / flight;
+                var from = center + new Vector2(Sway(since - local) * h * 0.05f, size * 0.24f);
+                Blob(r, Vector2.Lerp(from, target, p) - new Vector2(0, Mathf.Sin(p * Mathf.PI) * h * 0.06f), diameter * (0.25f + 0.5f * p), color);
+            }
+            for (int i = 0; i < 120; i++)
+            {
+                float start = i * jet / 120, local = since - start;
+                if (local < 0) break;
+                float angle = Sway(start) * 0.5f + (Noise(seed, i + 300) - 0.5f) * 0.5f, speed = h * (0.35f + 0.25f * Noise(seed, i + 400));
+                var at = center + new Vector2(Sway(start) * h * 0.05f + (Noise(seed, i + 600) - 0.5f) * size * 0.3f + Mathf.Sin(angle) * speed * local, size * 0.24f + Mathf.Cos(angle) * speed * local + h * 0.9f * local * local);
+                float diameter = h * (0.045f + 0.055f * Noise(seed, i + 500)) * (1 + local * 0.8f);
+                Blob(r, at, diameter, Theme.Fade(Bile[i % Bile.Length], fade));
+            }
+            // Vidé : il rapetisse un peu et se redresse.
+            float shake = spraying ? Mathf.Sin(t * 45) * h * 0.008f : 0, recoil = spraying ? 1.14f : Mathf.Lerp(1.14f, 0.96f, (since - jet) / 0.2f);
+            float turn = spraying ? Sway(since) : Sway(jet) * Mathf.Clamp01(1 - (since - jet) / 0.3f);
+            Sprite(r, texture, center + new Vector2(turn * h * 0.03f + shake, 0), size * recoil, -turn * 12, fade);
         }
 
         /// <summary>Volée de tomates sur toute une zone, sans passer par une emote.</summary>
@@ -241,17 +297,23 @@ namespace TournoiDelom.UI
                 Sprite(r, texture, at, size * (1.5f - 0.5f * p), p * 540, 1);
                 return;
             }
-            float spread = Mathf.Min(1, (t - flight) / 0.08f), drip = Mathf.Min(h * 0.3f, (t - flight) * h * 0.1f);
-            var color = Theme.Fade(Juice, fade);
-            void Blob(float x, float y, float diameter)
-            {
-                if (Inside(r, new Vector2(x, y), diameter)) Theme.Disc(new Rect(x - diameter / 2, y - diameter / 2, diameter, diameter), color);
-            }
-            Blob(target.x, target.y, size * 0.95f * spread);
+            Splash(r, target, size, Theme.Fade(Juice, fade), seed, i, t - flight);
+        }
+
+        private static void Blob(Rect clip, Vector2 at, float diameter, Color color)
+        {
+            if (Inside(clip, at, diameter)) Theme.Disc(new Rect(at.x - diameter / 2, at.y - diameter / 2, diameter, diameter), color);
+        }
+
+        /// <summary>Tache qui s'étale d'un coup, puis coule.</summary>
+        private static void Splash(Rect r, Vector2 target, float size, Color color, int seed, int i, float t)
+        {
+            float spread = Mathf.Min(1, t / 0.08f), drip = Mathf.Min(r.height * 0.3f, t * r.height * 0.1f);
+            Blob(r, target, size * 0.95f * spread, color);
             for (int k = 0; k < 8; k++)
             {
                 float angle = (k + Noise(seed, i * 8 + k + 30)) * Mathf.PI / 4, distance = size * (0.45f + 0.35f * Noise(seed, i * 8 + k + 100)) * spread;
-                Blob(target.x + Mathf.Cos(angle) * distance, target.y + Mathf.Sin(angle) * distance, size * (0.14f + 0.22f * Noise(seed, i * 8 + k + 200)));
+                Blob(r, target + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance, size * (0.14f + 0.22f * Noise(seed, i * 8 + k + 200)), color);
             }
             for (int k = -1; k <= 1; k++)
             {
@@ -259,7 +321,7 @@ namespace TournoiDelom.UI
                 float bottom = Mathf.Min(target.y + size * 0.3f + length, r.yMax - width);
                 if (bottom <= target.y) continue;
                 Theme.Fill(new Rect(x - width / 2, target.y, width, bottom - target.y), color);
-                Blob(x, bottom, width * 1.5f);
+                Blob(r, new Vector2(x, bottom), width * 1.5f, color);
             }
         }
 

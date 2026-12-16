@@ -18,7 +18,7 @@ namespace TournoiDelom.Game
             ("tongue", "😜"), ("love", "😍"), ("kiss", "😘"), ("hug", "🤗"), ("cool", "😎"), ("nerd", "🤓"),
             ("party", "🥳"), ("angel", "😇"), ("smirk", "😏"), ("think", "🤔"), ("shush", "🤫"), ("eyeroll", "🙄"),
             ("yawn", "🥱"), ("sleep", "😴"), ("sad", "😢"), ("plead", "🥺"), ("cry", "😭"), ("scared", "😱"),
-            ("cold", "🥶"), ("hot", "🥵"), ("sick", "🤢"), ("dizzy", "😵"), ("mindblown", "🤯"), ("angry", "😡"),
+            ("cold", "🥶"), ("hot", "🥵"), ("sick", "🤢"), ("vomit", "🤮"), ("dizzy", "😵"), ("mindblown", "🤯"), ("angry", "😡"),
             ("devil", "😈"), ("salute", "🫡"), ("facepalm", "🤦"), ("shrug", "🤷"), ("clown", "🤡"), ("skull", "💀"),
             ("ghost", "👻"), ("alien", "👽"), ("robot", "🤖"), ("poop", "💩"), ("monkey", "🙈"), ("eyes", "👀"),
             ("yes", "👍"), ("no", "👎"), ("ok", "👌"), ("victory", "✌"), ("luck", "🤞"), ("clap", "👏"),

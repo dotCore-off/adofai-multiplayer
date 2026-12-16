@@ -36,8 +36,8 @@ namespace TournoiDelom.Protocol
 
     public enum Team { None, Red, Blue }
 
-    /// <summary>Moqueries envoyées par les spectateurs. L'ordre est celui des touches 1 à 0.</summary>
-    public enum Emote { Clown, Skull, Laugh, Turtle, Chicken, Tomato, Salt, Trash, Clap, Yawn }
+    /// <summary>Moqueries envoyées par les spectateurs. L'ordre est celui des touches 1 à 0, puis V. Une nouvelle s'ajoute à la fin : les anciennes versions l'ignorent.</summary>
+    public enum Emote { Clown, Skull, Laugh, Turtle, Chicken, Tomato, Salt, Trash, Clap, Yawn, Vomit }
 
     public enum RoomPhase { Lobby, Loading, Playing }
 

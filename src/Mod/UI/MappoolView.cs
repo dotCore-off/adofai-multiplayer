@@ -15,7 +15,7 @@ namespace TournoiDelom.UI
     /// </summary>
     internal sealed class MappoolView
     {
-        private const float Gap = 14, MinCardHeight = 66, MaxCardHeight = 112, MaxCardWidth = 600;
+        private const float Gap = 14, MinCardHeight = 66, TallCardHeight = 96, MaxCardHeight = 112, MaxCardWidth = 600;
         private const int MinColumns = 3, MaxColumns = 6;
         private const float SaveDelay = 1f;
 
@@ -31,7 +31,9 @@ namespace TournoiDelom.UI
         private sealed class Card
         {
             public PoolMap Map;
-            public string Title, Mapper, Label, Speed;
+            public string Title, Artist, Mapper, Label, Speed;
+            /// <summary>Artiste et auteur sur une seule ligne.</summary>
+            public string Credits => Artist.Length == 0 ? Mapper : Mapper.Length == 0 ? Artist : Artist + "  ·  " + Mapper;
         }
 
         private readonly Session _session;
@@ -214,7 +216,7 @@ namespace TournoiDelom.UI
                 : (map.Team == Team.Red ? Room.Red : Room.Blue).Name.ToUpperInvariant() + " PICKS";
             var color = map.Team == Team.None ? Theme.Gold : Theme.Of(map.Team);
             var item = _images.Get(map);
-            _pick.Draw(from, area.center, banner, color, card.Title, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Rating);
+            _pick.Draw(from, area.center, banner, color, card.Title, card.Artist, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Rating);
         }
 
         /// <summary>Trois colonnes, davantage si les lignes deviendraient trop basses.</summary>
@@ -228,8 +230,9 @@ namespace TournoiDelom.UI
             _rows = _pool.Rows(_columns).Select(row => row.Select(m => new Card
             {
                 Map = m,
-                Title = TitleOf(m),
-                Mapper = m.Map.Kind == MapKind.Official ? "Official level" : string.IsNullOrEmpty(m.Map.Author) ? "" : "map by " + m.Map.Author,
+                Title = MapLibrary.DisplayTitle(m.Map),
+                Artist = m.Map.Kind == MapKind.Official ? "" : m.Map.Artist ?? "",
+                Mapper = m.Map.Kind == MapKind.Official ? "Official level" : MapLibrary.Byline(m.Map),
                 Label = _pool.LabelOf(m),
                 Speed = Mathf.Approximately(m.Speed, 1) ? "" : Theme.Speed(m.Speed)
             }).ToList()).ToList();
@@ -263,9 +266,21 @@ namespace TournoiDelom.UI
                 Theme.Label(tag, card.Label, 20, new Color(1, 1, 1, banned ? 0.4f : 1), true, TextAnchor.MiddleCenter);
             }
 
-            float x = r.x + 20, w = r.width - tagWidth - 56, half = Mathf.Min(34, r.height / 2 - 4);
-            Theme.Label(new Rect(x, r.center.y - half, w, half), card.Title, 24, new Color(1, 1, 1, banned ? 0.45f : 1), true);
-            DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Mapper, item.Rating, card.Speed, current, banned ? 0.35f : 0.85f);
+            // Le titre a toujours sa ligne. L'artiste aussi, si la carte est assez haute : sinon il partage celle de l'auteur.
+            float x = r.x + 20, w = r.width - tagWidth - 56, alpha = banned ? 0.35f : 0.85f;
+            var bright = new Color(1, 1, 1, banned ? 0.45f : 1);
+            if (card.Artist.Length > 0 && card.Mapper.Length > 0 && r.height >= TallCardHeight)
+            {
+                Theme.Label(new Rect(x, r.center.y - 41, w, 32), card.Title, 24, bright, true);
+                Theme.Label(new Rect(x, r.center.y - 9, w, 25), card.Artist, 18, Theme.Fade(Theme.Text, alpha));
+                DrawDetails(new Rect(x, r.center.y + 16, w, 25), card.Mapper, item.Rating, card.Speed, current, alpha);
+            }
+            else
+            {
+                float half = Mathf.Min(34, r.height / 2 - 4);
+                Theme.Label(new Rect(x, r.center.y - half, w, half), card.Title, 24, bright, true);
+                DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Credits, item.Rating, card.Speed, current, alpha);
+            }
 
             if (map.State == PoolState.Available)
             {
@@ -277,7 +292,7 @@ namespace TournoiDelom.UI
             Theme.Outline(new Rect(r.x + 1.5f, r.y + 1.5f, r.width - 3, r.height - 3), border);
         }
 
-        /// <summary>« map by X | ★ 7 | x1.50 | IN THE ROOM », sans les parties inconnues.</summary>
+        /// <summary>« artiste · map by X | ★ 7 | x1.50 | IN THE ROOM », sans les parties inconnues.</summary>
         private static void DrawDetails(Rect r, string mapper, MapRating rating, string speed, bool current, float alpha)
         {
             const string inRoom = "IN THE ROOM";

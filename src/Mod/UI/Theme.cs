@@ -362,6 +362,13 @@ namespace TournoiDelom.UI
 
         public static float TextWidth(string text, int size, bool bold = false) => Measure(LabelStyle(size, bold, TextAnchor.MiddleLeft), text);
 
+        /// <summary>Plus grande taille, entre les deux, où le texte tient dans cette largeur.</summary>
+        public static int SizeToFit(string text, float width, int size, int min, bool bold)
+        {
+            while (size > min && TextWidth(text, size, bold) > width) size -= 2; // peu de tailles : la police garde chacune en mémoire
+            return size;
+        }
+
         /// <summary>Appelé des centaines de fois par image : ne doit rien allouer.</summary>
         private static float Measure(GUIStyle style, string text)
         {

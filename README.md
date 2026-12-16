@@ -72,7 +72,7 @@ The host can watch instead of playing. The map plays on their screen and replays
 |---|---|
 | Follow a player | Click their name, or use the arrow keys |
 | Show the full score table | Tab |
-| Send an emote to the player you follow | Click an emote, or use the keys 1 to 0 |
+| Send an emote to the player you follow | Click an emote, or use the keys 1 to 0, then V |
 
 The view runs about one second behind the players, so that their hits have time to arrive. Spectating never changes your own progress in the game.
 
@@ -130,7 +130,7 @@ The window is a web page that the game serves to this computer only. To keep it 
 
 ### Emotes
 
-Spectators can make fun of a player with ten animated emotes: tomatoes, a very slow turtle, a slow clap and more. In the tournament view, move the mouse over a player's screen, then click an emote. The keys 1 to 0 do the same for the screen under the mouse. The emote plays on the screen of that player, for every spectator and tournament client of the room. It also works between maps.
+Spectators can make fun of a player with eleven animated emotes: tomatoes, a very slow turtle, a slow clap, a face that throws up all over the screen and more. In the tournament view, move the mouse over a player's screen, then click an emote. The keys 1 to 0, then V, do the same for the screen under the mouse. The emote plays on the screen of that player, for every spectator and tournament client of the room. It also works between maps.
 
 The target sees the emotes only once their map is over, so that nothing disturbs their game. Players who want them live, in a corner of the screen, can turn this on with the gear button of the multiplayer menu.
 
@@ -156,10 +156,11 @@ The pool and its picks and bans are saved in `Mappool.json`, in the folder of th
 
 ### Showcase
 
-The third scene presents a map between two matches: a big screen plays it in autoplay with the rules of the room (speed, judgement...), with its progress above, and its picture, its numbers and its place in the mappool below.
+The third scene presents a map between two matches, with its picture, its numbers, its place in the mappool and the preview of its song. Then **Play map** plays it on a big screen in autoplay, with the rules of the room (speed, judgement...) and its progress above.
 
-- It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool shows another one, and **Stop** goes back to a still picture.
-- The **Show** button next to each map in the stream window, and the **Showcase** tool of the mappool scene, play a map from any scene.
+- It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool selects another one and plays its preview. **Stop** goes back from the autoplay to the preview.
+- Official levels have no preview, and the preview follows the **map music** button.
+- The **Show** button next to each map in the stream window, and the **Showcase** tool of the mappool scene, select a map from any scene. It starts only once you click **Play map**.
 - A map shown here is not put in the room, so it is not marked as picked and the players don't load it. It is downloaded first if needed.
 - The showcase stops as soon as the host starts the match, and the view returns to the player screens.
 

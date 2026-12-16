@@ -47,7 +47,7 @@ button.sure { background: var(--bad); color: #10131f; }
 .red { --c: var(--red); } .blue { --c: var(--blue); } .none { --c: var(--muted); }
 .player { background: var(--well); border-radius: 8px; padding: 8px 10px; border-left: 4px solid var(--c); }
 .player:hover { background: #141a30; }
-.emotes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; }
+.emotes { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin-top: 6px; }
 .emotes button { padding: 3px; min-height: 0; background: none; border-color: transparent; display: flex; justify-content: center; }
 .emotes img { width: 100%; max-width: 34px; display: block; transition: transform .08s; }
 .emotes button:hover img { transform: scale(1.18); }
@@ -98,7 +98,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
     <div class="seg" id="scene">
       <button data-do="scene" data-scene="Match" title="Shortcut: M">Match</button>
       <button data-do="scene" data-scene="Mappool" title="Shortcut: M">Mappool</button>
-      <button data-do="scene" data-scene="Showcase" title="One big screen that plays a map in autoplay with the rules of the room">Showcase</button>
+      <button data-do="scene" data-scene="Showcase" title="One big screen that presents a map, then plays it in autoplay with the rules of the room">Showcase</button>
     </div>
     <div class="row wrap" id="teams"></div>
     <div class="row"><div class="grow cut" id="map"></div><button data-do="roulette" id="spin" class="main" title="Picks a random map among the available ones of the mappool. Tiebreakers are left out.">Surprise!</button></div>
@@ -115,7 +115,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
     <div id="showPool"></div>
   </section>
   <section>
-    <div class="row"><h2>Emotes</h2><span class="muted small">Click, or point at a player and press 1 to 0</span></div>
+    <div class="row"><h2>Emotes</h2><span class="muted small">Click, or point at a player and press 1 to 0, or V</span></div>
     <div id="players" class="row" style="flex-direction:column;align-items:stretch"></div>
   </section>
   <section>
@@ -143,7 +143,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
       <div class="step"><button data-do="delay" data-d="-1" aria-label="Shorter">−</button><output id="delay"></output><button data-do="delay" data-d="1" aria-label="Longer">+</button></div>
     </div>
     <div class="row wrap">
-      <span class="grow" title="Plays the song of the map in the room between two matches">Map music while waiting</span>
+      <span class="grow" title="Plays the song of the map in the room between two matches, or of the map selected in the Showcase scene">Map music while waiting</span>
       <div class="seg" id="music" style="width:140px"><button data-do="music" data-on="0">Off</button><button data-do="music" data-on="1">On</button></div>
     </div>
     <div class="row wrap">
@@ -157,10 +157,11 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
 </template>
 <script>
 'use strict';
-const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn'];
-const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring'];
+const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn', 'vomit'];
+const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring', 'Makes me sick'];
+const KEYS = '1234567890v';
 // Les mêmes que dans le jeu (Emojis.cs), dans le même ordre.
-const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail', 'tomb', 'pirate', 'moai', 'chains', 'lick', 'pregnant', 'israel', 'wilted', 'swords', 'nuclear'];
+const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'vomit', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail', 'tomb', 'pirate', 'moai', 'chains', 'lick', 'pregnant', 'israel', 'wilted', 'swords', 'nuclear'];
 const $ = id => document.getElementById(id);
 const seen = {};
 let state = null, hovered = 0, noticeTimer = 0;
@@ -199,7 +200,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input') || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !state) return;
   if (e.key.toLowerCase() === 'm') send({ do: 'scene', scene: state.scene === 'Mappool' ? 'Match' : 'Mappool' });
-  else if (/^[0-9]$/.test(e.key) && hovered) send({ do: 'emote', player: hovered, emote: (+e.key + 9) % 10 });
+  else if (e.key.length === 1 && KEYS.includes(e.key.toLowerCase()) && hovered) send({ do: 'emote', player: hovered, emote: KEYS.indexOf(e.key.toLowerCase()) });
 });
 
 function showOff(title, text, canStart) {
@@ -274,7 +275,8 @@ function render(s) {
   $('showcase').hidden = s.scene !== 'Showcase';
   $('showStatus').textContent = s.showcase.status;
   $('showMap').textContent = s.showcase.map || 'No map to show yet';
-  $('showPlay').textContent = s.showcase.active ? 'Stop' : 'Play';
+  $('showPlay').textContent = s.showcase.active ? 'Stop' : 'Play map';
+  $('showPlay').className = s.showcase.active ? 'grow' : 'grow go';
   $('showPlay').disabled = !s.showcase.canPlay;
   $('showPrevious').disabled = $('showNext').disabled = !s.showcase.canShow || s.pool.length < 2;
   when('showPool', [s.pool.map(m => [m.id, m.label, m.title, m.color, m.state]), s.showcase.id, s.showcase.canShow], ([maps, current, can]) => {
@@ -323,7 +325,7 @@ function players(list) {
         el('div', { className: 'row' }, el('b', { className: 'cut' }), el('span', { className: 'small cut grow' }),
           el('button', { textContent: 'Show another', title: 'Replace this player on the stream with the next one of the same side', data: { do: 'swap', player: p.id } })),
         el('div', { className: 'emotes' }, ...EMOTES.map((name, n) =>
-          el('button', { title: TIPS[n] + '  (' + (n + 1) % 10 + ')', data: { do: 'emote', player: p.id, emote: n } }, el('img', { src: name + '.png', alt: TIPS[n] })))));
+          el('button', { title: TIPS[n] + '  (' + KEYS[n].toUpperCase() + ')', data: { do: 'emote', player: p.id, emote: n } }, el('img', { src: name + '.png', alt: TIPS[n] })))));
       row.addEventListener('mouseenter', () => hovered = p.id);
       row.addEventListener('mouseleave', () => hovered = 0);
       box.append(row);
@@ -356,7 +358,7 @@ function pool([maps, host, names, canRoom, canShow]) {
       const by = names && m.team !== 'None' ? ' by ' + names[m.team === 'Red' ? 0 : 1] : '';
       row.append(el('span', { className: 'chip cut', textContent: m.state + by }), act('Clear', 'Make it available again', 'Clear'));
     }
-    row.append(act('Show', 'Play this map in the Showcase scene. It is not put in the room.', 'Show', { disabled: !canShow }));
+    row.append(act('Show', 'Select this map in the Showcase scene and play its preview. It is not put in the room.', 'Show', { disabled: !canShow }));
     if (host && !m.current) row.append(act('To room', 'Put this map in the room. It is downloaded first if needed.', 'Room', { disabled: !canRoom }));
     return row;
   }) : [el('div', { className: 'muted', textContent: 'The mappool is empty. Click "Edit in the game" to add maps.' })]));

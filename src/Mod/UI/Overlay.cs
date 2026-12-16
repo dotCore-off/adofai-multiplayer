@@ -132,9 +132,9 @@ namespace TournoiDelom.UI
 
             if (CapturesInput != (_blocker != null)) ToggleBlocker(CapturesInput);
             _details.Update(_session.Room?.Map, _maps.LevelPath, _maps.Status != MapStatus.Unknown && _maps.Status != MapStatus.Checking, _match.IsReplaying && !_match.IsShowcasing);
-            UpdateMusic();
             bool tournament = ShowsTournament;
             if (_session.Room != null) _tournament.UpdateShowcase(tournament);
+            UpdateMusic(); // après la map présentée : c'est peut-être son extrait, et il se tait dès qu'elle est lancée
             if (tournament) _tournament.Update();
             _tournament.UpdatePanel(tournament);
             if (CapturesInput) Cursor.visible = !tournament || _tournament.ShowsControls || _debug.IsVisible;
@@ -146,10 +146,16 @@ namespace TournoiDelom.UI
             var room = _session.Room;
             if (_match.OwnsLevel) _sounds.Release();
             bool view = ShowsTournament;
-            // La vue tournoi reste affichée après une partie : ses résultats n'y sont plus montrés une fois la map suivante choisie.
-            bool results = _session.Results is MatchResults last && !(view && last.Map?.Key != room?.Map?.Key);
-            bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && !results && !_match.OwnsLevel && (!view || _tournament.PlaysMapMusic) && !_roulette.IsActive;
-            _sounds.Update(waiting && Main.Settings.MapMusic ? _details.SongPath : null, _details.PreviewStart, room?.Settings.Speed ?? 1);
+            // La vue tournoi reste affichée après une partie : ses résultats n'y sont plus montrés une fois la map suivante choisie, ni dans la scène « Showcase ».
+            bool results = _session.Results is MatchResults last && !(view && (_tournament.IsShowcase || last.Map?.Key != room?.Map?.Key));
+            bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && !results && !_match.OwnsLevel && !_roulette.IsActive && Main.Settings.MapMusic;
+            if (!waiting)
+            {
+                _sounds.Update(null, 0, 1);
+                return;
+            }
+            var (details, speed) = view ? _tournament.MapMusic : (_details, room.Settings.Speed);
+            _sounds.Update(details.SongPath, details.PreviewStart, speed);
         }
 
         /// <summary>Une fois l'image entièrement dessinée.</summary>

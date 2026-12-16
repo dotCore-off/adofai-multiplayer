@@ -163,6 +163,13 @@ namespace TournoiDelom.Game
             return map.Kind == MapKind.Official && IsOfficialPlayable(map.Id) ? OfficialTitle(map.Id) : map.Title;
         }
 
+        /// <summary>« map by X », ou vide.</summary>
+        public static string Byline(MapInfo map) => string.IsNullOrEmpty(map.Author) ? "" : "map by " + map.Author;
+
+        /// <summary>Artiste, puis auteur de la map : une ligne chacun, pour ne pas les couper. Sans les inconnus.</summary>
+        public static string[] Credits(MapInfo map) => map.Kind == MapKind.Official ? new[] { "Official level" }
+            : new[] { map.Artist, Byline(map) }.Where(s => !string.IsNullOrEmpty(s)).ToArray();
+
         internal static MapInfo TryRead(string dir, ulong workshopId) => TryRead(dir, workshopId, out _);
 
         private static MapInfo TryRead(string dir, ulong workshopId, out MapRating rating)

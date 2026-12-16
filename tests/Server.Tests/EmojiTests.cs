@@ -40,6 +40,17 @@ public class EmojiTests
     }
 
     [Fact]
+    public void La_fenetre_de_stream_connait_toutes_les_emotes()
+    {
+        var names = Enum.GetNames<TournoiDelom.Protocol.Emote>().Select(n => n.ToLowerInvariant()).ToList();
+        string page = File.ReadAllText(Path.Combine(Root(), "UI", "Panel", "index.html"));
+        Assert.Contains("const EMOTES = [" + string.Join(", ", names.Select(n => "'" + n + "'")) + "];", page);
+        Assert.Contains($"repeat({names.Count}, 1fr)", page);
+        Assert.Equal(names.Count, System.Text.RegularExpressions.Regex.Match(page, "const KEYS = '(\\w+)'").Groups[1].Length);
+        Assert.All(names, n => Assert.True(File.Exists(Path.Combine(Root(), "UI", "Emotes", n + ".png")), n));
+    }
+
+    [Fact]
     public void La_fenetre_de_stream_connait_les_memes()
     {
         string page = File.ReadAllText(Path.Combine(Root(), "UI", "Panel", "index.html"));

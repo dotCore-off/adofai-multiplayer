@@ -75,7 +75,7 @@ namespace TournoiDelom.UI
         public const string RatingRange = "Difficulty according to the Workshop, out of 10. You see the exact number once the map is downloaded.";
         public const string MakeHost = "Makes this player the new host. You stay in the room.";
         public const string MakeHostConfirm = "Click again to confirm.";
-        public const string MapMusic = "Plays the song of the selected map while you wait in the room or in the tournament view. Only you hear the change.";
+        public const string MapMusic = "Plays the song of the selected map while you wait in the room or in the tournament view, Showcase scene included. Only you hear the change.";
         public const string Invite = "Click to copy an invite, then send it to your friends. Once they copy it, their game offers to join this room.";
         public const string Roulette = "Picks a random map among your installed Workshop maps. Everyone sees the roulette spin.";
         public const string PoolRoulette = "Picks a random map among the available ones and puts it in the room. Tiebreakers are left out. Everyone sees the roulette spin.";
@@ -100,9 +100,10 @@ namespace TournoiDelom.UI
         {
             "One screen per player. Press M to switch with the mappool.",
             "The maps of the tournament, with picks and bans. Press M to switch with the match.",
-            "One big screen that plays a map in autoplay with the rules of the room, with its details and its place in the mappool. Only between two matches."
+            "One big screen that presents a map with its song, then plays it in autoplay with the rules of the room. Only between two matches."
         };
-        public const string ShowcaseMap = "Click to show this map. It is not put in the room, so it is not marked as picked.";
+        public const string ShowcaseMap = "Click to select this map and hear its preview. It is not put in the room, so it is not marked as picked.";
+        public const string ShowcasePlay = "Plays the selected map in autoplay, or goes back to its preview.";
 
         public const string StartMatch = "Starts the match once every player is ready and the tournament view has the map.";
         public const string ForceStart = "Starts without waiting for anyone. Players who don't have the map stay out of this match and follow the scores.";

@@ -34,7 +34,7 @@ namespace TournoiDelom.UI
         public void Stop() => Map = null;
 
         /// <param name="from">Carte dans le pool.</param>
-        public void Draw(Rect from, Vector2 center, string banner, Color color, string title, string mapper, string label, Color category, Texture image, MapRating rating)
+        public void Draw(Rect from, Vector2 center, string banner, Color color, string title, string artist, string mapper, string label, Color category, Texture image, MapRating rating)
         {
             float t = Age;
             if (t >= CloseAt + CloseSeconds) Stop();
@@ -67,7 +67,10 @@ namespace TournoiDelom.UI
             float bottom = r.yMax - 34;
             const float tag = 120;
             float text = Width - 80 - (label.Length > 0 ? tag + 24 : 0);
-            Theme.Label(new Rect(r.x + 40, bottom - 104, text, 60), title, 44, Color.white, true);
+            bool both = artist.Length > 0 && mapper.Length > 0;
+            Theme.Label(new Rect(r.x + 40, bottom - (both ? 132 : 104), text, 58), title, Theme.SizeToFit(title, text, 44, 32, true), Color.white, true);
+            if (both) Theme.Label(new Rect(r.x + 40, bottom - 74, text, 34), artist, 26, Theme.Text);
+            else if (mapper.Length == 0) mapper = artist;
             float x = r.x + 40;
             if (mapper.Length > 0)
             {

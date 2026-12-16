@@ -9,7 +9,7 @@ using UnityEngine;
 namespace TournoiDelom.UI
 {
     /// <summary>
-    /// Scène « Showcase » : un grand écran joue une map en autoplay, avec sa progression au-dessus et,
+    /// Scène « Showcase » : un grand écran présente une map, puis la joue en autoplay, avec sa progression au-dessus et,
     /// en bas, sa fiche, ses chiffres et sa place dans le mappool.
     /// </summary>
     internal sealed partial class TournamentView
@@ -93,12 +93,13 @@ namespace TournoiDelom.UI
                 return;
             }
             Theme.Fill(r, Theme.Panel);
+            string text = ShowcaseText();
             if (_showcase.Details.Image != null && Event.current.type == EventType.Repaint)
             {
                 GUI.DrawTexture(r, _showcase.Details.Image, ScaleMode.ScaleAndCrop, false);
-                Theme.Fill(r, new Color(0.03f, 0.04f, 0.08f, 0.55f));
+                if (text != null) Theme.Fill(r, new Color(0.03f, 0.04f, 0.08f, 0.55f)); // sinon l'image est montrée telle quelle
             }
-            if (ShowcaseText() is string text) Theme.Label(r, text, 40, Theme.Text, true, TextAnchor.MiddleCenter);
+            if (text != null) Theme.Label(r, text, 40, Theme.Text, true, TextAnchor.MiddleCenter);
         }
 
         /// <summary>Ce qui s'affiche à la place de l'image, ou null.</summary>
@@ -141,10 +142,13 @@ namespace TournoiDelom.UI
                 Theme.Label(tag, place.Label, 26, Color.white, true, TextAnchor.MiddleCenter);
                 w -= width + 20;
             }
-            string credits = Credits(map);
-            float top = r.center.y - (credits.Length > 0 ? 46 : 27);
-            Theme.Label(new Rect(x, top, w, 54), MapLibrary.DisplayTitle(map), 40, Theme.Text, true);
-            Theme.Label(new Rect(x, top + 56, w, 34), credits, 24, Theme.Text);
+            const float titleHeight = 54, creditHeight = 33;
+            var credits = MapLibrary.Credits(map);
+            string title = MapLibrary.DisplayTitle(map);
+            float top = r.center.y - (titleHeight + credits.Length * creditHeight) / 2;
+            Theme.Label(new Rect(x, top, w, titleHeight), title, Theme.SizeToFit(title, w, 40, 28, true), Theme.Text, true);
+            for (int i = 0; i < credits.Length; i++)
+                Theme.Label(new Rect(x, top + titleHeight + i * creditHeight, w, creditHeight), credits[i], 24, Theme.Text);
         }
 
         /// <summary>Toujours à la même place : la durée n'est connue qu'une fois la map chargée.</summary>
@@ -202,7 +206,7 @@ namespace TournoiDelom.UI
                 Theme.Label(cell, label, text, current ? dark : Theme.Fade(color, alpha), true, TextAnchor.MiddleCenter);
                 if (!interactive) continue;
                 Theme.Tip(cell, Help.ShowcaseMap);
-                if (Theme.Clicked(cell) && !(current && _showcase.IsActive)) _showcase.Show(map.Map);
+                if (Theme.Clicked(cell) && _showcase.CanShow) _showcase.Select(map.Map);
             }
         }
 
@@ -218,13 +222,15 @@ namespace TournoiDelom.UI
             x += ScenesWidth + 18;
             bool several = Labels().Count > 1;
             if (Theme.Button(new Rect(x, y, 130, 48), "Previous", Theme.Line, several && _showcase.CanShow, 19)) ShowNeighbour(-1);
-            if (Theme.Button(new Rect(x + 140, y, 130, 48), _showcase.IsActive ? "Stop" : "Play", _showcase.IsActive ? Theme.Fire : Theme.Good, _showcase.CanPlay, 19)) TogglePlaying();
+            var play = new Rect(x + 140, y, 130, 48);
+            Theme.Tip(play, Help.ShowcasePlay);
+            if (Theme.Button(play, _showcase.IsActive ? "Stop" : "Play map", _showcase.IsActive ? Theme.Fire : Theme.Good, _showcase.CanPlay, 19)) TogglePlaying();
             if (Theme.Button(new Rect(x + 280, y, 130, 48), "Next", Theme.Line, several && _showcase.CanShow, 19)) ShowNeighbour(1);
             DrawStreamBar(r);
             DrawRoomButton(new Rect(r.xMax - 206, y, 190, 48));
         }
 
-        /// <summary>Joue une map, en passant d'abord à la scène « Showcase » s'il le faut.</summary>
+        /// <summary>Présente une map, en passant d'abord à la scène « Showcase » s'il le faut.</summary>
         private void ShowInShowcase(MapInfo map)
         {
             if (!_showcase.CanShow)
@@ -235,7 +241,7 @@ namespace TournoiDelom.UI
             if (Hidden) ShowRequested?.Invoke(); // demandé depuis la fenêtre pendant que le jeu montre les réglages
             if (_scene == Scene.Showcase && _wantedScene == Scene.Showcase)
             {
-                _showcase.Show(map);
+                _showcase.Select(map);
                 return;
             }
             _chosen = map;
@@ -262,7 +268,7 @@ namespace TournoiDelom.UI
             int at = labels.FindIndex(l => l.Map.Is(_showcase.Map));
             // Une map hors du pool n'a pas de voisine : on entre dans le pool par un bout.
             int next = at < 0 ? step > 0 ? 0 : labels.Count - 1 : (at + step + labels.Count) % labels.Count;
-            _showcase.Show(labels[next].Map.Map);
+            _showcase.Select(labels[next].Map.Map);
         }
 
         /// <summary>État de la scène pour la fenêtre de stream.</summary>
@@ -270,7 +276,7 @@ namespace TournoiDelom.UI
         {
             map = _showcase.Map == null ? null : MapLibrary.DisplayTitle(_showcase.Map),
             id = Labels().Find(l => l.Map.Is(_showcase.Map)).Map?.Uid,
-            status = ShowcaseText() ?? (_showcase.IsPlaying ? "Playing" : "Stopped"),
+            status = ShowcaseText() ?? (_showcase.IsPlaying ? "Playing" : "Ready to play"),
             active = _showcase.IsActive,
             canPlay = _showcase.CanPlay,
             canShow = _showcase.CanShow

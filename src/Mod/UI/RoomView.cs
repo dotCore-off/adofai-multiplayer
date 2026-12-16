@@ -257,8 +257,13 @@ namespace TournoiDelom.UI
             float x = r.x + 28, w = r.width - 56;
             Theme.Label(new Rect(x, r.y + 16, w, 30), "Map", 20, soft);
             Theme.Rating(new Rect(x + 56, r.y + 16, 120, 30), _details.Rating);
-            Theme.Label(new Rect(x, r.y + 48, w, 44), MapLibrary.DisplayTitle(room.Map), 32, room.Map == null ? Theme.Muted : Theme.Text, true);
-            if (room.Map != null) Theme.Label(new Rect(x, r.y + 94, w, 30), Subtitle(room.Map), 20, soft);
+            string title = MapLibrary.DisplayTitle(room.Map);
+            Theme.Label(new Rect(x, r.y + 45, w, 42), title, Theme.SizeToFit(title, w, 32, 24, true), room.Map == null ? Theme.Muted : Theme.Text, true);
+            if (room.Map != null)
+            {
+                var credits = MapLibrary.Credits(room.Map);
+                for (int i = 0; i < credits.Length; i++) Theme.Label(new Rect(x, r.y + 87 + i * 26, w, 26), credits[i], 20, soft);
+            }
             if (_details.SongPath != null) DrawMusicButton(new Rect(r.xMax - 28 - 44, r.y + 12, 44, 36));
 
             if (_session.IsHost)
@@ -272,7 +277,7 @@ namespace TournoiDelom.UI
                 if (room.Map != null && _maps.Status != MapStatus.Ready)
                 {
                     var (hostText, hostColor) = LocalMapStatus(room);
-                    Theme.Label(new Rect(x, r.y + 124, w, 30), hostText, 20, hostColor);
+                    Theme.Label(new Rect(x, r.y + 139, w, 26), hostText, 20, hostColor);
                 }
                 var surprise = new Rect(button.xMax - 170, button.y, 170, button.height);
                 Theme.Tip(surprise, Help.Roulette);
@@ -316,7 +321,7 @@ namespace TournoiDelom.UI
         internal static string Subtitle(MapInfo map)
         {
             if (map.Kind == MapKind.Official) return "Official level";
-            var parts = new[] { map.Artist, string.IsNullOrEmpty(map.Author) ? null : "map by " + map.Author, map.WorkshopId == 0 ? "local" : "Workshop" };
+            var parts = new[] { map.Artist, MapLibrary.Byline(map), map.WorkshopId == 0 ? "local" : "Workshop" };
             return string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
         }
 
