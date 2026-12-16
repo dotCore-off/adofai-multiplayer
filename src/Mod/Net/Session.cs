@@ -34,7 +34,7 @@ namespace TournoiDelom.Net
     /// <summary>Ce que le client sait du serveur : connexion, room, scores, résultats. Thread principal uniquement.</summary>
     public sealed class Session
     {
-        private const int MaxChatLines = 100;
+        internal const int MaxChatLines = 100;
 
         private NetClient _net;
         // Outil de debug : un faux serveur prend la place de la connexion.
@@ -45,6 +45,8 @@ namespace TournoiDelom.Net
         public bool IsConnecting => _net != null && PlayerId == 0;
         public bool IsConnected => _net != null && PlayerId != 0;
         public int PlayerId { get; private set; }
+        /// <summary>Faux avec un serveur plus ancien que le mod.</summary>
+        public bool CanSetHost { get; private set; }
         public string PlayerName { get; private set; }
         /// <summary>Adresse du serveur de la connexion en cours.</summary>
         public string Address { get; private set; }
@@ -125,6 +127,7 @@ namespace TournoiDelom.Net
             Disconnect();
             _demo = server;
             PlayerId = DemoServer.PlayerId;
+            CanSetHost = true;
             PlayerName = "You";
             Address = GameServer.Address;
         }
@@ -153,6 +156,7 @@ namespace TournoiDelom.Net
                 case Welcome m:
                     PlayerId = m.PlayerId;
                     PlayerName = m.Name;
+                    CanSetHost = m.CanSetHost;
                     Send(new ListRooms());
                     break;
                 case ServerError m:

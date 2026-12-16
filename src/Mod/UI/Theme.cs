@@ -175,6 +175,15 @@ namespace TournoiDelom.UI
             if (Event.current.type == EventType.Repaint) GUI.DrawTexture(r, image, ScaleMode.ScaleAndCrop, true, 0, Color.white, 0, 10);
         }
 
+        /// <summary>Image de la map en fond de panneau, assombrie pour que le texte reste lisible.</summary>
+        public static void Cover(Rect r, Texture image)
+        {
+            if (image == null) return;
+            Picture(r, image);
+            Round(r, new Color(0.03f, 0.04f, 0.08f, 0.7f));
+            Outline(r, new Color(1, 1, 1, 0.2f));
+        }
+
         /// <summary>Grande lueur ronde, pour les fonds.</summary>
         /// <param name="inside">Elle ne déborde pas du panneau opaque qui la porte : permise même sur fond vert.</param>
         public static void Glow(Vector2 center, float radius, Color color, bool inside = false)
@@ -221,9 +230,9 @@ namespace TournoiDelom.UI
 
         // ---- Icônes ----
 
-        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check }
+        public enum Symbol { Up, Down, Left, Right, Cross, Star, Copy, Check, Crown, Sound, Muted }
 
-        private static readonly Texture2D[] Icons = new Texture2D[8];
+        private static readonly Texture2D[] Icons = new Texture2D[11];
 
         public static void Icon(Rect r, Symbol symbol, Color color)
         {
@@ -267,8 +276,32 @@ namespace TournoiDelom.UI
                     // Deux feuilles : celle de derrière s'arrête avant celle de devant.
                     float front = Box(24, 25, 17, 20), back = Box(40, 39, 17, 20);
                     return Mathf.Min(Mathf.Abs(front + 2.5f) - 2.5f, Mathf.Max(Mathf.Abs(back + 2.5f) - 2.5f, 4 - front));
+                case Symbol.Crown:
+                    return Mathf.Min(Box(32, 14, 22, 6), Shape(x, y, 10, 25, 7, 48, 21, 37, 32, 55, 43, 37, 57, 48, 54, 25) - 1.5f);
+                case Symbol.Sound:
+                case Symbol.Muted:
+                    float speaker = Shape(x, y, 7, 24, 7, 40, 17, 40, 31, 53, 31, 11, 17, 24) - 1.5f;
+                    if (symbol == Symbol.Muted) return Mathf.Min(speaker, Mathf.Min(Segment(42, 24, 57, 40), Segment(42, 40, 57, 24)) + 1.5f);
+                    // Deux arcs, ouverts d'un quart de tour vers la droite.
+                    float away = new Vector2(x - 30, y - 32).magnitude, wedge = (Mathf.Abs(y - 32) - (x - 30)) * 0.7f;
+                    return Mathf.Min(speaker, Mathf.Max(Mathf.Min(Mathf.Abs(away - 14), Mathf.Abs(away - 25)) - 3, wedge));
                 default: return StarDistance(new Vector2(x - 32, y - 29.3f), 29, 0.48f);
             }
+        }
+
+        /// <summary>Polygone quelconque, donné par ses sommets x, y, x, y…</summary>
+        private static float Shape(float x, float y, params float[] points)
+        {
+            var p = new Vector2(x, y);
+            float distance = float.MaxValue;
+            bool inside = false;
+            for (int i = 0, j = points.Length - 2; i < points.Length; j = i, i += 2)
+            {
+                Vector2 a = new Vector2(points[i], points[i + 1]), b = new Vector2(points[j], points[j + 1]), edge = b - a;
+                distance = Mathf.Min(distance, (p - a - edge * Mathf.Clamp01(Vector2.Dot(p - a, edge) / edge.sqrMagnitude)).magnitude);
+                if (a.y > y != b.y > y && x < a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x)) inside = !inside;
+            }
+            return inside ? -distance : distance;
         }
 
         /// <summary>Étoile à cinq branches : le plan est replié sur une seule demi-branche.</summary>
@@ -375,6 +408,18 @@ namespace TournoiDelom.UI
             Round(r, Fade(Panel, 0.97f));
             Outline(r, Ice);
             Paragraph(new Rect(r.x + 18, r.y + 14, w, h), _tip, Text);
+        }
+
+        // ---- Listes ----
+
+        /// <summary>
+        /// Zone défilante, à fermer avec GUI.EndScrollView. La barre de défilement se loge dans la marge du panneau, à droite :
+        /// les lignes ont toute la largeur demandée, et restent alignées avec le reste.
+        /// </summary>
+        public static void BeginList(Rect r, ref Vector2 scroll, float height)
+        {
+            const float bar = 16; // barre de l'IMGUI et son écart
+            scroll = GUI.BeginScrollView(new Rect(r.x, r.y, r.width + bar, r.height), scroll, new Rect(0, 0, r.width - 1, height));
         }
 
         // ---- Contrôles ----
@@ -493,7 +538,7 @@ namespace TournoiDelom.UI
         public static bool IconButton(Rect r, Symbol symbol, Color color, bool enabled = true)
         {
             bool clicked = Button(r, "", color, enabled);
-            Icon(Centered(r, 20, 20), symbol, enabled ? Text : Muted);
+            Icon(Centered(r, 20, 20), symbol, !enabled ? Muted : color.grayscale > 0.65f ? Hex(0x10131F) : Text);
             return clicked;
         }
 

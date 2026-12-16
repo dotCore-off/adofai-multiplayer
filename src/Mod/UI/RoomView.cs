@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TournoiDelom.Game;
+using TournoiDelom.Game.Tournament;
 using TournoiDelom.Net;
 using TournoiDelom.Protocol;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace TournoiDelom.UI
         private readonly MapRoulette _roulette;
         private readonly InviteView _invites;
         private readonly ChatView _chat;
+        private readonly MapDetails _details;
         private readonly MatchRunner _match;
         private readonly Action _openTournament;
 
@@ -40,8 +42,11 @@ namespace TournoiDelom.UI
         private readonly string[] _teamNames = new string[2];
         private float _sendNamesAt = float.MaxValue;
         private float _copiedUntil;
+        // Nouvel host proposé, en attente du clic de confirmation.
+        private int _nextHost;
+        private float _nextHostUntil;
 
-        public RoomView(Session session, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, ChatView chat, MatchRunner match, InviteView invites, Action openTournament)
+        public RoomView(Session session, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, ChatView chat, MapDetails details, MatchRunner match, InviteView invites, Action openTournament)
         {
             _roulette = roulette;
             _invites = invites;
@@ -51,6 +56,7 @@ namespace TournoiDelom.UI
             _maps = maps;
             _workshop = workshop;
             _chat = chat;
+            _details = details;
             workshop.Selected += () => _picking = false;
         }
 
@@ -115,38 +121,64 @@ namespace TournoiDelom.UI
 
         private void DrawPlayers(Rect r, RoomInfo room)
         {
+            const float margin = 24; // la même pour le titre, les équipes et les lignes
             Theme.Glass(r);
-            bool teams = room.Settings.Teams;
-            Theme.Label(new Rect(r.x + 28, r.y + 16, 220, 40), $"Players  {room.Members.Count(m => !m.IsTournament)} / {room.MaxPlayers}", 26, Theme.Text, true);
-            if (teams) DrawTeams(new Rect(r.x + 250, r.y + 12, r.width - 274, 46), room);
+            bool teams = room.Settings.Teams, host = _session.IsHost;
+            Theme.Label(new Rect(r.x + margin, r.y + 16, 220, 40), $"Players  {room.Members.Count(m => !m.IsTournament)} / {room.MaxPlayers}", 26, Theme.Text, true);
+            if (teams) DrawTeams(new Rect(r.x + 250, r.y + 12, r.width - 250 - margin, 46), room);
             var members = teams ? room.Members.OrderBy(m => m.IsSpectator).ThenBy(m => m.Team).ToList() : room.Members;
-            var view = new Rect(r.x + 16, r.y + 68, r.width - 32, r.height - 84);
-            _playersScroll = GUI.BeginScrollView(view, _playersScroll, new Rect(0, 0, view.width - 20, room.Members.Count * RowHeight));
+            var view = new Rect(r.x + margin, r.y + 76, r.width - 2 * margin, r.height - 92);
+            Theme.BeginList(view, ref _playersScroll, room.Members.Count * RowHeight - 8);
             for (int i = 0; i < members.Count; i++)
             {
                 var m = members[i];
-                var row = new Rect(0, i * RowHeight, view.width - 20, RowHeight - 8);
+                var row = new Rect(0, i * RowHeight, view.width, RowHeight - 8);
                 Theme.Round(row, Theme.Well);
                 Theme.Fill(new Rect(row.x + 14, row.y + 14, 5, row.height - 28), m.IsReady ? Theme.Good : m.IsSpectator ? Theme.Ice : Theme.Line);
 
                 if (teams && !m.IsSpectator) DrawTeamSwitch(new Rect(row.x + 30, row.y + 11, 70, row.height - 22), m);
                 float indent = teams ? 80 : 0;
-                float nameWidth = Mathf.Min(Theme.TextWidth(m.Name, 26, true), row.width - 520 - indent);
-                Theme.Label(new Rect(row.x + 34 + indent, row.y, nameWidth, row.height), m.Name, 26, m.Id == _session.PlayerId ? Theme.Ice : Theme.Text, true);
-                if (m.IsHost) Theme.Badge(new Rect(row.x + 48 + indent + nameWidth, row.y, 80, row.height), "HOST", Theme.Gold);
 
-                var (text, color) = Describe(m, room);
-                float right = row.xMax - 20;
-                if (_session.IsHost && m.Id != _session.PlayerId)
+                // De droite à gauche : les boutons de l'host gardent leur place même sur sa propre ligne, pour que les colonnes s'alignent.
+                float right = row.xMax - 12;
+                if (host)
                 {
-                    if (Theme.Button(new Rect(right - 96, row.y + 8, 96, row.height - 16), "Kick", Theme.Line, true, 18))
-                        _session.Send(new KickPlayer { PlayerId = m.Id });
-                    right -= 112;
+                    float actions = _session.CanSetHost ? CrownWidth + 8 + KickWidth : KickWidth;
+                    if (m.Id != _session.PlayerId) DrawHostActions(new Rect(right - actions, row.y + 8, actions, row.height - 16), m);
+                    right -= actions + 16;
                 }
                 Theme.Label(new Rect(right - 76, row.y, 76, row.height), m.PingMs + " ms", 18, Theme.Muted, false, TextAnchor.MiddleRight);
-                Theme.Label(new Rect(right - 366, row.y, 280, row.height), text, 22, color, true, TextAnchor.MiddleRight);
+                right -= 86;
+                var (text, color) = Describe(m, room);
+                float x = row.x + 34 + indent, status = Mathf.Min(280, Theme.TextWidth(text, 22, true) + 2);
+                Theme.Label(new Rect(right - status, row.y, status, row.height), text, 22, color, true, TextAnchor.MiddleRight);
+
+                float nameWidth = Mathf.Min(Theme.TextWidth(m.Name, 26, true), right - status - 16 - x - (m.IsHost ? 80 : 0));
+                Theme.Label(new Rect(x, row.y, nameWidth, row.height), m.Name, 26, m.Id == _session.PlayerId ? Theme.Ice : Theme.Text, true);
+                if (m.IsHost) Theme.Badge(new Rect(x + 14 + nameWidth, row.y, 80, row.height), "HOST", Theme.Gold);
             }
             GUI.EndScrollView();
+        }
+
+        private const float CrownWidth = 48, KickWidth = 88;
+
+        /// <summary>Nommer host (en deux clics : on ne peut pas revenir en arrière tout seul) et exclure.</summary>
+        private void DrawHostActions(Rect r, MemberInfo m)
+        {
+            if (_session.CanSetHost && !m.IsTournament)
+            {
+                bool confirm = _nextHost == m.Id && Time.realtimeSinceStartup < _nextHostUntil;
+                var button = new Rect(r.x, r.y, CrownWidth, r.height);
+                Theme.Tip(button, confirm ? Help.MakeHostConfirm : Help.MakeHost);
+                if (Theme.IconButton(button, confirm ? Theme.Symbol.Check : Theme.Symbol.Crown, confirm ? Theme.Gold : Theme.Line))
+                {
+                    if (confirm) _session.Send(new SetHost { PlayerId = m.Id });
+                    _nextHost = m.Id;
+                    _nextHostUntil = confirm ? 0 : Time.realtimeSinceStartup + 3;
+                }
+            }
+            if (Theme.Button(new Rect(r.xMax - KickWidth, r.y, KickWidth, r.height), "Kick", Theme.Line, true, 18))
+                _session.Send(new KickPlayer { PlayerId = m.Id });
         }
 
         private void DrawTeamSwitch(Rect r, MemberInfo m)
@@ -221,10 +253,13 @@ namespace TournoiDelom.UI
         private void DrawMap(Rect r, RoomInfo room)
         {
             Theme.Glass(r);
+            Theme.Cover(r, _details.Image);
+            var soft = _details.Image != null ? Theme.Text : Theme.Muted; // le gris se lit mal sur une image
             float x = r.x + 28, w = r.width - 56;
-            Theme.Label(new Rect(x, r.y + 16, w, 30), "Map", 20, Theme.Muted);
+            Theme.Label(new Rect(x, r.y + 16, w, 30), "Map", 20, soft);
             Theme.Label(new Rect(x, r.y + 48, w, 44), MapLibrary.DisplayTitle(room.Map), 32, room.Map == null ? Theme.Muted : Theme.Text, true);
-            if (room.Map != null) Theme.Label(new Rect(x, r.y + 94, w, 30), Subtitle(room.Map), 20, Theme.Muted);
+            if (room.Map != null) Theme.Label(new Rect(x, r.y + 94, w, 30), Subtitle(room.Map), 20, soft);
+            if (_details.SongPath != null) DrawMusicButton(new Rect(r.xMax - 28 - 44, r.y + 12, 44, 36));
 
             if (_session.IsHost)
             {
@@ -251,6 +286,15 @@ namespace TournoiDelom.UI
             var (text, color) = LocalMapStatus(room);
             Theme.Label(new Rect(x, r.yMax - 92, w, 34), text, 20, color);
             if (_maps.Status == MapStatus.Downloading) Theme.Bar(new Rect(x, r.yMax - 48, w, 10), _maps.Progress, Theme.Ice);
+        }
+
+        private static void DrawMusicButton(Rect r)
+        {
+            bool on = Main.Settings.MapMusic;
+            Theme.Tip(r, Help.MapMusic);
+            if (!Theme.IconButton(r, on ? Theme.Symbol.Sound : Theme.Symbol.Muted, Theme.Line)) return;
+            Main.Settings.MapMusic = !on;
+            Main.SaveSettings();
         }
 
         private (string, Color) LocalMapStatus(RoomInfo room)
@@ -327,10 +371,11 @@ namespace TournoiDelom.UI
         private void DrawFooter(Rect r, RoomInfo room, MemberInfo me)
         {
             float x = r.x;
-            if (me.IsHost)
+            // Un ancien host qui regardait doit pouvoir revenir jouer.
+            if (me.IsHost || (me.IsSpectator && !me.IsTournament))
             {
                 Theme.Label(new Rect(x, r.y + 10, 130, 60), "I am", 22, Theme.Muted);
-                bool spectator = Theme.Segments(new Rect(x + 96, r.y + 10, 340, 60), new[] { "Playing", "Spectating" }, me.IsSpectator ? 1 : 0, true, 20, Help.Roles) == 1;
+                bool spectator = Theme.Segments(new Rect(x + 96, r.y + 10, 340, 60), new[] { "Playing", "Spectating" }, me.IsSpectator ? 1 : 0, true, 20, me.IsHost ? Help.Roles : Help.FormerHostRoles) == 1;
                 if (spectator != me.IsSpectator) _session.Send(new SetSpectator { Spectator = spectator });
             }
 
@@ -401,14 +446,14 @@ namespace TournoiDelom.UI
             }
 
             var view = new Rect(list.x + 16, list.y + 16, list.width - 32, list.height - 32);
-            _mapsScroll = GUI.BeginScrollView(view, _mapsScroll, new Rect(0, 0, view.width - 20, maps.Count * MapRowHeight));
+            Theme.BeginList(view, ref _mapsScroll, maps.Count * MapRowHeight - 8);
             // Seules les lignes visibles sont dessinées : une bibliothèque peut contenir des milliers de maps.
             int first = Mathf.Max(0, Mathf.FloorToInt(_mapsScroll.y / MapRowHeight));
             int last = Mathf.Min(maps.Count - 1, Mathf.CeilToInt((_mapsScroll.y + view.height) / MapRowHeight));
             for (int i = first; i <= last; i++)
             {
                 var map = maps[i];
-                var row = new Rect(0, i * MapRowHeight, view.width - 20, MapRowHeight - 8);
+                var row = new Rect(0, i * MapRowHeight, view.width, MapRowHeight - 8);
                 bool current = map.Key == _session.Room.Map?.Key;
                 Theme.Round(row, current ? Theme.Line : row.Contains(Event.current.mousePosition) ? Theme.Hover : Theme.Well);
                 Theme.Label(new Rect(row.x + 20, row.y, row.width * 0.5f - 30, row.height), map.Title, 24, Theme.Text, true);
@@ -467,10 +512,10 @@ namespace TournoiDelom.UI
 
             var view = new Rect(list.x + 16, list.y + 16, list.width - 32, list.height - 32);
             float footer = _workshop.HasMore || _workshop.IsLoading ? 70 : 0;
-            _workshopScroll = GUI.BeginScrollView(view, _workshopScroll, new Rect(0, 0, view.width - 20, maps.Count * WorkshopRowHeight + footer));
+            Theme.BeginList(view, ref _workshopScroll, maps.Count * WorkshopRowHeight - 8 + footer);
             int first = Mathf.Max(0, Mathf.FloorToInt(_workshopScroll.y / WorkshopRowHeight));
             int last = Mathf.Min(maps.Count - 1, Mathf.CeilToInt((_workshopScroll.y + view.height) / WorkshopRowHeight));
-            for (int i = first; i <= last; i++) DrawWorkshopRow(new Rect(0, i * WorkshopRowHeight, view.width - 20, WorkshopRowHeight - 8), maps[i]);
+            for (int i = first; i <= last; i++) DrawWorkshopRow(new Rect(0, i * WorkshopRowHeight, view.width, WorkshopRowHeight - 8), maps[i]);
             if (footer > 0 && Theme.Button(new Rect(view.width / 2 - 160, maps.Count * WorkshopRowHeight + 6, 320, 54), _workshop.IsLoading ? "Loading…" : "Load more", Theme.Line, !_workshop.IsLoading, 22))
                 _workshop.LoadMore(_query, _sort);
             GUI.EndScrollView();

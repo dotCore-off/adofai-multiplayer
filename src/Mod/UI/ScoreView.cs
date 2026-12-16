@@ -100,13 +100,13 @@ namespace TournoiDelom.UI
             var table = new Rect(area.x, area.y + 110, area.width, area.height - 110);
             Theme.Glass(table);
             var rowsArea = new Rect(table.x + 16, table.y + 60, table.width - 32, table.height - 76);
-            DrawHeader(new Rect(rowsArea.x, table.y + 14, rowsArea.width - 20, 40), columns);
+            DrawHeader(new Rect(rowsArea.x, table.y + 14, rowsArea.width, 40), columns);
 
             var scores = players.Values.OrderBy(x => x, new LiveOrder(s.WinCondition)).ToList();
             float rowHeight = Mathf.Clamp(rowsArea.height / Mathf.Max(1, scores.Count), 60, 92);
-            _scroll = GUI.BeginScrollView(rowsArea, _scroll, new Rect(0, 0, rowsArea.width - 20, scores.Count * rowHeight));
+            Theme.BeginList(rowsArea, ref _scroll, scores.Count * rowHeight - 8);
             for (int i = 0; i < scores.Count; i++)
-                DrawLiveRow(new Rect(0, i * rowHeight, rowsArea.width - 20, rowHeight - 8), i + 1, scores[i], s, columns);
+                DrawLiveRow(new Rect(0, i * rowHeight, rowsArea.width, rowHeight - 8), i + 1, scores[i], s, columns);
             GUI.EndScrollView();
         }
 
@@ -242,14 +242,14 @@ namespace TournoiDelom.UI
             _chat.Draw(new Rect(area.x, table.yMax + 20, area.width, ChatHeight));
             Theme.Glass(table);
             var rowsArea = new Rect(table.x + 16, table.y + 60, table.width - 32, table.height - 76);
-            DrawHeader(new Rect(rowsArea.x, table.y + 14, rowsArea.width - 20, 40), columns);
+            DrawHeader(new Rect(rowsArea.x, table.y + 14, rowsArea.width, 40), columns);
 
             const float rowHeight = 80;
-            _scroll = GUI.BeginScrollView(rowsArea, _scroll, new Rect(0, 0, rowsArea.width - 20, results.Ranking.Count * rowHeight));
+            Theme.BeginList(rowsArea, ref _scroll, results.Ranking.Count * rowHeight - 8);
             for (int n = 0; n < results.Ranking.Count; n++)
             {
                 var r = results.Ranking[n];
-                var row = new Rect(0, n * rowHeight, rowsArea.width - 20, rowHeight - 8);
+                var row = new Rect(0, n * rowHeight, rowsArea.width, rowHeight - 8);
                 Theme.Round(row, r.IsWinner ? Theme.Fade(Theme.Gold, 0.14f) : Theme.Well);
                 if (r.IsWinner) Theme.Outline(row, Theme.Gold);
 

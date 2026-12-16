@@ -52,6 +52,8 @@ namespace TournoiDelom.UI
         private List<List<Card>> _rows = new List<List<Card>>();
         private (int Version, float Width, float Height) _layout = (-1, 0, 0);
         private int _columns;
+        private readonly PickAnimation _pick = new PickAnimation();
+        private int _drawnFrame = -10;
 
         public bool Editing { get; private set; }
 
@@ -78,6 +80,12 @@ namespace TournoiDelom.UI
             _pool = Mappool.Load(Path.Combine(Main.Folder, "Mappool.json"), Main.LogError);
             if (_practice && _pool.Maps.Count < 4) AddSamples();
             _savedVersion = _pool.Version;
+            _pick.Stop();
+            _pool.Picked += map =>
+            {
+                // Rien à animer si le pool n'est pas à l'écran.
+                if (Time.frameCount - _drawnFrame <= 2 && !Editing) _pick.Start(map);
+            };
             _layout = (-1, 0, 0);
             _editor = new MappoolEditor(_session, _maps, _pool);
         }
@@ -145,7 +153,10 @@ namespace TournoiDelom.UI
                 Theme.Label(new Rect(area.x, area.center.y, area.width, 40), "Move the mouse, then click \"Edit pool\" to add maps.", 24, Theme.Muted, false, TextAnchor.MiddleCenter);
                 return;
             }
+            if (Event.current.type == EventType.Repaint) _drawnFrame = Time.frameCount;
             Arrange(area);
+            Rect? chosen = null;
+            Card chosenCard = null;
             float height = Mathf.Min(MaxCardHeight, (area.height - Gap * (_rows.Count - 1)) / _rows.Count);
             float width = Mathf.Min(MaxCardWidth, (area.width - Gap * (_columns - 1)) / _columns);
             float y = area.center.y - (_rows.Count * (height + Gap) - Gap) / 2;
@@ -156,11 +167,26 @@ namespace TournoiDelom.UI
                 {
                     var r = new Rect(x, y, width, height);
                     DrawCard(r, card, interactive);
+                    if (_pick.Map == card.Map) (chosen, chosenCard) = (r, card);
+                    else if (_pick.Open > 0) Theme.Round(r, new Color(0.02f, 0.025f, 0.06f, 0.6f * _pick.Open)); // les autres s'assombrissent
                     if (interactive && Theme.Clicked(r)) Apply(card.Map, _tool);
                     x += width + Gap;
                 }
                 y += height + Gap;
             }
+            if (chosen is Rect from && chosenCard.Map.State == PoolState.Picked) DrawPick(from, area, chosenCard);
+            else _pick.Stop(); // retirée du pool ou remise à zéro entre-temps
+        }
+
+        private void DrawPick(Rect from, Rect area, Card card)
+        {
+            var map = card.Map;
+            bool teams = Room.Settings.Teams;
+            string banner = map.Team == Team.None ? teams && map.IsTiebreaker ? "TIEBREAKER" : "PICKED"
+                : (map.Team == Team.Red ? Room.Red : Room.Blue).Name.ToUpperInvariant() + " PICKS";
+            var color = map.Team == Team.None ? Theme.Gold : Theme.Of(map.Team);
+            var item = _images.Get(map);
+            _pick.Draw(from, area.center, banner, color, card.Title, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Difficulty);
         }
 
         /// <summary>Trois colonnes, davantage si les lignes deviendraient trop basses.</summary>

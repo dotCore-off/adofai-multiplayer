@@ -10,19 +10,22 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.Game.Tournament
 {
-    /// <summary>Fiche de la map affichée par la vue tournoi, lue dans le fichier local puis complétée une fois le niveau chargé.</summary>
+    /// <summary>Fiche de la map de la room : image, musique et chiffres, lus dans le fichier local puis complétés une fois le niveau chargé.</summary>
     internal sealed class MapDetails
     {
         private readonly MapLibrary _maps;
         private string _key, _path;
         private Task<Info> _reading;
         private Info _info = new Info();
+        private bool _searchedOnline;
 
         internal sealed class Info
         {
             public float Bpm;
             public int Difficulty, Tiles;
-            public string ImagePath;
+            public string ImagePath, SongPath;
+            /// <summary>Début de l'extrait musical choisi par l'auteur, en secondes.</summary>
+            public float PreviewStart;
         }
 
         public Texture2D Image { get; private set; }
@@ -30,6 +33,9 @@ namespace TournoiDelom.Game.Tournament
         /// <summary>Note de difficulté donnée par l'auteur, sur 10. 0 = inconnue.</summary>
         public int Difficulty => _info.Difficulty;
         public int Tiles => _info.Tiles;
+        /// <summary>Musique de la map, ou null : pas encore lue, absente, ou niveau officiel.</summary>
+        public string SongPath => _info.SongPath;
+        public float PreviewStart => _info.PreviewStart;
         /// <summary>Durée à vitesse normale, 0 tant que le niveau n'a pas été chargé.</summary>
         public double Seconds { get; private set; }
 
@@ -44,6 +50,7 @@ namespace TournoiDelom.Game.Tournament
                 _reading = null;
                 _info = new Info();
                 Seconds = 0;
+                _searchedOnline = false;
                 SetImage(null);
             }
             if (map == null) return;
@@ -57,9 +64,25 @@ namespace TournoiDelom.Game.Tournament
             {
                 if (_reading.Status == TaskStatus.RanToCompletion) _info = _reading.Result;
                 _reading = null;
-                if (_info.ImagePath != null) LoadImage(_key, _info.ImagePath);
+                if (_info.ImagePath != null) LoadImage(_key, new Uri(_info.ImagePath).AbsoluteUri);
             }
+            // Pas encore installée, ou sans image : celle du Workshop.
+            bool hasNone = _path != null ? _reading == null && _info.ImagePath == null : _maps.Status != MapStatus.Unknown && _maps.Status != MapStatus.Checking;
+            if (hasNone && !_searchedOnline && Image == null && map.WorkshopId != 0 && SteamMaps.Available) FindOnline(_key, map.WorkshopId);
             if (levelLoaded && Seconds <= 0) ReadLevel();
+        }
+
+        private async void FindOnline(string key, ulong id)
+        {
+            _searchedOnline = true;
+            try
+            {
+                var (maps, _) = await SteamMaps.Find(id);
+                string url = maps.Count > 0 ? maps[0].PreviewUrl : null;
+                if (string.IsNullOrEmpty(url) || key != _key || Image != null) return;
+                LoadImage(key, url.Contains("?") ? url : url + "?imw=1280&imh=720&ima=fit");
+            }
+            catch (Exception e) { Main.LogError(e); } // Steam ne répond pas : il n'y aura pas d'image
         }
 
         private void ReadLevel()
@@ -90,29 +113,33 @@ namespace TournoiDelom.Game.Tournament
                 Tiles = angles.Success ? angles.Groups[1].Value.Split(',').Count(a => a.Trim().Length > 0)
                     : Regex.Match(text, "\"pathData\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Length
             };
-            foreach (string key in new[] { "previewImage", "bgImage" })
-            {
-                string file = MapLibrary.ReadString(text, settings, key);
-                if (file.Length == 0 || file.IndexOfAny(Path.GetInvalidPathChars()) >= 0) continue;
-                // Le fichier vient d'un inconnu : on ne sort pas du dossier de la map.
-                string folder = Path.GetFullPath(Path.GetDirectoryName(path)) + Path.DirectorySeparatorChar;
-                string full = Path.GetFullPath(Path.Combine(folder, file));
-                if (!full.StartsWith(folder, StringComparison.OrdinalIgnoreCase) || !File.Exists(full)) continue;
-                info.ImagePath = full;
-                break;
-            }
+            info.ImagePath = FileOf(path, MapLibrary.ReadString(text, settings, "previewImage")) ?? FileOf(path, MapLibrary.ReadString(text, settings, "bgImage"));
+            info.SongPath = FileOf(path, MapLibrary.ReadString(text, settings, "songFilename"));
+            info.PreviewStart = Number("previewSongStart");
             return info;
         }
 
-        private void LoadImage(string key, string path)
+        /// <summary>Fichier cité par la map, ou null. Elle vient d'un inconnu : on ne sort pas de son dossier.</summary>
+        private static string FileOf(string level, string name)
         {
-            var request = UnityWebRequestTexture.GetTexture(new Uri(path).AbsoluteUri, nonReadable: true);
+            if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return null;
+            string folder = Path.GetFullPath(Path.GetDirectoryName(level)) + Path.DirectorySeparatorChar;
+            string full = Path.GetFullPath(Path.Combine(folder, name));
+            return full.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && File.Exists(full) ? full : null;
+        }
+
+        /// <summary>L'image de la map elle-même remplace celle du Workshop, jamais l'inverse.</summary>
+        private void LoadImage(string key, string url)
+        {
+            bool online = url.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+            var request = UnityWebRequestTexture.GetTexture(url, nonReadable: true);
+            request.timeout = 20;
             request.SendWebRequest().completed += _ =>
             {
                 if (request.result == UnityWebRequest.Result.Success)
                 {
                     var loaded = DownloadHandlerTexture.GetContent(request);
-                    if (key == _key) SetImage(loaded);
+                    if (key == _key && !(online && Image != null)) SetImage(loaded);
                     else UnityEngine.Object.Destroy(loaded);
                 }
                 request.Dispose();

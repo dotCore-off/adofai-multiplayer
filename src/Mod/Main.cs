@@ -91,6 +91,7 @@ namespace TournoiDelom
                 {
                     yield return endOfFrame;
                     Match.Stage.EndOfFrame();
+                    Overlay.EndOfFrame();
                 }
             }
 

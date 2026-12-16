@@ -27,7 +27,7 @@ The installer is not signed, so Windows may show a "Windows protected your PC" m
 
 Turn off other multiplayer mods: they change the same parts of the game.
 
-The mod and the server must be updated together. If their versions don't match, the server says so when you connect.
+Some features need a recent server: the crown that names a new host appears only with server 1.9.0 or later. If the mod and the server are too far apart, the server says so when you connect.
 
 ## Play
 
@@ -36,11 +36,15 @@ The mod and the server must be updated together. If their versions don't match, 
 3. The host picks the map and the settings. Hover over a setting to see what it does.
 4. Every player clicks **Ready**. The map starts once everyone is ready.
 
-Changing the map or the settings cancels every "ready". If the host leaves, another member becomes the host.
+A short chime tells everyone when the last player is ready. Changing the map or the settings cancels every "ready".
+
+**The host.** To hand the room over, the host clicks the crown next to a player, then clicks again to confirm. The old host stays in the room as a normal member; if they were spectating, they can switch back to playing. If the host leaves, another member becomes the host.
 
 **Maps.** The host can pick an official level, a map already installed, or any map from the **Workshop** tab: search it, sort it, or paste a Workshop link. The map is downloaded for the host first, then for every player who doesn't have it. Players can't be ready until their download is done. Downloading a map subscribes you to it on Steam. A local map that isn't on the Workshop must already be installed, with the same content, for everyone.
 
-**Chat.** It is available in the room and on the score screens. It stays hidden while you play, and for spectators while a match is in progress.
+**Map preview.** The image of the selected map fills the map panel and, blurred, the background of the room. Its song plays while you wait, from the point chosen by its author and at the speed of the room. The speaker button in the map panel turns the song off, for you only. Official levels have no preview.
+
+**Chat.** It is available in the room and on the score screens. It stays hidden while you play, and for spectators while a match is in progress. The smiley button opens a list of emojis. You can also type their name, such as `:fire:`.
 
 **Invite players.** Click the room code at the top of the room to copy an invite, then send it to your friends. They copy the message, and their game offers to join the room: one click on **Join** is enough, with no code to type. Invites to any other server are ignored.
 
@@ -81,7 +85,7 @@ The best team earns a point. A tie, a match stopped by the host or a map played 
 
 ### Tournament view
 
-A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the chat. During a map, a live ranking takes the place of the chat. The song plays only once, for all the screens.
+A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the chat. During a map, a live ranking takes the place of the chat. Switching between the player screens and the mappool is a short crossfade. The song plays only once, for all the screens.
 
 There are two ways to open it:
 
@@ -109,6 +113,7 @@ Tick **Stream mode** in the controls of the tournament view before you go live:
 
 - **The controls move to a separate window**: emotes, mappool, roulette, points, chat, screens and delay. Nothing shows up in the game when you use them, not even the mouse pointer. If you close the window, the controls come back in the game, with a button to open it again.
 - **The background turns green** (`#00FF00`), and the panels become opaque. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
+- **The map panel takes the full width** while the players play, in place of the chat and of the ranking.
 - **Player screens only**, in the window, hides everything else and makes the screens bigger, for a stream that has its own layout.
 
 The window is a web page that the game serves to this computer only. To keep it inside OBS, copy its address and add it under *Docks > Custom Browser Docks*: the address stays the same from one session to the next. Don't share it, because whoever opens it on this computer controls the view.
@@ -131,7 +136,7 @@ The second scene of the tournament view shows every map of the tournament, group
 
 **Build the pool.** Move the mouse, then click **Edit pool**. Add maps from your installed maps, the official levels or the Workshop, without downloading them. Then set their category and their order.
 
-**During the tournament.** A map of the pool becomes a pick as soon as the host puts it in the room. The pick goes to the team shown by **Next pick**, which then changes. A map in a TB category (tiebreaker) is picked by no team. To mark maps yourself, choose **Pick**, **Ban** or **Clear** at the bottom, then click the maps. A host who is spectating can also use **To room**: clicking a map puts it in the room, after downloading it if needed.
+**During the tournament.** A map of the pool becomes a pick as soon as the host puts it in the room. The pick goes to the team shown by **Next pick**, which then changes. If the mappool is on screen, the card of the map opens in the center with the name of the team. A map in a TB category (tiebreaker) is picked by no team. To mark maps yourself, choose **Pick**, **Ban** or **Clear** at the bottom, then click the maps. A host who is spectating can also use **To room**: clicking a map puts it in the room, after downloading it if needed.
 
 The view returns to the player screens when a map starts.
 
@@ -226,13 +231,13 @@ To see the screens and the animations without a server or other players, turn on
 | `src/Installer` | Installer, with the files of the mod and of its loader inside |
 | `deploy` | Server guide, service and release script |
 | `tools/Bot` | Fake players |
-| `tests/Server.Tests` | Tests of the server, the mappool, the titles, the invites, the stream window, the preview and the installer, and full matches over the network |
+| `tests/Server.Tests` | Tests of the server, the mappool, the titles, the emojis, the invites, the stream window, the preview and the installer, and full matches over the network |
 
-If you change the messages, increase `ProtocolInfo.Version`: the server then refuses mods from another version.
+If you change an existing message, increase `ProtocolInfo.Version`: the server then refuses mods from another version. For a new message, add a field to `Welcome` instead, as `CanSetHost` does: the mod then hides what an older server doesn't know.
 
 ## Credits
 
-The emote images come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0. The license is installed with the mod.
+The emote and emoji images come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, under the Apache License 2.0. The license is installed with the mod.
 
 The installer contains two libraries, unmodified. Their licenses are installed in `Mods/TournoiDelom/Loader`:
 

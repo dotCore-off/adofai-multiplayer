@@ -129,11 +129,11 @@ namespace TournoiDelom.UI
                 return;
             }
             var view = new Rect(r.x + 16, r.y + 16, r.width - 32, r.height - 32);
-            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0, 0, view.width - 20, rooms.Count * RowHeight));
+            Theme.BeginList(view, ref _scroll, rooms.Count * RowHeight - 8);
             for (int i = 0; i < rooms.Count; i++)
             {
                 var room = rooms[i];
-                var row = new Rect(0, i * RowHeight, view.width - 20, RowHeight - 8);
+                var row = new Rect(0, i * RowHeight, view.width, RowHeight - 8);
                 bool selected = room.Id == _selectedRoom;
                 bool hover = row.Contains(Event.current.mousePosition);
                 Theme.Round(row, selected ? Theme.Line : hover ? Theme.Hover : Theme.Well);

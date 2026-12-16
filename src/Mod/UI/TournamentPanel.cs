@@ -145,7 +145,7 @@ namespace TournoiDelom.UI
                 lobby = Room.Phase == RoomPhase.Lobby,
                 view = shown,
                 status,
-                mappool = _showMappool,
+                mappool = _wantedMappool,
                 bare = _bare,
                 screens = Main.Settings.TournamentScreens,
                 autoScreens = screens,
@@ -196,7 +196,7 @@ namespace TournoiDelom.UI
             switch (name)
             {
                 case "scene":
-                    if (On("mappool") != _showMappool) ToggleMappool();
+                    ShowScene(On("mappool"));
                     break;
                 case "bare": _bare = On("on"); break;
                 case "screens": ChangeScreens(step); break;
@@ -210,12 +210,12 @@ namespace TournoiDelom.UI
                     if (Enum.IsDefined(typeof(Emote), emote)) _session.Send(new SendEmote { PlayerId = Number("player"), Emote = (Emote)emote });
                     break;
                 case "swap": SwapPlayer(Number("player")); break;
-                case "chat": _session.Send(new SendChat { Text = (string)action["text"] }); break;
+                case "chat": _session.Send(new SendChat { Text = Emojis.Encode((string)action["text"]) }); break;
                 case "pool": _mappool.Act((string)action["map"], (string)action["tool"]); break;
                 case "next": _mappool.FlipNextPick(); break;
                 case "reset": _mappool.ResetPool(); break;
                 case "edit":
-                    if (!_showMappool) ToggleMappool();
+                    ShowScene(mappool: true);
                     _mappool.ToggleEditing();
                     break;
                 case "roulette": if (CanSpin) _mappool.Spin(); break;

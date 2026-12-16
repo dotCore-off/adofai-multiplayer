@@ -56,11 +56,22 @@ namespace TournoiDelom.UI
             "You don't play. You watch the map live, with everyone's stats, and choose which player to follow."
         };
 
+        /// <summary>Après avoir cédé sa place.</summary>
+        public static readonly string[] FormerHostRoles =
+        {
+            "You play the map with the others. Only the host can spectate, so you can't come back to spectating by yourself.",
+            Roles[1]
+        };
+
         public const string Update = "Downloads the new version, closes the game, then installs it. Your settings and your mappool are kept.";
         public const string MenuKey = "A function key, or any key with Ctrl or Alt. Letters alone are refused, because they are used to play and to write.";
         public const string EmotesWhilePlaying = "Shows the emotes sent by spectators in a corner of the screen while you play. When this is off, you see them once your map is over.";
         public const string UiPreview = "For testing. Press F9 in the menu of the game to show the screens and the animations with fake players.";
 
+        public const string Emojis = "Adds an emoji to your message. You can also type its name, such as :fire:";
+        public const string MakeHost = "Makes this player the new host. You stay in the room.";
+        public const string MakeHostConfirm = "Click again to confirm.";
+        public const string MapMusic = "Plays the song of the selected map while you wait in the room. Only you hear the change.";
         public const string Invite = "Click to copy an invite, then send it to your friends. Once they copy it, their game offers to join this room.";
         public const string Roulette = "Picks a random map among your installed Workshop maps. Everyone sees the roulette spin.";
         public const string PoolRoulette = "Picks a random map among the available ones and puts it in the room. Tiebreakers are left out. Everyone sees the roulette spin.";

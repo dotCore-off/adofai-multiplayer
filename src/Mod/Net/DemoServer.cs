@@ -76,7 +76,7 @@ namespace TournoiDelom.Net
 
             Publish();
             _send(new ChatMessage { Text = "This is a preview: nothing here is sent to a server." });
-            _send(new ChatMessage { PlayerId = _room.Members.Last().Id, Name = _room.Members.Last().Name, Text = "gg everyone!" });
+            _send(new ChatMessage { PlayerId = _room.Members.Last().Id, Name = _room.Members.Last().Name, Text = "gg everyone! :party:" });
             if (results != null) _send(results);
         }
 
@@ -194,6 +194,20 @@ namespace TournoiDelom.Net
                     var team = m.Team == Team.Red ? _room.Red : _room.Blue;
                     if (!string.IsNullOrEmpty(m.Name)) team.Name = m.Name;
                     team.Points = Math.Max(0, Math.Min(_room.Settings.PointsToWin, m.Points));
+                    Publish();
+                    break;
+                case SetHost m:
+                    foreach (var x in _room.Members) x.IsHost = x.Id == m.PlayerId;
+                    Publish();
+                    break;
+                case SetSpectator m:
+                    _room.Members.Find(x => x.Id == PlayerId).IsSpectator = m.Spectator;
+                    Publish();
+                    break;
+                case SetReady m:
+                    // Les faux joueurs suivent le vrai : la room entière est prête, ou ne l'est plus. Le compte à rebours ne mène à rien.
+                    foreach (var x in _room.Members.Where(x => !x.IsSpectator)) x.IsReady = m.Ready;
+                    _room.StartsInMs = m.Ready ? 3000 : (int?)null;
                     Publish();
                     break;
                 case SetTeam m:

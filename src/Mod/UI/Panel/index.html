@@ -58,6 +58,13 @@ button.sure { background: var(--bad); color: #10131f; }
 .map button.t { background: color-mix(in srgb, var(--c) 26%, var(--well)); border-color: var(--c); }
 .map button.t:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 50%, var(--well)); }
 .chip { color: var(--c); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#chat .emoji { width: 1.35em; height: 1.35em; vertical-align: -.3em; margin: 0 1px; }
+#emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; background: var(--well); border-radius: 8px; padding: 6px; }
+#emojis button { padding: 4px; min-height: 0; background: none; border-color: transparent; display: flex; justify-content: center; }
+#emojis button:hover { background: var(--hover); }
+#emojis img { width: 26px; height: 26px; display: block; }
+#smiley { padding: 4px 8px; display: flex; align-items: center; }
+#smiley img { width: 22px; height: 22px; display: block; }
 #chat { height: 130px; overflow-y: auto; background: var(--well); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
 input { font: inherit; color: var(--text); background: var(--well); border: 1px solid #98a2c455; border-radius: 8px; padding: 6px 10px; min-height: 34px; min-width: 0; flex: 1; }
 #notice { background: #3a2f12; border: 1px solid var(--warn); border-radius: 8px; padding: 8px 12px; }
@@ -98,7 +105,8 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
   <section>
     <h2>Chat</h2>
     <div id="chat"></div>
-    <form class="row" id="say"><input maxlength="200" placeholder="Write a message…" aria-label="Message" autocomplete="off"><button>Send</button></form>
+    <div id="emojis" hidden></div>
+    <form class="row" id="say"><input maxlength="200" placeholder="Write a message…" aria-label="Message" autocomplete="off"><button type="button" id="smiley" title="Emojis" aria-label="Emojis" aria-expanded="false"><img src="smile.png" alt=""></button><button>Send</button></form>
   </section>
   <section>
     <h2>On the stream</h2>
@@ -127,6 +135,8 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
 'use strict';
 const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn'];
 const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring'];
+// Les mêmes que dans le jeu (Emojis.cs), dans le même ordre.
+const EMOJIS = ['smile', 'laugh', 'sweat', 'wink', 'love', 'cool', 'party', 'think', 'yawn', 'sleep', 'cry', 'scared', 'angry', 'clown', 'skull', 'eyes', 'yes', 'no', 'clap', 'wave', 'fist', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'star', 'trophy', 'hundred', 'music', 'tomato', 'salt', 'trash', 'chicken', 'turtle'];
 const $ = id => document.getElementById(id);
 const seen = {};
 let state = null, hovered = 0, noticeTimer = 0;
@@ -189,7 +199,27 @@ function showApp() {
     const input = $('say').querySelector('input'), text = input.value.trim();
     if (text) send({ do: 'chat', text });
     input.value = '';
+    openEmojis(false);
   });
+  $('emojis').append(...EMOJIS.map(name => {
+    const b = el('button', { type: 'button', title: ':' + name + ':' }, el('img', { src: name + '.png', alt: name }));
+    b.addEventListener('click', () => {
+      const input = $('say').querySelector('input'), code = ':' + name + ':';
+      if (input.value.length + code.length <= input.maxLength) input.setRangeText(code, input.selectionStart, input.selectionEnd, 'end');
+      input.focus();
+    });
+    return b;
+  }));
+  $('smiley').addEventListener('click', () => openEmojis($('emojis').hidden));
+}
+function openEmojis(open) {
+  $('emojis').hidden = !open;
+  $('smiley').setAttribute('aria-expanded', open);
+}
+/** Remplace les codes connus (« :fire: ») par leur image. */
+function withEmojis(text) {
+  const codes = new RegExp(':(' + EMOJIS.join('|') + '):');
+  return text.split(codes).map((part, i) => i % 2 ? el('img', { className: 'emoji', src: part + '.png', alt: ':' + part + ':', title: ':' + part + ':' }) : part);
 }
 
 function render(s) {
@@ -232,7 +262,7 @@ function render(s) {
   $('reset').disabled = !s.pool.length;
   when('chat', s.chat, lines => {
     const box = $('chat'), end = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-    box.replaceChildren(...lines.map(l => el('div', { className: l.n ? '' : 'muted' }, ...(l.n ? [el('b', { textContent: l.n + ': ', style: { color: l.c } })] : []), l.t)));
+    box.replaceChildren(...lines.map(l => el('div', { className: l.n ? '' : 'muted' }, ...(l.n ? [el('b', { textContent: l.n + ': ', style: { color: l.c } })] : []), ...withEmojis(l.t))));
     if (end) box.scrollTop = box.scrollHeight;
   });
   $('screens').textContent = s.screens ? s.screens : 'Auto (' + s.autoScreens + ')';

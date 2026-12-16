@@ -206,11 +206,25 @@ public sealed class Room
         return null;
     }
 
-    public string SetSpectator(Member host, bool spectator, long now)
+    /// <summary>Permis aussi pendant une partie : rien de ce qui est en cours ne dépend de l'host.</summary>
+    public string SetHost(int playerId)
+    {
+        var target = Find(playerId);
+        if (target == null || target == Host) return "Player not found.";
+        if (target.IsTournament) return "A tournament client can't be the host.";
+        Host = target;
+        Announce(Host.Name + " is now the host.");
+        Dirty = true;
+        return null;
+    }
+
+    public string SetSpectator(Member member, bool spectator, long now)
     {
         if (Phase != RoomPhase.Lobby) return "A match is in progress.";
-        host.IsSpectator = spectator;
-        host.IsReady = false;
+        if (member.IsTournament) return "A tournament client can't play.";
+        if (member.IsSpectator == spectator) return null;
+        member.IsSpectator = spectator;
+        member.IsReady = false;
         Dirty = true;
         Evaluate(now);
         return null;

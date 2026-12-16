@@ -31,7 +31,7 @@ namespace TournoiDelom.Protocol
     public sealed class SpinRoulette : Message { public List<string> Titles; }
     /// <summary>Host uniquement.</summary>
     public sealed class SetSettings : Message { public RoomSettings Settings; }
-    /// <summary>Host uniquement.</summary>
+    /// <summary>Host uniquement pour devenir spectateur. Un ancien host qui regardait peut toujours revenir jouer.</summary>
     public sealed class SetSpectator : Message { public bool Spectator; }
     /// <summary>Chacun choisit son équipe ; l'host peut déplacer tout le monde.</summary>
     public sealed class SetTeam : Message { public int PlayerId; public Team Team; }
@@ -39,6 +39,8 @@ namespace TournoiDelom.Protocol
     public sealed class SetTeamInfo : Message { public Team Team; public string Name; public int Points; }
     /// <summary>Host uniquement.</summary>
     public sealed class KickPlayer : Message { public int PlayerId; }
+    /// <summary>Host uniquement : cède sa place à un autre membre, sauf un client tournoi.</summary>
+    public sealed class SetHost : Message { public int PlayerId; }
     /// <summary>Host uniquement : termine la partie en cours ; ceux qui jouent encore sont déclarés forfait.</summary>
     public sealed class StopMatch : Message { }
     public sealed class SendChat : Message { public string Text; }
@@ -53,7 +55,13 @@ namespace TournoiDelom.Protocol
 
     // ---- Serveur -> client ----
 
-    public sealed class Welcome : Message { public int PlayerId; public string Name; }
+    public sealed class Welcome : Message
+    {
+        public int PlayerId;
+        public string Name;
+        /// <summary>Le serveur connaît SetHost. Faux avant la 1.9.0 : il couperait la connexion en le recevant.</summary>
+        public bool CanSetHost;
+    }
     public sealed class Ping : Message { public long Stamp; }
     public sealed class ServerError : Message { public string Text; public bool Fatal; }
     public sealed class RoomList : Message { public List<RoomSummary> Rooms; }

@@ -35,6 +35,23 @@ public class MappoolTests : IDisposable
     }
 
     [Fact]
+    public void EachPickIsAnnouncedOnce()
+    {
+        var pool = Load();
+        var picked = new List<(PoolMap, Team)>();
+        pool.Picked += m => picked.Add((m, m.Team)); // l'équipe est déjà connue
+        pool.Add(Workshop(1), "NM");
+        pool.Add(Workshop(2), "NM");
+        pool.Follow(Workshop(1), teams: true);
+        pool.Follow(Workshop(1), teams: true);
+        pool.Mark(pool.Maps[0], PoolState.Picked, Team.Blue); // correction de l'équipe
+        pool.Mark(pool.Maps[1], PoolState.Banned, Team.Red);
+        pool.Mark(pool.Maps[1], PoolState.Picked, Team.Blue);
+        pool.Mark(pool.Maps[1], PoolState.Available, Team.None);
+        Assert.Equal(new[] { (pool.Maps[0], Team.Red), (pool.Maps[1], Team.Blue) }, picked);
+    }
+
+    [Fact]
     public void SameMapIsNotPickedAgainAfterAReset()
     {
         var pool = Load();

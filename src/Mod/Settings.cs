@@ -21,6 +21,8 @@ namespace TournoiDelom
         public int TournamentDelay = 5;
         /// <summary>Emotes reçues pendant que l'on joue, dans un coin de l'écran. Sinon, seulement une fois la map finie.</summary>
         public bool EmotesWhilePlaying = false;
+        /// <summary>Extrait de la map choisie, dans la salle d'attente.</summary>
+        public bool MapMusic = true;
         public Hotkey OpenKey = new Hotkey { keyCode = KeyCode.F8 };
 
         public static Settings Load(string path, Action<Exception> onError)

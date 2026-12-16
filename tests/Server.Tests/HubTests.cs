@@ -483,6 +483,68 @@ public class HubTests
     }
 
     [Fact]
+    public void Nouvel_host()
+    {
+        var (host, guest) = Pair();
+        Assert.True(host.Last<Welcome>().CanSetHost);
+        guest.Do(new SetHost { PlayerId = guest.Id });
+        Assert.NotNull(guest.Last<ServerError>());
+        Assert.True(host.Me.IsHost);
+
+        host.Do(new SetHost { PlayerId = guest.Id });
+        Assert.False(host.Me.IsHost);
+        Assert.True(guest.Me.IsHost);
+        Assert.Equal("Bob is now the host.", host.Last<ChatMessage>().Text);
+
+        // Les droits ont suivi.
+        host.Do(new KickPlayer { PlayerId = guest.Id });
+        Assert.Equal("Only the host can do that.", host.Last<ServerError>().Text);
+        guest.Do(new SetMap { Map = Fixture.Map });
+        Assert.Equal("Song", host.Room.Map.Title);
+    }
+
+    [Fact]
+    public void Nouvel_host_refuse()
+    {
+        var (host, guest) = Pair();
+        var view = _f.Connect("View").Do(new JoinRoom { RoomId = host.Room.Id, Tournament = true });
+        foreach (int id in new[] { view.Id, host.Id, 999 })
+        {
+            int errors = host.Received.OfType<ServerError>().Count();
+            host.Do(new SetHost { PlayerId = id });
+            Assert.Equal(errors + 1, host.Received.OfType<ServerError>().Count());
+            Assert.True(host.Me.IsHost);
+        }
+    }
+
+    [Fact]
+    public void Ancien_host_spectateur_peut_revenir_jouer()
+    {
+        var (host, guest) = Pair();
+        host.Do(new SetSpectator { Spectator = true }).Do(new SetHost { PlayerId = guest.Id });
+        Assert.True(host.Me.IsSpectator);
+        host.Do(new SetSpectator { Spectator = false });
+        Assert.False(host.Me.IsSpectator);
+        host.Do(new SetSpectator { Spectator = true });
+        Assert.False(host.Me.IsSpectator); // réservé à l'host
+
+        var view = _f.Connect("View").Do(new JoinRoom { RoomId = host.Room.Id, Tournament = true });
+        view.Do(new SetSpectator { Spectator = false });
+        Assert.True(view.Me.IsSpectator);
+    }
+
+    [Fact]
+    public void Nouvel_host_pendant_une_partie()
+    {
+        var (host, guest) = Pair();
+        StartMatch(host, host, guest);
+        host.Do(new SetHost { PlayerId = guest.Id });
+        Assert.True(guest.Me.IsHost);
+        guest.Do(new StopMatch());
+        Assert.True(host.Last<MatchResults>().Stopped);
+    }
+
+    [Fact]
     public void Room_vide_supprimee()
     {
         var (host, guest) = Pair();

@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using HarmonyLib;
 using TournoiDelom.Net;
 using TournoiDelom.Protocol;
 using UnityEngine;
@@ -32,13 +30,9 @@ namespace TournoiDelom.UI
             public int Seed;
         }
 
-        // Par réflexion : une surcharge voisine utilise ReadOnlySpan, inconnu du compilateur pour .NET Framework.
-        private static readonly Func<Texture2D, byte[], bool> LoadImage = AccessTools.MethodDelegate<Func<Texture2D, byte[], bool>>(
-            AccessTools.Method(typeof(ImageConversion), nameof(LoadImage), new[] { typeof(Texture2D), typeof(byte[]) }));
-
         private readonly Session _session;
         private readonly List<Active> _active = new List<Active>();
-        private readonly Texture2D[] _textures = new Texture2D[Tips.Length];
+        private static readonly string[] Names = Array.ConvertAll((Emote[])Enum.GetValues(typeof(Emote)), e => e.ToString().ToLowerInvariant());
         private int _seed;
 
         public EmoteView(Session session)
@@ -56,25 +50,7 @@ namespace TournoiDelom.UI
             };
         }
 
-        public void Dispose()
-        {
-            foreach (var texture in _textures)
-                if (texture != null) UnityEngine.Object.Destroy(texture);
-        }
-
-        private Texture2D TextureOf(Emote emote)
-        {
-            ref var texture = ref _textures[(int)emote];
-            if (texture != null) return texture;
-            texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
-            using (var stream = typeof(EmoteView).Assembly.GetManifestResourceStream("Emotes." + emote.ToString().ToLowerInvariant()))
-            using (var memory = new MemoryStream())
-            {
-                stream.CopyTo(memory);
-                LoadImage(texture, memory.ToArray());
-            }
-            return texture;
-        }
+        private static Texture2D TextureOf(Emote emote) => Sprites.Get(Names[(int)emote]);
 
         // ---- Envoi ----
 

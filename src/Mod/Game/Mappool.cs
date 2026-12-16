@@ -56,6 +56,9 @@ namespace TournoiDelom.Game
         [JsonIgnore]
         public int Version { get; private set; }
 
+        /// <summary>Une map vient d'être choisie, à la main ou en arrivant dans la room.</summary>
+        public event Action<PoolMap> Picked;
+
         /// <summary>Un fichier illisible est mis de côté et non écrasé : il peut avoir été écrit à la main.</summary>
         public static Mappool Load(string path, Action<Exception> onError)
         {
@@ -101,10 +104,12 @@ namespace TournoiDelom.Game
 
         public void Mark(PoolMap map, PoolState state, Team team)
         {
+            bool picked = state == PoolState.Picked && map.State != PoolState.Picked;
             map.State = state;
             map.Team = state == PoolState.Available ? Team.None : team;
             if (state == PoolState.Picked && team != Team.None) NextPick = team == Team.Red ? Team.Blue : Team.Red;
             Version++;
+            if (picked) Picked?.Invoke(map);
         }
 
         public void SetNextPick(Team team)

@@ -1,5 +1,6 @@
 using System.Linq;
 using TournoiDelom.Game;
+using TournoiDelom.Game.Tournament;
 using TournoiDelom.Net;
 using TournoiDelom.Protocol;
 using UnityEngine;
@@ -21,6 +22,8 @@ namespace TournoiDelom.UI
         private readonly SpectatorView _spectator;
         private readonly TournamentView _tournament;
         private readonly Backdrop _backdrop = new Backdrop();
+        private readonly MapDetails _details;
+        private readonly RoomSounds _sounds;
         private readonly EmoteView _emotes;
         private readonly Celebration _celebration;
         private readonly RouletteView _roulette;
@@ -30,7 +33,9 @@ namespace TournoiDelom.UI
 
         private GameObject _blocker;
         private bool _open;
-        private string _notice, _chatToast;
+        private string _notice;
+        private ChatMessage _chatToast;
+        private ChatText _chatToastText;
         private float _noticeUntil, _chatToastUntil;
 
         public Overlay(Session session, MapLibrary maps, MatchRunner match, WorkshopBrowser workshop, MapRoulette roulette)
@@ -38,13 +43,15 @@ namespace TournoiDelom.UI
             _session = session;
             _match = match;
             _chat = new ChatView(session);
+            _details = new MapDetails(maps);
+            _sounds = new RoomSounds(session);
             _emotes = new EmoteView(session);
             _celebration = new Celebration(_emotes);
             _roulette = new RouletteView(session);
             _invites = new InviteView(session);
             _lobby = new LobbyView(session, _invites);
-            _tournament = new TournamentView(session, match, maps, workshop, roulette, _chat, _backdrop, _emotes, _celebration);
-            _room = new RoomView(session, maps, workshop, roulette, _chat, match, _invites, OpenTournament);
+            _tournament = new TournamentView(session, match, maps, workshop, roulette, _chat, _details, _backdrop, _emotes, _celebration);
+            _room = new RoomView(session, maps, workshop, roulette, _chat, _details, match, _invites, OpenTournament);
             _scores = new ScoreView(session, match, _chat, Close);
             _spectator = new SpectatorView(session, match, _scores, _emotes);
             _debug = new DebugView(session, _emotes, ShowDemo, Close);
@@ -57,7 +64,8 @@ namespace TournoiDelom.UI
             session.ChatReceived += m =>
             {
                 if (m.PlayerId == 0 || m.PlayerId == session.PlayerId) return;
-                _chatToast = m.Name + ": " + m.Text;
+                _chatToast = m;
+                _chatToastText = null;
                 _chatToastUntil = Time.realtimeSinceStartup + NoticeDuration;
             };
             session.MatchLoading += m =>
@@ -65,6 +73,7 @@ namespace TournoiDelom.UI
                 _open = !m.Players.Contains(session.PlayerId); // joueur : place au niveau ; spectateur : scores
                 _tournament.Hidden = false;
                 _tournament.ShowMatch();
+                _sounds.StopNow();
             };
             session.MatchOver += _ => _open = true;
             session.RoomChanged += () =>
@@ -117,11 +126,24 @@ namespace TournoiDelom.UI
             }
 
             if (CapturesInput != (_blocker != null)) ToggleBlocker(CapturesInput);
+            _details.Update(_session.Room?.Map, _match.IsReplaying);
+            UpdateMusic();
             bool tournament = ShowsTournament;
             if (tournament) _tournament.Update();
             _tournament.UpdatePanel(tournament);
             if (CapturesInput) Cursor.visible = !tournament || _tournament.ShowsControls || _debug.IsVisible;
         }
+
+        /// <summary>L'extrait accompagne la salle d'attente, et elle seule : ni la vue tournoi, ni les résultats, ni le jeu une fois le menu fermé.</summary>
+        private void UpdateMusic()
+        {
+            var room = _session.Room;
+            bool waiting = _open && room != null && room.Phase == RoomPhase.Lobby && _session.Results == null && !_match.OwnsLevel && !ShowsTournament && !_roulette.IsActive;
+            _sounds.Update(waiting && Main.Settings.MapMusic ? _details.SongPath : null, _details.PreviewStart, room?.Settings.Speed ?? 1);
+        }
+
+        /// <summary>Une fois l'image entièrement dessinée.</summary>
+        public void EndOfFrame() => _tournament.EndOfFrame();
 
         private void SetOpen(bool open)
         {
@@ -139,7 +161,8 @@ namespace TournoiDelom.UI
         {
             _backdrop.Dispose();
             _tournament.Dispose();
-            _emotes.Dispose();
+            _sounds.Dispose();
+            Sprites.Dispose();
             if (_blocker != null) ToggleBlocker(false);
         }
 
@@ -218,7 +241,8 @@ namespace TournoiDelom.UI
 
         private void DrawMenu()
         {
-            _backdrop.DrawScene();
+            if (_session.Room != null && _details.Image != null) _backdrop.DrawPicture(_details.Image, Theme.Fire, Theme.Ice);
+            else _backdrop.DrawScene();
             float width = Mathf.Min(1640f, Theme.Width - 80f);
             var area = new Rect((Theme.Width - width) / 2, 50, width, Theme.Height - 100);
 
@@ -320,10 +344,11 @@ namespace TournoiDelom.UI
         private void DrawChatToast()
         {
             if (_session.Room == null || _chatToast == null || Time.realtimeSinceStartup > _chatToastUntil) return;
-            float w = Mathf.Min(Theme.TextWidth(_chatToast, 20) + 40, 700);
-            var r = new Rect(24, Theme.Height - 124, w, 44);
+            var text = _chatToastText ?? (_chatToastText = new ChatText(null, _chatToast.Name, _chatToast.Text, 660));
+            float height = text.Height + 16;
+            var r = new Rect(24, Theme.Height - 80 - height, text.Width + 40, height);
             Theme.Glass(r, 0.85f);
-            Theme.Label(new Rect(r.x + 20, r.y, r.width - 40, r.height), _chatToast, 20, Theme.Text);
+            text.Draw(new Vector2(r.x + 20, r.y + 8), Theme.Gold, Theme.Text);
         }
 
         private static void Pill(string text, Color color, float y = 40)

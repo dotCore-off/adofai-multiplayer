@@ -6,7 +6,7 @@ namespace TournoiDelom.Protocol
 {
     public static class ProtocolInfo
     {
-        /// <summary>À incrémenter dès qu'un message change : client et serveur doivent avoir la même valeur.</summary>
+        /// <summary>À incrémenter dès qu'un message existant change : client et serveur doivent avoir la même valeur. Un simple ajout s'annonce plutôt dans Welcome.</summary>
         public const int Version = 6;
         public const int DefaultPort = 27500;
         public const int MaxFrameBytes = 64 * 1024;

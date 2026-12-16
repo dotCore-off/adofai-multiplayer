@@ -19,6 +19,7 @@ namespace TournoiDelom.UI
     {
         private const float GridTop = 156, GridHeight = 540, StripTop = 708, StripHeight = 84, BottomTop = 806, Gap = 8;
         private const float ControlsSeconds = 2.5f;
+        private const float WideSeconds = 0.6f;
 
         private readonly Session _session;
         private readonly MatchRunner _match;
@@ -28,7 +29,12 @@ namespace TournoiDelom.UI
         private readonly MappoolView _mappool;
         private readonly EmoteView _emotes;
         private readonly Celebration _celebration;
+        private readonly SceneFade _fade = new SceneFade();
         private bool _showMappool;
+        /// <summary>Scène demandée, pendant la dernière image de l'ancienne.</summary>
+        private bool _wantedMappool;
+        /// <summary>Largeur de la fiche de la map en mode stream : 0 à côté du chat, 1 sur tout l'écran pendant une partie.</summary>
+        private float _wide;
 
         // Recalculé une fois par frame : OnGUI est appelé plusieurs fois, et chaque allocation rapproche une pause du ramasse-miettes.
         private List<Entry> _all, _left, _right;
@@ -42,13 +48,13 @@ namespace TournoiDelom.UI
         public bool Hidden { get; set; }
         public bool ShowsControls => (_showMappool && _mappool.Editing) || (!ControlledFromPanel && Time.realtimeSinceStartup < _controlsUntil);
 
-        public TournamentView(Session session, MatchRunner match, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, ChatView chat, Backdrop backdrop, EmoteView emotes, Celebration celebration)
+        public TournamentView(Session session, MatchRunner match, MapLibrary maps, WorkshopBrowser workshop, MapRoulette roulette, ChatView chat, MapDetails details, Backdrop backdrop, EmoteView emotes, Celebration celebration)
         {
             _celebration = celebration;
             _session = session;
             _match = match;
             _chat = chat;
-            _details = new MapDetails(maps);
+            _details = details;
             _backdrop = backdrop;
             _emotes = emotes;
             _mappool = new MappoolView(session, maps, workshop, roulette);
@@ -58,6 +64,7 @@ namespace TournoiDelom.UI
         {
             _mappool.Dispose();
             _panel?.Dispose();
+            _fade.Dispose();
         }
 
         public void SaveMappool() => _mappool.Save();
@@ -65,25 +72,27 @@ namespace TournoiDelom.UI
         /// <summary>Scène des écrans. Appelée aussi au lancement d'une map.</summary>
         public void ShowMatch()
         {
-            _showMappool = false;
-            _mappool.Close();
             GUIUtility.keyboardControl = 0; // le champ en cours de saisie n'est plus affiché
+            ShowScene(mappool: false);
         }
 
         public void ShowScene(bool mappool)
         {
-            if (mappool != _showMappool) ToggleMappool();
+            if (mappool == _wantedMappool) return;
+            _wantedMappool = mappool;
+            if (mappool) _mappool.Opened();
+            _fade.Start(() =>
+            {
+                _showMappool = mappool;
+                if (mappool) return;
+                _mappool.Close();
+                GUIUtility.keyboardControl = 0;
+            });
         }
 
-        private void ToggleMappool()
-        {
-            if (_showMappool) ShowMatch();
-            else
-            {
-                _showMappool = true;
-                _mappool.Opened();
-            }
-        }
+        private void ToggleMappool() => ShowScene(!_wantedMappool);
+
+        public void EndOfFrame() => _fade.EndOfFrame();
 
         private Stage Stage => _match.Stage;
         private RoomInfo Room => _session.Room;
@@ -110,8 +119,8 @@ namespace TournoiDelom.UI
                 _mouse = Input.mousePosition;
                 _controlsUntil = Time.realtimeSinceStartup + ControlsSeconds;
             }
-            _details.Update(Room.Map, _match.IsReplaying);
             _mappool.Update();
+            _wide = Mathf.MoveTowards(_wide, Streaming && InGame ? 1 : 0, Time.unscaledDeltaTime / WideSeconds);
             // Le point est attribué dès que les joueurs ont fini : l'afficher pendant le replay en dévoilerait la fin.
             // Un retour à zéro annonce seulement une nouvelle rencontre.
             if (!_match.IsSpectating || (Room.Red.Points == 0 && Room.Blue.Points == 0)) _points = (Room.Red.Points, Room.Blue.Points);
@@ -163,8 +172,14 @@ namespace TournoiDelom.UI
 
         public void Draw()
         {
-            float middle = Theme.Width / 2;
             HandleKeys();
+            DrawScene();
+            _fade.Draw();
+        }
+
+        private void DrawScene()
+        {
+            float middle = Theme.Width / 2;
             bool teams = Rules.Teams, controls = ShowsControls, repaint = Event.current.type == EventType.Repaint;
             if (Streaming) Theme.Fill(new Rect(0, 0, Theme.Width, Theme.Height), Theme.Chroma);
             else _backdrop.DrawPicture(_details.Image, Theme.Fire, Theme.Ice);
@@ -198,9 +213,10 @@ namespace TournoiDelom.UI
                 DrawStrip(new Rect(16, StripTop, Theme.Width - 32, StripHeight), all, teams);
                 float bottom = Theme.Height - BottomTop - 16;
                 var corner = new Rect(16, BottomTop, middle - 24, bottom);
-                if (InGame) DrawRanking(corner, all, teams);
-                else _chat.Draw(corner, stamped: true);
-                DrawMap(new Rect(middle + 8, BottomTop, middle - 24, bottom));
+                // En mode stream, la fiche de la map prend la place du chat : les scores sont déjà sur les écrans.
+                if (InGame && !Streaming) DrawRanking(corner, all, teams);
+                else if (!InGame && _wide <= 0) _chat.Draw(corner, stamped: true);
+                DrawMap(Rect.MinMaxRect(Mathf.Lerp(middle + 8, 16, Mathf.SmoothStep(0, 1, _wide)), BottomTop, Theme.Width - 16, BottomTop + bottom));
             }
             if (Results is MatchResults results) Celebrate(results, middle);
             if (controls && repaint) DrawControls(screens);
@@ -577,12 +593,7 @@ namespace TournoiDelom.UI
                 Theme.Label(r, "No map picked yet", 28, Theme.Muted, true, TextAnchor.MiddleCenter);
                 return;
             }
-            if (_details.Image != null && Event.current.type == EventType.Repaint)
-            {
-                Theme.Picture(r, _details.Image);
-                Theme.Round(r, new Color(0.03f, 0.04f, 0.08f, 0.7f));
-                Theme.Outline(r, new Color(1, 1, 1, 0.2f));
-            }
+            Theme.Cover(r, _details.Image);
             float x = r.x + 28, w = r.width - 56;
             Theme.Label(new Rect(x, r.y + 18, w, 50), MapLibrary.DisplayTitle(map), 36, Theme.Text, true);
             string credits = map.Kind == MapKind.Official ? "Official level"
@@ -600,7 +611,7 @@ namespace TournoiDelom.UI
             if (_details.Tiles > 0) facts.Add(("Tiles", _details.Tiles.ToString(CultureInfo.InvariantCulture)));
             if (_details.Difficulty > 0) facts.Add(("Difficulty", _details.Difficulty + " / 10"));
             facts.Add(("Speed", Theme.Speed(rules.Speed)));
-            float cell = w / facts.Count;
+            float cell = Mathf.Min(w / facts.Count, 260); // resserrés quand la fiche prend toute la largeur
             for (int i = 0; i < facts.Count; i++)
             {
                 Theme.Label(new Rect(x + i * cell, r.y + 116, cell - 8, 24), facts[i].Item1, 18, Theme.Muted);

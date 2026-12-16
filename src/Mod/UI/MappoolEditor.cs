@@ -133,8 +133,8 @@ namespace TournoiDelom.UI
         /// <summary>Ouvre une zone défilante et donne les lignes visibles : une bibliothèque peut contenir des milliers de maps.</summary>
         private void BeginList(Rect r, int count, float footer, out float width, out int first, out int last)
         {
-            width = r.width - 20;
-            _sourceScroll = GUI.BeginScrollView(r, _sourceScroll, new Rect(0, 0, width, count * RowHeight + footer));
+            width = r.width;
+            Theme.BeginList(r, ref _sourceScroll, count * RowHeight - 8 + footer);
             first = Mathf.Max(0, Mathf.FloorToInt(_sourceScroll.y / RowHeight));
             last = Mathf.Min(count - 1, Mathf.CeilToInt((_sourceScroll.y + r.height) / RowHeight));
         }
@@ -171,10 +171,10 @@ namespace TournoiDelom.UI
                 Theme.Label(list, "Add maps from the list on the left.", 22, Theme.Muted, false, TextAnchor.MiddleCenter);
                 return;
             }
-            float width = list.width - 20;
+            float width = list.width;
             PoolMap removed = null;
             int moved = 0, delta = 0;
-            _poolScroll = GUI.BeginScrollView(list, _poolScroll, new Rect(0, 0, width, count * RowHeight));
+            Theme.BeginList(list, ref _poolScroll, count * RowHeight - 8);
             for (int i = 0; i < _pool.Maps.Count; i++)
             {
                 var entry = _pool.Maps[i];

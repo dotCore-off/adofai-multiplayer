@@ -123,7 +123,7 @@ public sealed class Hub(int maxRooms = 200)
             return;
         }
         session.Name = name;
-        session.Send(new Welcome { PlayerId = session.Id, Name = name });
+        session.Send(new Welcome { PlayerId = session.Id, Name = name, CanSetHost = true });
     }
 
     private static void Reject(Session session, string text)
@@ -158,6 +158,7 @@ public sealed class Hub(int maxRooms = 200)
                 return null;
             case SetReady m: return room.SetReady(member, m.Ready, now);
             case SetTeam m: return room.SetTeam(member, m.PlayerId, m.Team);
+            case SetSpectator m when !m.Spectator: return room.SetSpectator(member, false, now);
             case SendChat m: return OnChat(session, room, member, m, now);
             case SendEmote m: return OnEmote(session, room, member, m, now);
             case ReportMap m when Enum.IsDefined(m.Status):
@@ -184,7 +185,8 @@ public sealed class Hub(int maxRooms = 200)
                 if (m.Titles == null || m.Titles.Count is < 2 or > ProtocolInfo.MaxRouletteMaps) return "Invalid roulette.";
                 return room.SpinRoulette(m.Titles.ConvertAll(t => Validation.Text(t, 100) is { Length: > 0 } title ? title : "?"), now);
             case SetSettings m: return room.SetSettings(Validation.Clean(m.Settings));
-            case SetSpectator m: return room.SetSpectator(member, m.Spectator, now);
+            case SetSpectator: return room.SetSpectator(member, true, now);
+            case SetHost m: return room.SetHost(m.PlayerId);
             case SetTeamInfo m: return room.SetTeamInfo(m.Team, m.Name, m.Points);
             case StopMatch:
                 room.StopMatch(now);
