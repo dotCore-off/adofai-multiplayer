@@ -11,7 +11,7 @@ namespace TournoiDelom.UI
     /// <summary>Composition du mappool : maps à ajouter à gauche, contenu du pool à droite.</summary>
     internal sealed class MappoolEditor
     {
-        private const float RowHeight = 66;
+        private const float RowHeight = 66, RatingWidth = 76;
 
         private enum Tab { Installed, Official, Workshop }
         private static readonly string[] TabNames = { "Installed", "Official", "Workshop" };
@@ -86,7 +86,7 @@ namespace TournoiDelom.UI
             for (int i = first; i <= last; i++)
             {
                 var map = _filtered[i];
-                DrawSource(new Rect(0, i * RowHeight, width, RowHeight - 8), 16, RoomView.Subtitle(map), map, null);
+                DrawSource(new Rect(0, i * RowHeight, width, RowHeight - 8), 16, RoomView.Subtitle(map), map, null, _maps.RatingOf(map));
             }
             GUI.EndScrollView();
         }
@@ -119,7 +119,7 @@ namespace TournoiDelom.UI
                 var map = maps[i];
                 var row = new Rect(0, i * RowHeight, width, RowHeight - 8);
                 var info = new MapInfo { Kind = MapKind.Custom, Id = map.Id.ToString(), Title = map.Title, Author = map.Author, WorkshopId = map.Id, Hash = "" };
-                DrawSource(row, 104, map.Author.Length > 0 ? "by " + map.Author : "", info, map.PreviewUrl);
+                DrawSource(row, 104, map.Author.Length > 0 ? "by " + map.Author : "", info, map.PreviewUrl, _maps.RatingOf(map));
                 var image = new Rect(row.x + 8, row.y + 6, 82, row.height - 12);
                 var thumbnail = _thumbnails.Get(map.PreviewUrl);
                 if (thumbnail == null) Theme.Fill(image, Theme.Line);
@@ -139,13 +139,14 @@ namespace TournoiDelom.UI
             last = Mathf.Min(count - 1, Mathf.CeilToInt((_sourceScroll.y + r.height) / RowHeight));
         }
 
-        private void DrawSource(Rect row, float indent, string details, MapInfo map, string preview)
+        private void DrawSource(Rect row, float indent, string details, MapInfo map, string preview, MapRating rating)
         {
             Theme.Round(row, row.Contains(Event.current.mousePosition) ? Theme.Hover : Theme.Well);
-            DrawTitle(new Rect(row.x + indent, row.y, row.width - indent - 130, row.height), map.Title, details);
+            DrawTitle(new Rect(row.x + indent, row.y, row.width - indent - 130 - RatingWidth, row.height), map.Title, details);
+            Theme.Rating(new Rect(row.xMax - 112 - RatingWidth, row.y, RatingWidth, row.height), rating);
             bool added = _pool.Find(map) != null;
             if (Theme.Button(new Rect(row.xMax - 112, row.y + 9, 102, row.height - 18), added ? "Added" : "Add", Theme.Ice, !added, 18))
-                _pool.Add(map, _category, preview);
+                _pool.Add(map, _category, preview, rating);
         }
 
         private static void DrawTitle(Rect r, string title, string details)
@@ -184,7 +185,9 @@ namespace TournoiDelom.UI
                 Theme.Fill(new Rect(row.x + 10, y, 5, height), Theme.OfCategory(entry.Category));
                 string category = Theme.Field(new Rect(row.x + 24, y, 112, height), "poolcat" + i, entry.Category, Mappool.CategoryMaxLength, "Mod").ToUpperInvariant();
                 if (category != entry.Category) _pool.SetCategory(entry, category);
-                DrawTitle(new Rect(row.x + 152, row.y, row.width - 152 - 170, row.height), entry.Map.Title, RoomView.Subtitle(entry.Map));
+                DrawTitle(new Rect(row.x + 152, row.y, row.width - 152 - 170 - RatingWidth, row.height), entry.Map.Title, RoomView.Subtitle(entry.Map));
+                var rating = _maps.RatingOf(entry.Map);
+                Theme.Rating(new Rect(row.xMax - 160 - RatingWidth, row.y, RatingWidth, row.height), rating.IsKnown ? rating : entry.Rating);
 
                 float x = row.xMax - 160;
                 if (Theme.IconButton(new Rect(x, y, 44, height), Theme.Symbol.Up, Theme.Line, i > 0)) (moved, delta) = (i, -1);

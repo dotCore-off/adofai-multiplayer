@@ -15,6 +15,7 @@
     <Compile Include="..\..\src\Mod\Game\Mappool.cs" Link="Mappool.cs" />
     <Compile Include="..\..\src\Mod\Game\FunTitles.cs" Link="FunTitles.cs" />
     <Compile Include="..\..\src\Mod\Game\Emojis.cs" Link="Emojis.cs" />
+    <Compile Include="..\..\src\Mod\Game\MapRating.cs" Link="MapRating.cs" />
     <Compile Include="..\..\src\Mod\Net\PanelServer.cs" Link="PanelServer.cs" />
     <Compile Include="..\..\src\Mod\Net\DemoServer.cs" Link="DemoServer.cs" />
     <Compile Include="..\..\src\Mod\Game\Invitation.cs" Link="Invitation.cs" />

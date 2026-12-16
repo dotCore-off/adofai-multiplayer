@@ -17,6 +17,8 @@ namespace TournoiDelom.Game
         public string Title;
         public string PreviewUrl;
         public ulong Subscribers;
+        /// <summary>D'après les étiquettes : une fourchette.</summary>
+        public MapRating Rating;
         internal Friend Owner;
         private string _author;
 
@@ -114,6 +116,7 @@ namespace TournoiDelom.Game
                     Title = MapLibrary.StripTags(i.Title),
                     PreviewUrl = i.PreviewImageUrl,
                     Subscribers = i.NumSubscriptions,
+                    Rating = MapRating.FromTags(i.Tags),
                     Owner = i.Owner
                 }).ToList();
                 foreach (var m in maps) SteamFriends.RequestUserInformation(m.Owner.Id, nameonly: true);

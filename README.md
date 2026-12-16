@@ -42,9 +42,13 @@ A short chime tells everyone when the last player is ready. Changing the map or 
 
 **Maps.** The host can pick an official level, a map already installed, or any map from the **Workshop** tab: search it, sort it, or paste a Workshop link. The map is downloaded for the host first, then for every player who doesn't have it. Players can't be ready until their download is done. Downloading a map subscribes you to it on Steam. A local map that isn't on the Workshop must already be installed, with the same content, for everyone.
 
+**Map difficulty.** A star next to each map shows the difficulty given by its author, out of 10. For a Workshop map that isn't downloaded yet, only a range is known, such as 7–9: it comes from the tag that the game adds when a map is published. Nothing is shown if the author's own tags contradict it, or for the few official levels without a rating.
+
 **Map preview.** The image of the selected map fills the map panel and, blurred, the background of the room. Its song plays while you wait, from the point chosen by its author and at the speed of the room. The speaker button in the map panel turns the song off, for you only. Official levels have no preview.
 
 **Chat.** It is available in the room and on the score screens. It stays hidden while you play, and for spectators while a match is in progress. The smiley button opens a list of emojis. You can also type their name, such as `:fire:`.
+
+**Random number.** Type `!roll` in the chat to draw a number from 0 to 100, `!roll 20` for 0 to 20, or `!roll 5 10` for 5 to 10. The server draws it and announces it to the whole room. It needs a server 1.10.0 or later: an older one shows the command as a normal message.
 
 **Invite players.** Click the room code at the top of the room to copy an invite, then send it to your friends. They copy the message, and their game offers to join the room: one click on **Join** is enough, with no code to type. Invites to any other server are ignored.
 
@@ -58,7 +62,7 @@ To find invites, the mod reads the clipboard while the game is in the foreground
 
 ### Spectating
 
-The host can watch instead of playing. The map plays on their screen and replays the real hits of the player they follow, with the same timing and judgements. The panel shows every player's progress, accuracy, X-Accuracy and last hit in milliseconds, plus their combo if the room is no-fail.
+The host can watch instead of playing. The map plays on their screen and replays the real hits of the player they follow, with the same timing and judgements. The top of the panel shows how far the map has played. Below, you see every player's progress, accuracy, X-Accuracy and last hit in milliseconds, plus their combo if the room is no-fail.
 
 | Action | Control |
 |---|---|
@@ -231,7 +235,7 @@ To see the screens and the animations without a server or other players, turn on
 | `src/Installer` | Installer, with the files of the mod and of its loader inside |
 | `deploy` | Server guide, service and release script |
 | `tools/Bot` | Fake players |
-| `tests/Server.Tests` | Tests of the server, the mappool, the titles, the emojis, the invites, the stream window, the preview and the installer, and full matches over the network |
+| `tests/Server.Tests` | Tests of the server, the mappool, the titles, the emojis, the dice, the difficulty of the maps, the invites, the stream window, the preview and the installer, and full matches over the network |
 
 If you change an existing message, increase `ProtocolInfo.Version`: the server then refuses mods from another version. For a new message, add a field to `Welcome` instead, as `CanSetHost` does: the mod then hides what an older server doesn't know.
 

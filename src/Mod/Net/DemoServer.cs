@@ -176,6 +176,10 @@ namespace TournoiDelom.Net
             {
                 case LeaveRoom _: return false;
                 case SendEmote m: _send(new EmoteMessage { PlayerId = m.PlayerId, Emote = m.Emote }); break;
+                case SendChat m when Roll.TryParse(m.Text, out int min, out int max, out string error):
+                    if (error != null) _send(new ServerError { Text = error });
+                    else _send(new ChatMessage { Text = Roll.Result("You", _random.Next(min, max + 1), min, max) });
+                    break;
                 case SendChat m: _send(new ChatMessage { PlayerId = PlayerId, Name = "You", Text = m.Text }); break;
                 case SpinRoulette m when m.Titles != null && m.Titles.Count >= 2:
                     _room.Map = null;

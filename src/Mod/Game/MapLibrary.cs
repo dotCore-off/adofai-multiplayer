@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using GDMiniJSON;
 using TournoiDelom.Net;
 using TournoiDelom.Protocol;
 using UnityEngine;
@@ -23,7 +25,9 @@ namespace TournoiDelom.Game
         private const float StalledAfter = 15f;
 
         private readonly Session _session;
-        private Task<List<MapInfo>> _scan;
+        private Task<List<(MapInfo Map, MapRating Rating)>> _scan;
+        private Dictionary<string, MapRating> _ratings = new Dictionary<string, MapRating>();
+        private static Dictionary<string, MapRating> _officialRatings;
 
         // Suivi de la map de la room.
         private MapInfo _tracked;
@@ -52,7 +56,11 @@ namespace TournoiDelom.Game
         {
             if (_scan != null && _scan.IsCompleted)
             {
-                if (_scan.Status == TaskStatus.RanToCompletion) Maps = OfficialMaps().Concat(_scan.Result).ToList();
+                if (_scan.Status == TaskStatus.RanToCompletion)
+                {
+                    Maps = OfficialMaps().Concat(_scan.Result.Select(r => r.Map)).ToList();
+                    _ratings = _scan.Result.GroupBy(r => RatingKey(r.Map)).ToDictionary(g => g.Key, g => g.First().Rating);
+                }
                 else Main.LogError(_scan.Exception);
                 _scan = null;
             }
@@ -71,9 +79,41 @@ namespace TournoiDelom.Game
             _scan = Task.Run(() =>
             {
                 if (Directory.Exists(LocalWorldsDir)) dirs.AddRange(Directory.GetDirectories(LocalWorldsDir).Select(d => (d, 0UL)));
-                return dirs.Select(d => TryRead(d.Dir, d.Id)).Where(m => m != null)
-                    .OrderBy(m => m.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+                return dirs.Select(d => (Map: TryRead(d.Dir, d.Id, out var rating), Rating: rating)).Where(r => r.Map != null)
+                    .OrderBy(r => r.Map.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
             });
+        }
+
+        // ---- Difficulté ----
+
+        private static string RatingKey(MapInfo map) => map.WorkshopId != 0 ? "w" + map.WorkshopId : map.Id;
+
+        /// <summary>Difficulté d'un niveau officiel ou d'une map installée, inconnue sinon.</summary>
+        public MapRating RatingOf(MapInfo map)
+        {
+            if (map == null) return default;
+            if (map.Kind == MapKind.Official) return OfficialRating(map.Id);
+            return _ratings.TryGetValue(RatingKey(map), out var rating) ? rating : default;
+        }
+
+        /// <summary>Exacte si la map est installée, sinon d'après le Workshop.</summary>
+        public MapRating RatingOf(WorkshopMap map) => _ratings.TryGetValue("w" + map.Id, out var rating) && rating.IsKnown ? rating : map.Rating;
+
+        /// <summary>Le jeu contient une note pour la plupart de ses niveaux, mais ne la lit que dans ses versions de salon.</summary>
+        internal static MapRating OfficialRating(string id)
+        {
+            if (_officialRatings == null)
+            {
+                _officialRatings = new Dictionary<string, MapRating>();
+                try
+                {
+                    foreach (var world in (Dictionary<string, object>)Json.Deserialize(Resources.Load<TextAsset>("WorldMetadata").text))
+                        if (world.Value is Dictionary<string, object> data && data.TryGetValue("difficulty", out object value))
+                            _officialRatings[world.Key] = MapRating.Exact(Convert.ToInt32(value, CultureInfo.InvariantCulture));
+                }
+                catch (Exception e) { Main.LogError(e); } // autre version du jeu : les niveaux restent sans note
+            }
+            return _officialRatings.TryGetValue(id.Split('-')[0], out var rating) ? rating : default;
         }
 
         /// <summary>Maps d'un type dont le titre, l'artiste ou l'auteur contient le texte.</summary>
@@ -117,8 +157,11 @@ namespace TournoiDelom.Game
             return map.Kind == MapKind.Official && IsOfficialPlayable(map.Id) ? OfficialTitle(map.Id) : map.Title;
         }
 
-        internal static MapInfo TryRead(string dir, ulong workshopId)
+        internal static MapInfo TryRead(string dir, ulong workshopId) => TryRead(dir, workshopId, out _);
+
+        private static MapInfo TryRead(string dir, ulong workshopId, out MapRating rating)
         {
+            rating = default;
             try
             {
                 string file = FindLevelFile(dir);
@@ -128,6 +171,7 @@ namespace TournoiDelom.Game
                 int settings = text.IndexOf("\"settings\"", StringComparison.Ordinal);
                 if (settings < 0) return null;
                 string song = ReadString(text, settings, "song");
+                rating = MapRating.Exact(Mathf.RoundToInt(ReadNumber(text, settings, "difficulty")));
                 return new MapInfo
                 {
                     Kind = MapKind.Custom,
@@ -167,6 +211,12 @@ namespace TournoiDelom.Game
                 return e == "n" || e == "r" || e == "t" ? " " : e;
             });
             return StripTags(raw);
+        }
+
+        internal static float ReadNumber(string text, int start, string key)
+        {
+            var match = new Regex("\"" + key + "\"\\s*:\\s*(-?[0-9.]+(?:[eE][-+]?[0-9]+)?)").Match(text, start);
+            return match.Success && float.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) ? value : 0;
         }
 
         internal static string StripTags(string text) => Regex.Replace(text ?? "", "<[^>]*>", "").Trim();

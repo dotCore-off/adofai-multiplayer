@@ -603,13 +603,9 @@ namespace TournoiDelom.UI
             var rules = Room.Settings;
             var facts = new List<(string, string)>();
             if (_details.Bpm > 0) facts.Add(("BPM", Math.Round(_details.Bpm * rules.Speed, 1).ToString(CultureInfo.InvariantCulture)));
-            if (_details.Seconds > 0)
-            {
-                int seconds = (int)(_details.Seconds / rules.Speed);
-                facts.Add(("Length", seconds / 60 + ":" + (seconds % 60).ToString("00")));
-            }
+            if (_details.Seconds > 0) facts.Add(("Length", Theme.Time(_details.Seconds / rules.Speed)));
             if (_details.Tiles > 0) facts.Add(("Tiles", _details.Tiles.ToString(CultureInfo.InvariantCulture)));
-            if (_details.Difficulty > 0) facts.Add(("Difficulty", _details.Difficulty + " / 10"));
+            if (_details.Rating.IsKnown) facts.Add(("Difficulty", _details.Rating.Text + " / 10"));
             facts.Add(("Speed", Theme.Speed(rules.Speed)));
             float cell = Mathf.Min(w / facts.Count, 260); // resserrés quand la fiche prend toute la largeur
             for (int i = 0; i < facts.Count; i++)

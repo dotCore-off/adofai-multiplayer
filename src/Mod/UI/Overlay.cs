@@ -53,7 +53,7 @@ namespace TournoiDelom.UI
             _tournament = new TournamentView(session, match, maps, workshop, roulette, _chat, _details, _backdrop, _emotes, _celebration);
             _room = new RoomView(session, maps, workshop, roulette, _chat, _details, match, _invites, OpenTournament);
             _scores = new ScoreView(session, match, _chat, Close);
-            _spectator = new SpectatorView(session, match, _scores, _emotes);
+            _spectator = new SpectatorView(session, match, _scores, _emotes, _details);
             _debug = new DebugView(session, _emotes, ShowDemo, Close);
             _tournament.ShowRequested += () =>
             {
@@ -63,7 +63,7 @@ namespace TournoiDelom.UI
             session.Notice += ShowNotice;
             session.ChatReceived += m =>
             {
-                if (m.PlayerId == 0 || m.PlayerId == session.PlayerId) return;
+                if (m.PlayerId == session.PlayerId || (m.PlayerId == 0 && !m.Text.StartsWith(Roll.Prefix))) return;
                 _chatToast = m;
                 _chatToastText = null;
                 _chatToastUntil = Time.realtimeSinceStartup + NoticeDuration;
@@ -348,7 +348,7 @@ namespace TournoiDelom.UI
             float height = text.Height + 16;
             var r = new Rect(24, Theme.Height - 80 - height, text.Width + 40, height);
             Theme.Glass(r, 0.85f);
-            text.Draw(new Vector2(r.x + 20, r.y + 8), Theme.Gold, Theme.Text);
+            text.Draw(new Vector2(r.x + 20, r.y + 8), Theme.Gold, _chatToast.PlayerId == 0 ? Theme.Gold : Theme.Text);
         }
 
         private static void Pill(string text, Color color, float y = 40)

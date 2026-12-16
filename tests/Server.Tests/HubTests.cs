@@ -483,6 +483,36 @@ public class HubTests
     }
 
     [Fact]
+    public void Roll_tire_par_le_serveur()
+    {
+        var (host, guest) = Pair();
+        var values = new HashSet<int>();
+        for (int i = 0; i < 40; i++)
+        {
+            _f.Now += 1000;
+            guest.Do(new SendChat { Text = i == 0 ? "!ROLL 5 - 7" : "!roll 5 7" });
+            var message = host.Last<ChatMessage>();
+            Assert.Equal(0, message.PlayerId); // une annonce du serveur : personne ne peut l'imiter
+            Assert.Equal(message.Text, guest.Last<ChatMessage>().Text);
+            var match = System.Text.RegularExpressions.Regex.Match(message.Text, @"^:dice: Bob rolled (\d+) \(5 to 7\)$");
+            Assert.True(match.Success, message.Text);
+            values.Add(int.Parse(match.Groups[1].Value));
+        }
+        Assert.Equal(new[] { 5, 6, 7 }, values.Order());
+    }
+
+    [Fact]
+    public void Roll_mal_ecrit_n_est_signale_qu_a_son_auteur()
+    {
+        var (host, guest) = Pair();
+        int messages = host.Received.OfType<ChatMessage>().Count(), errors = host.Received.OfType<ServerError>().Count();
+        guest.Do(new SendChat { Text = "!roll abc" });
+        Assert.Contains("!roll 20", guest.Last<ServerError>().Text);
+        Assert.Equal(messages, host.Received.OfType<ChatMessage>().Count());
+        Assert.Equal(errors, host.Received.OfType<ServerError>().Count());
+    }
+
+    [Fact]
     public void Nouvel_host()
     {
         var (host, guest) = Pair();

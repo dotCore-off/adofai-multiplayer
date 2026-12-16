@@ -14,19 +14,26 @@ namespace TournoiDelom.Game
         /// <summary>Dans l'ordre du sélecteur.</summary>
         public static readonly (string Name, string Symbol)[] All =
         {
-            ("smile", "😄"), ("laugh", "😂"), ("sweat", "😅"), ("wink", "😉"), ("love", "😍"), ("cool", "😎"),
-            ("party", "🥳"), ("think", "🤔"), ("yawn", "🥱"), ("sleep", "😴"), ("cry", "😭"), ("scared", "😱"),
-            ("angry", "😡"), ("clown", "🤡"), ("skull", "💀"), ("eyes", "👀"), ("yes", "👍"), ("no", "👎"),
-            ("clap", "👏"), ("wave", "👋"), ("fist", "👊"), ("pray", "🙏"), ("strong", "💪"), ("heart", "❤"),
-            ("broken", "💔"), ("fire", "🔥"), ("ice", "🧊"), ("star", "⭐"), ("trophy", "🏆"), ("hundred", "💯"),
-            ("music", "🎵"), ("tomato", "🍅"), ("salt", "🧂"), ("trash", "🗑"), ("chicken", "🐔"), ("turtle", "🐢")
+            ("smile", "😄"), ("grin", "😁"), ("laugh", "😂"), ("rofl", "🤣"), ("sweat", "😅"), ("wink", "😉"),
+            ("tongue", "😜"), ("love", "😍"), ("kiss", "😘"), ("hug", "🤗"), ("cool", "😎"), ("nerd", "🤓"),
+            ("party", "🥳"), ("angel", "😇"), ("smirk", "😏"), ("think", "🤔"), ("shush", "🤫"), ("eyeroll", "🙄"),
+            ("yawn", "🥱"), ("sleep", "😴"), ("sad", "😢"), ("plead", "🥺"), ("cry", "😭"), ("scared", "😱"),
+            ("cold", "🥶"), ("hot", "🥵"), ("sick", "🤢"), ("dizzy", "😵"), ("mindblown", "🤯"), ("angry", "😡"),
+            ("devil", "😈"), ("salute", "🫡"), ("facepalm", "🤦"), ("shrug", "🤷"), ("clown", "🤡"), ("skull", "💀"),
+            ("ghost", "👻"), ("alien", "👽"), ("robot", "🤖"), ("poop", "💩"), ("monkey", "🙈"), ("eyes", "👀"),
+            ("yes", "👍"), ("no", "👎"), ("ok", "👌"), ("victory", "✌"), ("luck", "🤞"), ("clap", "👏"),
+            ("wave", "👋"), ("fist", "👊"), ("deal", "🤝"), ("pray", "🙏"), ("strong", "💪"), ("heart", "❤"),
+            ("broken", "💔"), ("fire", "🔥"), ("ice", "🧊"), ("boom", "💥"), ("lightning", "⚡"), ("rocket", "🚀"),
+            ("star", "⭐"), ("hundred", "💯"), ("target", "🎯"), ("crown", "👑"), ("trophy", "🏆"), ("medal", "🥇"),
+            ("music", "🎵"), ("dice", "🎲"), ("popcorn", "🍿"), ("pizza", "🍕"), ("tomato", "🍅"), ("salt", "🧂"),
+            ("trash", "🗑"), ("chicken", "🐔"), ("turtle", "🐢"), ("snail", "🐌")
         };
 
         private static readonly Regex Code = new Regex(":([a-z]+):");
         private static readonly Dictionary<string, string> Names = All.ToDictionary(e => e.Symbol, e => e.Name);
-        /// <summary>Un symbole connu, et ce qui peut le suivre : variante en couleur, teinte de peau.</summary>
+        /// <summary>Un symbole connu, et ce qui peut le suivre : variante en couleur, teinte de peau, homme ou femme.</summary>
         private static readonly Regex Symbols = new Regex(
-            "(" + string.Join("|", All.Select(e => Regex.Escape(e.Symbol))) + ")(?:\uFE0F|\uD83C[\uDFFB-\uDFFF])*");
+            "(" + string.Join("|", All.Select(e => Regex.Escape(e.Symbol))) + ")(?:\uFE0F|\uD83C[\uDFFB-\uDFFF]|\u200D[\u2640\u2642])*");
 
         public static bool Exists(string name) => Array.Exists(All, e => e.Name == name);
 

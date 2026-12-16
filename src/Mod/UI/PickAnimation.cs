@@ -34,7 +34,7 @@ namespace TournoiDelom.UI
         public void Stop() => Map = null;
 
         /// <param name="from">Carte dans le pool.</param>
-        public void Draw(Rect from, Vector2 center, string banner, Color color, string title, string mapper, string label, Color category, Texture image, int difficulty)
+        public void Draw(Rect from, Vector2 center, string banner, Color color, string title, string mapper, string label, Color category, Texture image, MapRating rating)
         {
             float t = Age;
             if (t >= CloseAt + CloseSeconds) Stop();
@@ -75,11 +75,7 @@ namespace TournoiDelom.UI
                 Theme.Label(new Rect(x, bottom - 40, width, 36), mapper, 26, Theme.Text);
                 x += width + 28;
             }
-            if (difficulty > 0)
-            {
-                Theme.Icon(new Rect(x, bottom - 35, 26, 26), Theme.Symbol.Star, Theme.OfDifficulty(difficulty));
-                Theme.Label(new Rect(x + 34, bottom - 40, 60, 36), difficulty.ToString(), 26, Theme.OfDifficulty(difficulty), true);
-            }
+            Theme.Rating(new Rect(x, bottom - 40, 110, 36), rating, 26);
             if (label.Length > 0)
             {
                 var box = new Rect(r.xMax - 40 - tag, bottom - 66, tag, 60);

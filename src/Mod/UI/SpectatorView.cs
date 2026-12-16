@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TournoiDelom.Game;
+using TournoiDelom.Game.Tournament;
 using TournoiDelom.Net;
 using TournoiDelom.Protocol;
 using UnityEngine;
@@ -16,14 +17,16 @@ namespace TournoiDelom.UI
         private readonly MatchRunner _match;
         private readonly ScoreView _scores;
         private readonly EmoteView _emotes;
+        private readonly MapDetails _details;
         private bool _table;
 
-        public SpectatorView(Session session, MatchRunner match, ScoreView scores, EmoteView emotes)
+        public SpectatorView(Session session, MatchRunner match, ScoreView scores, EmoteView emotes, MapDetails details)
         {
             _session = session;
             _match = match;
             _scores = scores;
             _emotes = emotes;
+            _details = details;
         }
 
         public void Draw()
@@ -79,20 +82,36 @@ namespace TournoiDelom.UI
         private void DrawPlayers(List<LiveScore> order)
         {
             var s = _match.Settings;
-            float rowHeight = Mathf.Clamp((Theme.Height - 160) / Mathf.Max(1, order.Count), 50, 72);
-            var panel = new Rect(24, 24, PanelWidth, 84 + order.Count * rowHeight);
+            const float top = 108; // titre, règles et progression
+            float rowHeight = Mathf.Clamp((Theme.Height - 194) / Mathf.Max(1, order.Count), 50, 72);
+            var panel = new Rect(24, 24, PanelWidth, top + 10 + order.Count * rowHeight);
             Theme.Glass(panel, 0.8f);
             Theme.Label(new Rect(panel.x + 20, panel.y + 10, panel.width - 40, 34), MapLibrary.DisplayTitle(_session.Room.Map), 24, Theme.Text, true);
             Theme.Label(new Rect(panel.x + 20, panel.y + 42, panel.width - 40, 26),
                 Theme.WinConditions[(int)s.WinCondition] + "  ·  " + Theme.Speed(s.Speed) + "  ·  " + (s.NoFail ? "No-fail" : "Elimination"), 18, Theme.Muted);
+            DrawProgress(new Rect(panel.x + 20, panel.y + 74, panel.width - 40, 22), s.Speed);
 
             for (int i = 0; i < order.Count; i++)
             {
-                var row = new Rect(panel.x + 10, panel.y + 74 + i * rowHeight, panel.width - 20, rowHeight - 6);
+                var row = new Rect(panel.x + 10, panel.y + top + i * rowHeight, panel.width - 20, rowHeight - 6);
                 DrawPlayer(row, i + 1, order[i], s);
                 if (Theme.Clicked(row)) _match.Spectator.Observe(order[i].Player.PlayerId);
                 Theme.Tip(row, "Click to follow this player.");
             }
+        }
+
+        /// <summary>Temps écoulé, barre et durée de la map, à la vitesse de la partie.</summary>
+        private void DrawProgress(Rect r, float speed)
+        {
+            double total = _details.Seconds, elapsed = _match.Phase == LocalPhase.Playing ? _details.Elapsed : 0;
+            const float time = 52; // « 12:34 » y tient : la barre ne bouge pas quand les chiffres changent
+            Theme.Label(new Rect(r.x, r.y, time, r.height), Theme.Time(elapsed / speed), 18, Theme.Text, true);
+            if (total > 0) Theme.Label(new Rect(r.xMax - time, r.y, time, r.height), Theme.Time(total / speed), 18, Theme.Muted, true, TextAnchor.MiddleRight);
+            var bar = new Rect(r.x + time + 6, r.center.y - 4, r.width - 2 * (time + 6), 8);
+            Theme.Pill(bar, Theme.Line);
+            if (total <= 0 || elapsed <= 0) return;
+            bar.width = Mathf.Max(bar.height, bar.width * (float)(elapsed / total));
+            Theme.Pill(bar, Theme.Ice);
         }
 
         private void DrawPlayer(Rect row, int rank, LiveScore live, RoomSettings s)

@@ -15,6 +15,8 @@ namespace TournoiDelom.UI
         private const float RowHeight = 62f;
         private const float WorkshopRowHeight = 92f;
         private const float MapRowHeight = 68f;
+        /// <summary>Colonne de la difficulté, à droite des listes de maps.</summary>
+        private const float RatingWidth = 84f;
 
         private readonly Session _session;
         private readonly MapLibrary _maps;
@@ -257,6 +259,7 @@ namespace TournoiDelom.UI
             var soft = _details.Image != null ? Theme.Text : Theme.Muted; // le gris se lit mal sur une image
             float x = r.x + 28, w = r.width - 56;
             Theme.Label(new Rect(x, r.y + 16, w, 30), "Map", 20, soft);
+            Theme.Rating(new Rect(x + 56, r.y + 16, 120, 30), _details.Rating);
             Theme.Label(new Rect(x, r.y + 48, w, 44), MapLibrary.DisplayTitle(room.Map), 32, room.Map == null ? Theme.Muted : Theme.Text, true);
             if (room.Map != null) Theme.Label(new Rect(x, r.y + 94, w, 30), Subtitle(room.Map), 20, soft);
             if (_details.SongPath != null) DrawMusicButton(new Rect(r.xMax - 28 - 44, r.y + 12, 44, 36));
@@ -457,7 +460,8 @@ namespace TournoiDelom.UI
                 bool current = map.Key == _session.Room.Map?.Key;
                 Theme.Round(row, current ? Theme.Line : row.Contains(Event.current.mousePosition) ? Theme.Hover : Theme.Well);
                 Theme.Label(new Rect(row.x + 20, row.y, row.width * 0.5f - 30, row.height), map.Title, 24, Theme.Text, true);
-                Theme.Label(new Rect(row.x + row.width * 0.5f, row.y, row.width * 0.5f - 20, row.height), Subtitle(map), 20, Theme.Muted, false, TextAnchor.MiddleRight);
+                Theme.Label(new Rect(row.x + row.width * 0.5f, row.y, row.width * 0.5f - 24 - RatingWidth, row.height), Subtitle(map), 20, Theme.Muted, false, TextAnchor.MiddleRight);
+                Theme.Rating(new Rect(row.xMax - RatingWidth, row.y, RatingWidth, row.height), _maps.RatingOf(map));
                 if (!Theme.Clicked(row)) continue;
                 _session.Send(new SetMap { Map = map });
                 _picking = false;
@@ -529,7 +533,7 @@ namespace TournoiDelom.UI
             var thumbnail = _thumbnails.Get(map.PreviewUrl);
             if (thumbnail != null) GUI.DrawTexture(image, thumbnail, ScaleMode.ScaleAndCrop);
 
-            float textWidth = row.width - 160 - 200;
+            float textWidth = row.width - 160 - 200 - RatingWidth;
             Theme.Label(new Rect(row.x + 158, row.y + 10, textWidth, 36), map.Title, 24, Theme.Text, true);
             string details = map.Subscribers.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " subscribers";
             if (map.Author.Length > 0) details = "by " + map.Author + "  ·  " + details;
@@ -537,6 +541,7 @@ namespace TournoiDelom.UI
 
             bool installed = WorkshopBrowser.IsInstalled(map), pending = _workshop.Pending?.Id == map.Id;
             var button = new Rect(row.xMax - 186, row.y + 16, 170, row.height - 32);
+            Theme.Rating(new Rect(button.x - RatingWidth, row.y, RatingWidth, row.height), _maps.RatingOf(map));
             if (Theme.Button(button, pending ? "Downloading…" : installed ? "Select" : "Download", installed ? Theme.Good : Theme.Ice, !pending, 20))
                 _workshop.Choose(map);
         }

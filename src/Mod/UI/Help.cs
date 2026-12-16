@@ -69,6 +69,8 @@ namespace TournoiDelom.UI
         public const string UiPreview = "For testing. Press F9 in the menu of the game to show the screens and the animations with fake players.";
 
         public const string Emojis = "Adds an emoji to your message. You can also type its name, such as :fire:";
+        public const string Rating = "Difficulty given by the author of the map, out of 10.";
+        public const string RatingRange = "Difficulty according to the Workshop, out of 10. You see the exact number once the map is downloaded.";
         public const string MakeHost = "Makes this player the new host. You stay in the room.";
         public const string MakeHostConfirm = "Click again to confirm.";
         public const string MapMusic = "Plays the song of the selected map while you wait in the room. Only you hear the change.";

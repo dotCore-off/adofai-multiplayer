@@ -18,11 +18,14 @@ namespace TournoiDelom.Game.Tournament
         private Task<Info> _reading;
         private Info _info = new Info();
         private bool _searchedOnline;
+        /// <summary>Note d'un niveau officiel, ou fourchette du Workshop.</summary>
+        private MapRating _otherRating;
 
         internal sealed class Info
         {
             public float Bpm;
-            public int Difficulty, Tiles;
+            public MapRating Rating;
+            public int Tiles;
             public string ImagePath, SongPath;
             /// <summary>Début de l'extrait musical choisi par l'auteur, en secondes.</summary>
             public float PreviewStart;
@@ -30,14 +33,16 @@ namespace TournoiDelom.Game.Tournament
 
         public Texture2D Image { get; private set; }
         public float Bpm => _info.Bpm;
-        /// <summary>Note de difficulté donnée par l'auteur, sur 10. 0 = inconnue.</summary>
-        public int Difficulty => _info.Difficulty;
+        /// <summary>Une fourchette tant que la map n'est pas installée.</summary>
+        public MapRating Rating => _info.Rating.IsKnown ? _info.Rating : _otherRating;
         public int Tiles => _info.Tiles;
         /// <summary>Musique de la map, ou null : pas encore lue, absente, ou niveau officiel.</summary>
         public string SongPath => _info.SongPath;
         public float PreviewStart => _info.PreviewStart;
         /// <summary>Durée à vitesse normale, 0 tant que le niveau n'a pas été chargé.</summary>
         public double Seconds { get; private set; }
+        /// <summary>Position dans le niveau en cours, à vitesse normale.</summary>
+        public double Elapsed => ADOBase.conductor == null ? 0 : Math.Max(0, Math.Min(Seconds, ADOBase.conductor.songposition_minusi));
 
         public MapDetails(MapLibrary maps) { _maps = maps; }
 
@@ -51,6 +56,7 @@ namespace TournoiDelom.Game.Tournament
                 _info = new Info();
                 Seconds = 0;
                 _searchedOnline = false;
+                _otherRating = map?.Kind == MapKind.Official ? MapLibrary.OfficialRating(map.Id) : default;
                 SetImage(null);
             }
             if (map == null) return;
@@ -78,8 +84,10 @@ namespace TournoiDelom.Game.Tournament
             try
             {
                 var (maps, _) = await SteamMaps.Find(id);
-                string url = maps.Count > 0 ? maps[0].PreviewUrl : null;
-                if (string.IsNullOrEmpty(url) || key != _key || Image != null) return;
+                if (maps.Count == 0 || key != _key) return;
+                _otherRating = maps[0].Rating;
+                string url = maps[0].PreviewUrl;
+                if (string.IsNullOrEmpty(url) || Image != null) return;
                 LoadImage(key, url.Contains("?") ? url : url + "?imw=1280&imh=720&ima=fit");
             }
             catch (Exception e) { Main.LogError(e); } // Steam ne répond pas : il n'y aura pas d'image
@@ -99,17 +107,13 @@ namespace TournoiDelom.Game.Tournament
         {
             string text = File.ReadAllText(path);
             int settings = Math.Max(0, text.IndexOf("\"settings\"", StringComparison.Ordinal));
-            float Number(string key)
-            {
-                var m = new Regex("\"" + key + "\"\\s*:\\s*(-?[0-9.]+(?:[eE][-+]?[0-9]+)?)").Match(text, settings);
-                return m.Success && float.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0;
-            }
+            float Number(string key) => MapLibrary.ReadNumber(text, settings, key);
 
             var angles = Regex.Match(text, "\"angleData\"\\s*:\\s*\\[([^\\]]*)\\]");
             var info = new Info
             {
                 Bpm = Number("bpm"),
-                Difficulty = Mathf.Clamp(Mathf.RoundToInt(Number("difficulty")), 0, 10),
+                Rating = MapRating.Exact(Mathf.RoundToInt(Number("difficulty"))),
                 Tiles = angles.Success ? angles.Groups[1].Value.Split(',').Count(a => a.Trim().Length > 0)
                     : Regex.Match(text, "\"pathData\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Length
             };

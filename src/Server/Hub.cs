@@ -252,6 +252,12 @@ public sealed class Hub(int maxRooms = 200)
         long clock = Math.Max(now, session.ChatClock) + ChatIntervalMs;
         if (clock > now + ChatBurst * ChatIntervalMs) return "You are sending messages too fast.";
         session.ChatClock = clock;
+        if (Roll.TryParse(text, out int min, out int max, out string error))
+        {
+            if (error != null) return error;
+            room.Broadcast(new ChatMessage { Text = Roll.Result(member.Name, RandomNumberGenerator.GetInt32(min, max + 1), min, max) });
+            return null;
+        }
         room.Broadcast(new ChatMessage { PlayerId = member.Id, Name = member.Name, Text = text });
         return null;
     }

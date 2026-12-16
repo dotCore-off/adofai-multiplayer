@@ -186,7 +186,7 @@ namespace TournoiDelom.UI
                 : (map.Team == Team.Red ? Room.Red : Room.Blue).Name.ToUpperInvariant() + " PICKS";
             var color = map.Team == Team.None ? Theme.Gold : Theme.Of(map.Team);
             var item = _images.Get(map);
-            _pick.Draw(from, area.center, banner, color, card.Title, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Difficulty);
+            _pick.Draw(from, area.center, banner, color, card.Title, card.Mapper, card.Label, Theme.OfCategory(map.Category), item.Image, item.Rating);
         }
 
         /// <summary>Trois colonnes, davantage si les lignes deviendraient trop basses.</summary>
@@ -236,7 +236,7 @@ namespace TournoiDelom.UI
 
             float x = r.x + 20, w = r.width - tagWidth - 56, half = Mathf.Min(34, r.height / 2 - 4);
             Theme.Label(new Rect(x, r.center.y - half, w, half), card.Title, 24, new Color(1, 1, 1, banned ? 0.45f : 1), true);
-            DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Mapper, item.Difficulty, current, banned ? 0.35f : 0.85f);
+            DrawDetails(new Rect(x, r.center.y + 2, w, half - 4), card.Mapper, item.Rating, current, banned ? 0.35f : 0.85f);
 
             if (map.State == PoolState.Available)
             {
@@ -249,11 +249,11 @@ namespace TournoiDelom.UI
         }
 
         /// <summary>« map by X | ★ 7 | IN THE ROOM », sans les parties inconnues.</summary>
-        private static void DrawDetails(Rect r, string mapper, int difficulty, bool current, float alpha)
+        private static void DrawDetails(Rect r, string mapper, MapRating rating, bool current, float alpha)
         {
             const string inRoom = "IN THE ROOM";
-            const float gap = 12, icon = 18;
-            float x = r.x, reserved = (difficulty > 0 ? gap * 2 + icon + 28 : 0) + (current ? gap * 2 + Theme.TextWidth(inRoom, 16, true) : 0);
+            const float gap = 12;
+            float x = r.x, reserved = (rating.IsKnown ? gap * 2 + Theme.RatingWidth(rating, 18) : 0) + (current ? gap * 2 + Theme.TextWidth(inRoom, 16, true) : 0);
             void Separate()
             {
                 if (x == r.x) return;
@@ -266,15 +266,11 @@ namespace TournoiDelom.UI
                 Theme.Label(new Rect(x, r.y, width, r.height), mapper, 18, Theme.Fade(Theme.Text, alpha));
                 x += width;
             }
-            if (difficulty > 0)
+            if (rating.IsKnown)
             {
                 Separate();
-                var color = Theme.Fade(Theme.OfDifficulty(difficulty), alpha);
-                string text = difficulty.ToString();
-                float width = Theme.TextWidth(text, 18, true) + 1;
-                Theme.Icon(new Rect(x, r.center.y - icon / 2, icon, icon), Theme.Symbol.Star, color);
-                Theme.Label(new Rect(x + icon + 6, r.y, width, r.height), text, 18, color, true);
-                x += icon + 6 + width;
+                Theme.Rating(new Rect(x, r.y, r.xMax - x, r.height), rating, 18, alpha);
+                x += Theme.RatingWidth(rating, 18);
             }
             if (!current) return;
             Separate();

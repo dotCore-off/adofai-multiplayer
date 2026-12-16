@@ -22,6 +22,7 @@ section { background: var(--panel); border: 1px solid #262e4a; border-radius: 10
 .wrap { flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
 .muted { color: var(--muted); }
+.roll { color: var(--gold); }
 .small { font-size: 13px; }
 button {
   font: inherit; font-weight: 600; color: var(--text); background: var(--line); border: 1px solid #ffffff22; border-radius: 8px;
@@ -106,7 +107,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
     <h2>Chat</h2>
     <div id="chat"></div>
     <div id="emojis" hidden></div>
-    <form class="row" id="say"><input maxlength="200" placeholder="Write a message…" aria-label="Message" autocomplete="off"><button type="button" id="smiley" title="Emojis" aria-label="Emojis" aria-expanded="false"><img src="smile.png" alt=""></button><button>Send</button></form>
+    <form class="row" id="say"><input maxlength="200" placeholder="Write a message, or !roll" aria-label="Message" autocomplete="off"><button type="button" id="smiley" title="Emojis" aria-label="Emojis" aria-expanded="false"><img src="smile.png" alt=""></button><button>Send</button></form>
   </section>
   <section>
     <h2>On the stream</h2>
@@ -136,7 +137,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
 const EMOTES = ['clown', 'skull', 'laugh', 'turtle', 'chicken', 'tomato', 'salt', 'trash', 'clap', 'yawn'];
 const TIPS = ['Clown', 'Skulls', 'Laugh', 'Turtle: way too slow', 'Chicken', 'Throw tomatoes', 'Salt', 'Trash can', 'Slow clap', 'Boring'];
 // Les mêmes que dans le jeu (Emojis.cs), dans le même ordre.
-const EMOJIS = ['smile', 'laugh', 'sweat', 'wink', 'love', 'cool', 'party', 'think', 'yawn', 'sleep', 'cry', 'scared', 'angry', 'clown', 'skull', 'eyes', 'yes', 'no', 'clap', 'wave', 'fist', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'star', 'trophy', 'hundred', 'music', 'tomato', 'salt', 'trash', 'chicken', 'turtle'];
+const EMOJIS = ['smile', 'grin', 'laugh', 'rofl', 'sweat', 'wink', 'tongue', 'love', 'kiss', 'hug', 'cool', 'nerd', 'party', 'angel', 'smirk', 'think', 'shush', 'eyeroll', 'yawn', 'sleep', 'sad', 'plead', 'cry', 'scared', 'cold', 'hot', 'sick', 'dizzy', 'mindblown', 'angry', 'devil', 'salute', 'facepalm', 'shrug', 'clown', 'skull', 'ghost', 'alien', 'robot', 'poop', 'monkey', 'eyes', 'yes', 'no', 'ok', 'victory', 'luck', 'clap', 'wave', 'fist', 'deal', 'pray', 'strong', 'heart', 'broken', 'fire', 'ice', 'boom', 'lightning', 'rocket', 'star', 'hundred', 'target', 'crown', 'trophy', 'medal', 'music', 'dice', 'popcorn', 'pizza', 'tomato', 'salt', 'trash', 'chicken', 'turtle', 'snail'];
 const $ = id => document.getElementById(id);
 const seen = {};
 let state = null, hovered = 0, noticeTimer = 0;
@@ -262,7 +263,7 @@ function render(s) {
   $('reset').disabled = !s.pool.length;
   when('chat', s.chat, lines => {
     const box = $('chat'), end = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
-    box.replaceChildren(...lines.map(l => el('div', { className: l.n ? '' : 'muted' }, ...(l.n ? [el('b', { textContent: l.n + ': ', style: { color: l.c } })] : []), ...withEmojis(l.t))));
+    box.replaceChildren(...lines.map(l => el('div', { className: l.n ? '' : l.t.startsWith(':dice: ') ? 'roll' : 'muted' }, ...(l.n ? [el('b', { textContent: l.n + ': ', style: { color: l.c } })] : []), ...withEmojis(l.t))));
     if (end) box.scrollTop = box.scrollHeight;
   });
   $('screens').textContent = s.screens ? s.screens : 'Auto (' + s.autoScreens + ')';

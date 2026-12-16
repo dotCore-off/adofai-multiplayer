@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using TournoiDelom.Game;
 using TournoiDelom.Protocol;
 using UnityEngine;
 
@@ -222,6 +223,13 @@ namespace TournoiDelom.UI
             GUI.color = old;
         }
 
+        /// <summary>Rectangle aux bouts ronds, même très fin.</summary>
+        public static void Pill(Rect r, Color color)
+        {
+            if (Event.current.type == EventType.Repaint)
+                GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, color * GUI.color, 0, Mathf.Min(r.width, r.height) / 2);
+        }
+
         public static void Bar(Rect r, float value, Color color)
         {
             Fill(r, Line);
@@ -412,14 +420,59 @@ namespace TournoiDelom.UI
 
         // ---- Listes ----
 
+        private const float ScrollMargin = 16, ScrollWidth = 6, MinThumb = 36;
+        private static readonly int ScrollHint = "TournoiDelom.Scroll".GetHashCode();
+        /// <summary>Écart entre la souris et le haut de la poignée, pendant qu'on la tire.</summary>
+        private static float _grab;
+
         /// <summary>
         /// Zone défilante, à fermer avec GUI.EndScrollView. La barre de défilement se loge dans la marge du panneau, à droite :
         /// les lignes ont toute la largeur demandée, et restent alignées avec le reste.
         /// </summary>
         public static void BeginList(Rect r, ref Vector2 scroll, float height)
         {
-            const float bar = 16; // barre de l'IMGUI et son écart
-            scroll = GUI.BeginScrollView(new Rect(r.x, r.y, r.width + bar, r.height), scroll, new Rect(0, 0, r.width - 1, height));
+            ScrollBar(r, ref scroll.y, height);
+            // La marge fait partie de la zone : la molette marche aussi au-dessus de la barre.
+            scroll = GUI.BeginScrollView(new Rect(r.x, r.y, r.width + ScrollMargin, r.height), scroll, new Rect(0, 0, r.width, height), GUIStyle.none, GUIStyle.none);
+        }
+
+        /// <summary>Barre fine au milieu de la marge. Celle de l'IMGUI est grise, large et collée au bord.</summary>
+        private static void ScrollBar(Rect r, ref float scroll, float height)
+        {
+            var e = Event.current;
+            int id = GUIUtility.GetControlID(ScrollHint, FocusType.Passive);
+            bool held = GUIUtility.hotControl == id;
+            float hidden = height - r.height;
+            if (hidden <= 0)
+            {
+                if (held) GUIUtility.hotControl = 0;
+                return;
+            }
+            scroll = Mathf.Clamp(scroll, 0, hidden);
+            float size = Mathf.Min(r.height, Mathf.Max(MinThumb, r.height * r.height / height)), travel = r.height - size;
+            var track = new Rect(r.xMax + (ScrollMargin - ScrollWidth) / 2, r.y, ScrollWidth, r.height);
+            var thumb = new Rect(track.x, track.y + travel * scroll / hidden, ScrollWidth, size);
+            bool over = new Rect(r.xMax, r.y, ScrollMargin, r.height).Contains(e.mousePosition);
+            switch (e.type)
+            {
+                case EventType.Repaint:
+                    Pill(track, Fade(Muted, 0.1f));
+                    Pill(thumb, Fade(Muted, held ? 0.9f : over ? 0.7f : 0.45f));
+                    return;
+                case EventType.MouseUp when held:
+                    GUIUtility.hotControl = 0;
+                    e.Use();
+                    return;
+                case EventType.MouseDown when over && e.button == 0:
+                    // En dehors de la poignée, elle vient se centrer sous la souris.
+                    _grab = e.mousePosition.y >= thumb.y && e.mousePosition.y <= thumb.yMax ? e.mousePosition.y - thumb.y : size / 2;
+                    GUIUtility.hotControl = id;
+                    break;
+                case EventType.MouseDrag when held: break;
+                default: return;
+            }
+            if (travel > 0) scroll = Mathf.Clamp01((e.mousePosition.y - _grab - track.y) / travel) * hidden;
+            e.Use();
         }
 
         // ---- Contrôles ----
@@ -440,6 +493,19 @@ namespace TournoiDelom.UI
         /// <summary>Difficulté sur 10, du vert au violet.</summary>
         public static Color OfDifficulty(int difficulty) =>
             difficulty <= 3 ? Good : difficulty <= 6 ? Gold : difficulty <= 8 ? Hex(0xFF8A4C) : Hex(0xD07BFF);
+
+        public static float RatingWidth(MapRating rating, int size) => rating.IsKnown ? size + 6 + TextWidth(rating.Text, size, true) + 1 : 0;
+
+        /// <summary>Étoile et difficulté de la map, à gauche du rectangle. Rien si elle est inconnue.</summary>
+        public static void Rating(Rect r, MapRating rating, int size = 20, float alpha = 1)
+        {
+            if (!rating.IsKnown || Event.current.type != EventType.Repaint) return;
+            float width = RatingWidth(rating, size);
+            var color = Fade(OfDifficulty(rating.Min), alpha);
+            Icon(new Rect(r.x, r.center.y - size / 2f, size, size), Symbol.Star, color);
+            Label(new Rect(r.x + size + 6, r.y, width - size - 6, r.height), rating.Text, size, color, true);
+            Tip(new Rect(r.x, r.y, width, r.height), rating.IsExact ? Help.Rating : Help.RatingRange);
+        }
 
         /// <summary>Couleur d'une catégorie de mappool : celles d'usage pour les mods connus, sinon une couleur stable.</summary>
         public static Color OfCategory(string category)
@@ -612,6 +678,7 @@ namespace TournoiDelom.UI
         public static readonly string[] OffOn = { "Off", "On" };
 
         public static string Percent(float ratio) => (ratio * 100f).ToString("0.00", CultureInfo.InvariantCulture) + "%";
+        public static string Time(double seconds) => (int)seconds / 60 + ":" + ((int)seconds % 60).ToString("00", CultureInfo.InvariantCulture);
         public static string Speed(float speed) => "x" + speed.ToString("0.00", CultureInfo.InvariantCulture);
         public static string Ms(float ms) => ms.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " ms";
     }

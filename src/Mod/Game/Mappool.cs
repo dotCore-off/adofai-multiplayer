@@ -16,6 +16,8 @@ namespace TournoiDelom.Game
         public string Category = "";
         /// <summary>Image du Workshop, utile tant que la map n'est pas installée.</summary>
         public string PreviewUrl;
+        /// <summary>Difficulté d'après le Workshop, utile elle aussi avant l'installation. 0 = inconnue.</summary>
+        public int MinDifficulty, MaxDifficulty;
         public PoolState State;
         /// <summary>Équipe qui a choisi ou banni la map, None sans équipes.</summary>
         public Team Team;
@@ -23,6 +25,9 @@ namespace TournoiDelom.Game
         /// <summary>Identifie la map dans le pool, quelle que soit sa version.</summary>
         [JsonIgnore]
         public string Uid => Map.WorkshopId != 0 ? "w" + Map.WorkshopId : Map.Kind + Map.Id;
+
+        [JsonIgnore]
+        public MapRating Rating => new MapRating(MinDifficulty, MaxDifficulty);
 
         /// <summary>La map décisive n'est choisie par aucune équipe.</summary>
         [JsonIgnore]
@@ -126,12 +131,15 @@ namespace TournoiDelom.Game
         // ---- Composition ----
 
         /// <summary>Faux si la map est déjà dans le pool.</summary>
-        public bool Add(MapInfo map, string category, string previewUrl = null)
+        public bool Add(MapInfo map, string category, string previewUrl = null, MapRating rating = default)
         {
             if (Find(map) != null) return false;
             category = category.Trim();
             int last = Maps.FindLastIndex(m => m.Category == category);
-            Maps.Insert(last < 0 ? Maps.Count : last + 1, new PoolMap { Map = map, Category = category, PreviewUrl = previewUrl });
+            Maps.Insert(last < 0 ? Maps.Count : last + 1, new PoolMap
+            {
+                Map = map, Category = category, PreviewUrl = previewUrl, MinDifficulty = rating.Min, MaxDifficulty = rating.Max
+            });
             Version++;
             return true;
         }

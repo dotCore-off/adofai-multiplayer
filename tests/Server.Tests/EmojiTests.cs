@@ -22,6 +22,7 @@ public class EmojiTests
     [Theory]
     [InlineData("gg 🔥!", "gg :fire:!")]
     [InlineData("❤️👍🏽", ":heart::yes:")] // variante en couleur et teinte de peau
+    [InlineData("🤷‍♂️ 🤦🏽‍♀️", ":shrug: :facepalm:")]
     [InlineData("héhé 🦄 é", "héhé 🦄 é")]
     [InlineData(null, null)]
     public void Emojis_du_clavier(string text, string expected) => Assert.Equal(expected, Emojis.Encode(text));

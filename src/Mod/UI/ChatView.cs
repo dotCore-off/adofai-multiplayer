@@ -73,7 +73,7 @@ namespace TournoiDelom.UI
             foreach (var m in _session.Chat)
             {
                 var text = TextOf(m, stamped, view.width);
-                if (y + text.Height >= _scroll.y && y <= _scroll.y + view.height) text.Draw(new Vector2(0, y), NameColor(m), m.PlayerId == 0 ? Theme.Muted : Theme.Text);
+                if (y + text.Height >= _scroll.y && y <= _scroll.y + view.height) text.Draw(new Vector2(0, y), NameColor(m), m.PlayerId != 0 ? Theme.Text : m.Text.StartsWith(Roll.Prefix) ? Theme.Gold : Theme.Muted);
                 y += text.Height + 4;
             }
             GUI.EndScrollView();
@@ -109,7 +109,7 @@ namespace TournoiDelom.UI
             if (send) e.Use();
 
             float button = r.height;
-            string draft = Theme.Field(new Rect(r.x, r.y, r.width - 116 - button, r.height), FieldId, _draft, ProtocolInfo.ChatMaxLength, "Write a message…");
+            string draft = Theme.Field(new Rect(r.x, r.y, r.width - 116 - button, r.height), FieldId, _draft, ProtocolInfo.ChatMaxLength, "Write a message, or !roll");
             if (draft != _draft) _draft = Emojis.Encode(draft);
             if (e.type == EventType.Repaint) RestoreFocus(focused);
 

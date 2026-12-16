@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using TournoiDelom.Game;
 using TournoiDelom.Game.Tournament;
+using TournoiDelom.Protocol;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -19,8 +20,7 @@ namespace TournoiDelom.UI
         public sealed class Item
         {
             public RenderTexture Image;
-            /// <summary>Note de l'auteur sur 10, 0 = inconnue.</summary>
-            public int Difficulty;
+            public MapRating Rating;
             internal bool Installed;
         }
 
@@ -39,7 +39,7 @@ namespace TournoiDelom.UI
                 item.Image = null;
                 item.Installed = false;
             }
-            else _items[key] = item = new Item();
+            else _items[key] = item = new Item { Rating = map.Map.Kind == MapKind.Official ? MapLibrary.OfficialRating(map.Map.Id) : map.Rating };
             _waiting.Enqueue((item, map));
             LoadNext();
             return item;
@@ -87,7 +87,7 @@ namespace TournoiDelom.UI
                     string file = MapLibrary.FindLevelFile(dir);
                     return file == null ? null : MapDetails.Read(file);
                 });
-                item.Difficulty = info?.Difficulty ?? 0;
+                if (info != null && info.Rating.IsKnown) item.Rating = info.Rating;
                 item.Installed = true;
                 if (info?.ImagePath != null) url = new Uri(info.ImagePath).AbsoluteUri;
             }

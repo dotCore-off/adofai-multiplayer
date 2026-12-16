@@ -35,6 +35,19 @@ public class MappoolTests : IDisposable
     }
 
     [Fact]
+    public void WorkshopDifficultyIsSaved()
+    {
+        var pool = Load();
+        pool.Add(Workshop(1), "NM", "https://example.com/a.png", new MapRating(4, 6));
+        pool.Add(Workshop(2), "NM");
+        pool.Save();
+        var again = Load();
+        Assert.Equal("4–6", again.Maps[0].Rating.Text);
+        Assert.False(again.Maps[1].Rating.IsKnown);
+        Assert.DoesNotContain("\"Rating\"", File.ReadAllText(_path));
+    }
+
+    [Fact]
     public void EachPickIsAnnouncedOnce()
     {
         var pool = Load();
