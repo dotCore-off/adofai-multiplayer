@@ -87,14 +87,23 @@ namespace TournoiDelom.UI
         public const string SwitchTeam = "Click to switch team.";
         public const string TeamPoints = "Maps won by the team. A point is added after each map; the host can correct it here.";
 
-        public const string TournamentView = "A full-screen view made for streaming: one screen per player and a single song. The match starts once this view has loaded the map.";
+        public const string TournamentView = "A full-screen view made for streaming: one screen per player and a single song. The host can start the match once this view has loaded the map.";
         public const string TournamentJoin = "Join to show the match, not to play: one screen per player, without taking a player's place in the room.";
         public const string TournamentScreens = "Number of player screens on each side, from 1 to 4. If a team has more players than screens, click a screen to change its player.";
         public const string TournamentDelay = "How far this view runs behind the players, so that hits arrive before they are shown. Raise it if you see \"Hits arriving late\". Applies from the next map.";
 
         public const string StreamMode = "For streaming this view. The controls move to a separate window, so they never appear on the stream, and the background turns green so that you can remove it with a chroma key.";
 
-        public const string Scenes = "Match: one screen per player. Mappool: the maps of the tournament, with picks and bans. Press M to switch.";
+        public static readonly string[] Scenes =
+        {
+            "One screen per player. Press M to switch with the mappool.",
+            "The maps of the tournament, with picks and bans. Press M to switch with the match.",
+            "One big screen that plays a map in autoplay with the rules of the room, with its details and its place in the mappool. Only between two matches."
+        };
+        public const string ShowcaseMap = "Click to show this map. It is not put in the room, so it is not marked as picked.";
+
+        public const string StartMatch = "Starts the match once every player is ready and the tournament view has the map.";
+        public const string ForceStart = "Starts without waiting for anyone. Players who don't have the map stay out of this match and follow the scores.";
         public const string PoolPick = "Click a map to mark it as picked. A map put in the room is marked automatically.";
         public const string PoolBan = "Click a map to mark it as banned.";
         public const string PoolClear = "Click a map to make it available again.";

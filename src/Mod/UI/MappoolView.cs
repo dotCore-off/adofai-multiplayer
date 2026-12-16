@@ -359,7 +359,13 @@ namespace TournoiDelom.UI
             else _roulette.Spin(maps);
         }
 
-        public object Describe() => _pool.Maps.GroupBy(m => m.Category.Trim(), StringComparer.OrdinalIgnoreCase).SelectMany(g => g).Select(m => new
+        /// <summary>Maps du pool, catégorie par catégorie.</summary>
+        public IEnumerable<PoolMap> Ordered => _pool.Maps.GroupBy(m => m.Category.Trim(), StringComparer.OrdinalIgnoreCase).SelectMany(g => g);
+        /// <summary>Change avec le pool ou son contenu.</summary>
+        public (object Pool, int Version) Version => (_pool, _pool.Version);
+        public string LabelOf(PoolMap map) => _pool.LabelOf(map);
+
+        public object Describe() => Ordered.Select(m => new
         {
             id = m.Uid,
             title = TitleOf(m),

@@ -6,7 +6,13 @@ namespace TournoiDelom.Protocol
 
     // ---- Client -> serveur ----
 
-    public sealed class Hello : Message { public int Protocol; public string Name; }
+    public sealed class Hello : Message
+    {
+        public int Protocol;
+        public string Name;
+        /// <summary>Le client sait envoyer StartMatch. Faux avant la 1.11.0 : les rooms dont il est l'host démarrent toutes seules.</summary>
+        public bool StartsManually;
+    }
     public sealed class Pong : Message { public long Stamp; }
     public sealed class ListRooms : Message { }
     public sealed class CreateRoom : Message
@@ -41,6 +47,11 @@ namespace TournoiDelom.Protocol
     public sealed class KickPlayer : Message { public int PlayerId; }
     /// <summary>Host uniquement : cède sa place à un autre membre, sauf un client tournoi.</summary>
     public sealed class SetHost : Message { public int PlayerId; }
+    /// <summary>
+    /// Host uniquement, et seulement si RoomInfo.ManualStart est vrai : lance le compte à rebours, ou l'arrête avec Cancel.
+    /// Avec Force, la partie se joue sans attendre personne, entre les joueurs qui ont la map.
+    /// </summary>
+    public sealed class StartMatch : Message { public bool Force; public bool Cancel; }
     /// <summary>Host uniquement : termine la partie en cours ; ceux qui jouent encore sont déclarés forfait.</summary>
     public sealed class StopMatch : Message { }
     public sealed class SendChat : Message { public string Text; }

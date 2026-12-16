@@ -391,11 +391,19 @@ namespace TournoiDelom.UI
             }
             else if (room.Map == null) status = me.IsHost ? "Choose a map to begin." : "The host is choosing a map.";
             else if (players.Count == 0) status = "Waiting for players.";
-            else if (players.TrueForAll(m => m.IsReady)) status = "Waiting for the tournament view to get the map.";
-            else status = $"{players.Count(m => m.IsReady)} / {players.Count} ready. The map starts when everyone is ready.";
-            Theme.Label(new Rect(r.x + 460, r.y, r.width - 460 - 360, r.height), status, 22, color, color == Theme.Good, TextAnchor.MiddleCenter);
+            else if (players.TrueForAll(m => m.IsReady))
+                status = !room.CanStart ? "Waiting for the tournament view to get the map." : me.IsHost ? "Everyone is ready." : "Everyone is ready. Waiting for the host to start.";
+            else status = $"{players.Count(m => m.IsReady)} / {players.Count} ready. " + (!room.ManualStart ? "The map starts when everyone is ready." : me.IsHost ? "" : "The host starts the match.");
+            bool starts = me.IsHost && room.ManualStart; // un host spectateur a deux boutons à droite
+            Theme.Label(new Rect(r.x + 460, r.y, r.width - 460 - (starts && me.IsSpectator ? 640 : 360), r.height), status, 22, color, color == Theme.Good, TextAnchor.MiddleCenter);
 
             var button = new Rect(r.xMax - 340, r.y + 5, 340, 70);
+            if (starts)
+            {
+                DrawStartButton(button, room);
+                if (me.IsSpectator) DrawTournamentButton(new Rect(button.x - 290, button.y, 280, button.height));
+                return;
+            }
             if (me.IsSpectator)
             {
                 DrawTournamentButton(button);
@@ -407,6 +415,18 @@ namespace TournoiDelom.UI
             }
             else if (Theme.Button(button, "Ready", Theme.Good, room.Map != null && _maps.Status == MapStatus.Ready, 28))
                 _session.Send(new SetReady { Ready = true });
+        }
+
+        /// <summary>L'host n'a pas de bouton « Ready » : il est prêt puisque c'est lui qui lance.</summary>
+        private void DrawStartButton(Rect r, RoomInfo room)
+        {
+            if (_session.StartsAt != null)
+            {
+                if (Theme.Button(r, "Cancel", Theme.Line, true, 28)) _session.Send(new StartMatch { Cancel = true });
+                return;
+            }
+            Theme.Tip(r, Help.StartMatch);
+            if (Theme.Button(r, "Start match", Theme.Good, room.CanStart, 28)) _session.Send(new StartMatch());
         }
 
         private void DrawTournamentButton(Rect r)

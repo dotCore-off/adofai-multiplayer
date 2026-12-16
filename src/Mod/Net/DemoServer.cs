@@ -9,7 +9,7 @@ namespace TournoiDelom.Net
     public enum DemoScene
     {
         WaitingRoom, LiveScores, YouWin, YouLose, TeamWinsMap, TeamWinsMatch, TeamLosesMatch,
-        ViewWaiting, ViewLive, ViewMapResult, ViewRedWins, ViewBlueWins, ViewNoTeams, ViewMappool
+        ViewWaiting, ViewLive, ViewMapResult, ViewRedWins, ViewBlueWins, ViewNoTeams, ViewMappool, ViewShowcase
     }
 
     /// <summary>
@@ -28,7 +28,8 @@ namespace TournoiDelom.Net
         private readonly List<PlayerScore> _live = new List<PlayerScore>();
         private RoomInfo _room;
         private int _matchId;
-        private double _nextTick;
+        private double _nextTick, _nextReady, _countdownEnd;
+        private const double ReadySeconds = 2, CountdownSeconds = 3;
 
         public DemoServer(Action<Message> send) { _send = send; }
 
@@ -42,19 +43,21 @@ namespace TournoiDelom.Net
             _live.Clear();
             _room = new RoomInfo
             {
-                Id = "DEMO2", Name = "UI preview", MaxPlayers = MaxPlayers, Phase = live ? RoomPhase.Playing : RoomPhase.Lobby,
+                Id = "DEMO2", Name = "UI preview", MaxPlayers = MaxPlayers, Phase = live ? RoomPhase.Playing : RoomPhase.Lobby, ManualStart = true,
                 // Ni officielle ni du Workshop : elle ne peut pas correspondre à une map du joueur.
                 Map = new MapInfo { Kind = MapKind.Custom, Id = "preview map", Title = "Preview Song", Artist = "Some Artist", Author = "Some Mapper", Hash = new string('0', 64) },
                 Settings = new RoomSettings { Teams = teams, BestOf = 5 },
                 Red = new TeamInfo { Name = "Team Red", Points = 1 }, Blue = new TeamInfo { Name = "Team Blue", Points = 1 }
             };
+            if (scene == DemoScene.ViewShowcase) _room.Map = null; // montre la première map du mappool
+            _nextReady = 0;
             // Dans la vue tournoi, le joueur local est un host spectateur : il a toutes les commandes.
             if (view) _room.Members.Add(new MemberInfo { Id = PlayerId, Name = "You", IsHost = true, IsSpectator = true, MapStatus = MapStatus.Ready });
             for (int i = 0; i < players; i++)
                 _room.Members.Add(new MemberInfo
                 {
                     Id = view ? i + 2 : i + 1, Name = view && i == 0 ? "Astro" : Names[i], IsHost = !view && i == 0, Team = i % 2 == 0 ? Team.Red : Team.Blue,
-                    MapStatus = MapStatus.Ready, IsReady = i % 3 != 0, PingMs = 20 + _random.Next(40)
+                    MapStatus = MapStatus.Ready, IsReady = i % 3 != 0 || (!view && i == 0), PingMs = 20 + _random.Next(40)
                 });
 
             MatchResults results = null;
@@ -80,7 +83,14 @@ namespace TournoiDelom.Net
             if (results != null) _send(results);
         }
 
-        private void Publish() => _send(new RoomState { Room = _room });
+        private void Publish()
+        {
+            var players = _room.Members.Where(m => !m.IsSpectator).ToList();
+            bool waiting = _room.Phase == RoomPhase.Lobby && _room.Map != null && players.Count > 0;
+            _room.CanStart = waiting && players.TrueForAll(m => m.IsReady);
+            _room.CanForceStart = waiting;
+            _send(new RoomState { Room = _room });
+        }
 
         // ---- Résultats ----
 
@@ -142,6 +152,7 @@ namespace TournoiDelom.Net
         /// <param name="now">Secondes.</param>
         public void Update(double now)
         {
+            UpdateLobby(now);
             if (_live.Count == 0 || now < _nextTick) return;
             _nextTick = now + TickMs / 1000.0;
             foreach (var p in _live)
@@ -165,6 +176,33 @@ namespace TournoiDelom.Net
                 s.Accuracy = Math.Min(1, s.XAccuracy + 0.02f);
             }
             _send(new Scoreboard { MatchId = _matchId, Scores = _live });
+        }
+
+        /// <summary>Les faux joueurs se déclarent prêts l'un après l'autre. Le compte à rebours ne mène à rien.</summary>
+        private void UpdateLobby(double now)
+        {
+            if (_room.StartsInMs != null)
+            {
+                if (_countdownEnd <= 0) _countdownEnd = now + CountdownSeconds;
+                else if (now >= _countdownEnd) Countdown(false);
+                return;
+            }
+            var late = _room.Phase == RoomPhase.Lobby && _room.Map != null ? _room.Members.Find(m => !m.IsSpectator && !m.IsReady && m.Id != PlayerId) : null;
+            if (late == null) _nextReady = 0;
+            else if (_nextReady <= 0) _nextReady = now + ReadySeconds;
+            else if (now >= _nextReady)
+            {
+                _nextReady = 0;
+                late.IsReady = true;
+                Publish();
+            }
+        }
+
+        private void Countdown(bool on)
+        {
+            _room.StartsInMs = on ? (int)(CountdownSeconds * 1000) : (int?)null;
+            _countdownEnd = 0;
+            Publish();
         }
 
         // ---- Actions du joueur ----
@@ -209,10 +247,12 @@ namespace TournoiDelom.Net
                     Publish();
                     break;
                 case SetReady m:
-                    // Les faux joueurs suivent le vrai : la room entière est prête, ou ne l'est plus. Le compte à rebours ne mène à rien.
-                    foreach (var x in _room.Members.Where(x => !x.IsSpectator)) x.IsReady = m.Ready;
-                    _room.StartsInMs = m.Ready ? 3000 : (int?)null;
+                    _room.Members.Find(x => x.Id == PlayerId).IsReady = m.Ready;
                     Publish();
+                    break;
+                case StartMatch m:
+                    if (m.Cancel) Countdown(false);
+                    else if (m.Force ? _room.CanForceStart : _room.CanStart) Countdown(true);
                     break;
                 case SetTeam m:
                     var member = _room.Members.Find(x => x.Id == m.PlayerId);

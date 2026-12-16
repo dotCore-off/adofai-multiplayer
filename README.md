@@ -34,9 +34,11 @@ Some features need a recent server: the crown that names a new host appears only
 1. Choose a name and click **Connect**. There is only one server, and the mod knows its address.
 2. Create a room, or join one from an invite, from the list or with its code. A private room asks for a password.
 3. The host picks the map and the settings. Hover over a setting to see what it does.
-4. Every player clicks **Ready**. The map starts once everyone is ready.
+4. Every other player clicks **Ready**. The host then clicks **Start match**, which stays greyed out until everyone is ready.
 
-A short chime tells everyone when the last player is ready. Changing the map or the settings cancels every "ready".
+A short chime tells everyone when the last player is ready. Changing the map or the settings cancels every "ready". The host counts as ready as soon as they have the map, and can cancel the countdown.
+
+The **Start match** button needs a server and a host in version 1.11.0 or later. Otherwise the map starts by itself once everyone is ready, as before.
 
 **The host.** To hand the room over, the host clicks the crown next to a player, then clicks again to confirm. The old host stays in the room as a normal member; if they were spectating, they can switch back to playing. If the host leaves, another member becomes the host.
 
@@ -89,7 +91,7 @@ The best team earns a point. A tie, a match stopped by the host or a map played 
 
 ### Tournament view
 
-A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the chat. During a map, a live ranking takes the place of the chat. Switching between the player screens and the mappool is a short crossfade. The song plays only once, for all the screens.
+A full-screen view made for streaming: team names and points at the top, one screen per player in the middle (red on the left, blue on the right), then the team scores, the current map and the chat. During a map, a live ranking takes the place of the chat. Switching between the scenes is a short crossfade. The song plays only once, for all the screens.
 
 There are two ways to open it:
 
@@ -100,14 +102,16 @@ Move the mouse to show its controls:
 
 | Control | Effect |
 |---|---|
-| Match / Mappool (or M) | Switches between the player screens and the mappool |
+| Match / Mappool / Showcase | Changes the scene. M switches between the player screens and the mappool |
 | Screens per team | From 1 to 4, or Auto to follow the size of the largest team |
 | Delay | How far the view runs behind the players, from 2 to 10 seconds (5 by default). Applies from the next map |
 | Click on a screen | Shows another player of the same team, when there are more players than screens |
+| Start match | Host only. Available once every player is ready and the tournament view has the map |
+| Force start | Host only. Starts without waiting for anyone, after a second click to confirm. Players who don't have the map stay out of this match and follow the scores |
 | Points, Surprise!, Stop match, Map and settings | Host only |
 | Stream mode | Moves the controls to a separate window and turns the background green |
 
-**Synchronization.** A match can't start while a tournament client is still downloading the map. Once every player has loaded it, the server waits for the tournament clients and the spectators to load it too, 20 seconds at most, then starts everyone together. The view then starts after its own delay, so every hit has already arrived when it is shown. Scores follow the picture, and the point of a map appears only once its replay is over. If you see "Hits arriving late" on a screen, raise the delay.
+**Synchronization.** Unless the host forces it, a match can't start while a tournament client is still downloading the map. Once every player has loaded it, the server waits for the tournament clients and the spectators to load it too, 20 seconds at most, then starts everyone together. The view then starts after its own delay, so every hit has already arrived when it is shown. Scores follow the picture, and the point of a map appears only once its replay is over. If you see "Hits arriving late" on a screen, raise the delay.
 
 Without teams, players are split between the two sides and the center shows the top three.
 
@@ -115,7 +119,7 @@ Without teams, players are split between the two sides and the center shows the 
 
 Tick **Stream mode** in the controls of the tournament view before you go live:
 
-- **The controls move to a separate window**: emotes, mappool, roulette, points, chat, screens and delay. Nothing shows up in the game when you use them, not even the mouse pointer. If you close the window, the controls come back in the game, with a button to open it again.
+- **The controls move to a separate window**: start and forced start, emotes, mappool, showcase, roulette, points, chat, screens and delay. Nothing shows up in the game when you use them, not even the mouse pointer. If you close the window, the controls come back in the game, with a button to open it again.
 - **The background turns green** (`#00FF00`), and the panels become opaque. Add a chroma key filter to the game capture in OBS to remove the green. If a map has bright green in it, lower the *Similarity* of the filter.
 - **The map panel takes the full width** while the players play, in place of the chat and of the ranking.
 - **Player screens only**, in the window, hides everything else and makes the screens bigger, for a stream that has its own layout.
@@ -145,6 +149,14 @@ The second scene of the tournament view shows every map of the tournament, group
 The view returns to the player screens when a map starts.
 
 The pool and its picks and bans are saved in `Mappool.json`, in the folder of the mod. Each computer has its own pool: to use the same one elsewhere, copy this file while the game is closed.
+
+### Showcase
+
+The third scene presents a map between two matches: a big screen plays it in autoplay with the rules of the room (speed, judgement...), with its progress above, and its picture, its numbers and its place in the mappool below.
+
+- It starts with the map of the room, or with the first map of the mappool. **Previous**, **Next** or a click on a label of the mappool shows another one, and **Stop** goes back to a still picture.
+- A map shown here is not put in the room, so it is not marked as picked and the players don't load it. It is downloaded first if needed.
+- The showcase stops as soon as the host starts the match, and the view returns to the player screens.
 
 ### Who wins?
 
@@ -223,7 +235,7 @@ Add `--password PWD` for a private room. Bots hit at a fixed pace and don't know
 
 ### Preview the interface
 
-To see the screens and the animations without a server or other players, turn on **UI preview** with the **Settings** button of the multiplayer menu, then press **F9** in the menu of the game. The panel shows the end screens, the tournament view, the roulette and the emotes with fake players. You can use every control, stream mode included: the preview works on a copy of your mappool and never saves it.
+To see the screens and the animations without a server or other players, turn on **UI preview** with the **Settings** button of the multiplayer menu, then press **F9** in the menu of the game. The panel shows the end screens, the tournament view, the roulette and the emotes with fake players. You can use every control, stream mode included: the preview works on a copy of your mappool and never saves it. The showcase is the only part that really loads a map of your mappool.
 
 ### Layout
 
@@ -235,7 +247,7 @@ To see the screens and the animations without a server or other players, turn on
 | `src/Installer` | Installer, with the files of the mod and of its loader inside |
 | `deploy` | Server guide, service and release script |
 | `tools/Bot` | Fake players |
-| `tests/Server.Tests` | Tests of the server, the mappool, the titles, the emojis, the dice, the difficulty of the maps, the invites, the stream window, the preview and the installer, and full matches over the network |
+| `tests/Server.Tests` | Tests of the server, the start of a match, the mappool, the titles, the emojis, the dice, the difficulty of the maps, the invites, the stream window, the preview and the installer, and full matches over the network |
 
 If you change an existing message, increase `ProtocolInfo.Version`: the server then refuses mods from another version. For a new message, add a field to `Welcome` instead, as `CanSetHost` does: the mod then hides what an older server doesn't know.
 

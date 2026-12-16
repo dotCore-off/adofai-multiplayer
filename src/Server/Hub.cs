@@ -23,6 +23,8 @@ public sealed class Session(int id, IPeer peer, long now)
     public long ChatClock;
     /// <summary>Même principe pour les emotes.</summary>
     public long EmoteClock;
+    /// <summary>Son mod a le bouton qui lance la partie.</summary>
+    public bool StartsManually;
 
     public void Send(Message message) => peer.Send(message);
     public void Close() => peer.Close();
@@ -123,6 +125,7 @@ public sealed class Hub(int maxRooms = 200)
             return;
         }
         session.Name = name;
+        session.StartsManually = hello.StartsManually;
         session.Send(new Welcome { PlayerId = session.Id, Name = name, CanSetHost = true });
     }
 
@@ -188,6 +191,7 @@ public sealed class Hub(int maxRooms = 200)
             case SetSpectator: return room.SetSpectator(member, true, now);
             case SetHost m: return room.SetHost(m.PlayerId);
             case SetTeamInfo m: return room.SetTeamInfo(m.Team, m.Name, m.Points);
+            case StartMatch m: return room.Start(m.Force, m.Cancel, now);
             case StopMatch:
                 room.StopMatch(now);
                 return null;

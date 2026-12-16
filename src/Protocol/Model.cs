@@ -145,8 +145,14 @@ namespace TournoiDelom.Protocol
         public List<MemberInfo> Members = new List<MemberInfo>();
         public TeamInfo Red = new TeamInfo();
         public TeamInfo Blue = new TeamInfo();
-        /// <summary>Délai avant lancement automatique, ou null si tout le monde n'est pas prêt.</summary>
+        /// <summary>Délai avant lancement, ou null hors compte à rebours.</summary>
         public int? StartsInMs;
+        /// <summary>L'host lance la partie avec StartMatch. Faux si le serveur ou le mod de l'host est plus ancien : elle démarre alors dès que tout le monde est prêt.</summary>
+        public bool ManualStart;
+        /// <summary>Tout le monde est prêt. L'host l'est dès qu'il a la map : c'est lui qui lance.</summary>
+        public bool CanStart;
+        /// <summary>Au moins un joueur a la map.</summary>
+        public bool CanForceStart;
     }
 
     /// <summary>Une frappe : jugement et écart en millisecondes (négatif = en avance).</summary>

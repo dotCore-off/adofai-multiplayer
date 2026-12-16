@@ -58,6 +58,10 @@ public sealed class EndToEndTests : IAsyncLifetime
         {
             while (room.Members.Count < 4) room = WaitFor<RoomState>(host, Pump).Room;
             host.Send(new SetMap { Map = Fixture.Map });
+            while (!room.CanStart) room = WaitFor<RoomState>(host, Pump).Room;
+            Assert.True(room.ManualStart);
+            Assert.Null(room.StartsInMs);
+            host.Send(new StartMatch());
             var results = WaitFor<MatchResults>(host, Pump, 30_000);
             Assert.Equal(3, results.Ranking.Count);
             Assert.All(results.Ranking, r => Assert.Equal(PlayStatus.Finished, r.Status));

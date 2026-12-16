@@ -14,7 +14,7 @@ namespace TournoiDelom.Game.Tournament
         private static readonly AccessTools.FieldRef<scrCamera, RenderTexture> GameTexture =
             AccessTools.FieldRefAccess<scrCamera, RenderTexture>("camRT");
 
-        private readonly Dictionary<ReplaySlot, RenderTexture> _textures = new Dictionary<ReplaySlot, RenderTexture>();
+        private readonly Dictionary<object, RenderTexture> _textures = new Dictionary<object, RenderTexture>();
         private readonly List<(Camera Camera, RenderTexture Target)> _cameras = new List<(Camera, RenderTexture)>();
         private readonly FilterClocks _filters = new FilterClocks();
         private readonly List<Camera> _disabled = new List<Camera>();
@@ -23,7 +23,7 @@ namespace TournoiDelom.Game.Tournament
         private Texture _quadTexture;
         private int _shots;
 
-        public RenderTexture TextureOf(ReplaySlot slot) => _textures.TryGetValue(slot, out var texture) ? texture : null;
+        public RenderTexture TextureOf(object key) => _textures.TryGetValue(key, out var texture) ? texture : null;
 
         public void Begin()
         {
@@ -44,13 +44,14 @@ namespace TournoiDelom.Game.Tournament
             _quadTexture = _quad != null ? _quad.mainTexture : null;
         }
 
-        public void Shoot(ReplaySlot slot, int height)
+        /// <param name="key">Écran à remplir.</param>
+        public void Shoot(object key, int height)
         {
             height = Mathf.Clamp(height, 16, Screen.height);
             int width = Mathf.Max(16, Mathf.RoundToInt((float)height * Screen.width / Screen.height));
-            _textures.TryGetValue(slot, out var final);
+            _textures.TryGetValue(key, out var final);
             Fit(ref final, width, height);
-            _textures[slot] = final;
+            _textures[key] = final;
             Fit(ref _intermediate, width, height);
 
             if (_shots++ > 0) _filters.Rewind();

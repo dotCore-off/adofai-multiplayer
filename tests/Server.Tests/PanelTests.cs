@@ -125,6 +125,31 @@ public class DemoTests
     }
 
     [Fact]
+    public void Depart_de_la_demo()
+    {
+        var demo = Demo();
+        double now = 1;
+        void Run(double seconds) { for (double end = now + seconds; now < end;) demo.Update(now += 0.1); }
+        demo.Show(DemoScene.ViewWaiting, 4);
+        RoomInfo Room() => Last<RoomState>().Room;
+        Assert.True(Room().ManualStart);
+        Assert.False(Room().CanStart);
+        demo.Receive(new StartMatch());
+        Assert.Null(Room().StartsInMs);
+        demo.Receive(new StartMatch { Force = true });
+        Assert.NotNull(Room().StartsInMs);
+        demo.Receive(new StartMatch { Cancel = true });
+        Assert.Null(Room().StartsInMs);
+        Run(10); // les faux joueurs finissent par être prêts
+        Assert.True(Room().CanStart);
+        demo.Receive(new StartMatch());
+        Assert.NotNull(Room().StartsInMs);
+        Run(4);
+        Assert.Null(Room().StartsInMs);
+        Assert.DoesNotContain(_received, m => m is MatchLoad);
+    }
+
+    [Fact]
     public void Repond_aux_actions()
     {
         var demo = Demo();

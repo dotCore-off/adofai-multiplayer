@@ -56,7 +56,8 @@ namespace TournoiDelom.Game
         {
             var room = _session.Room;
             bool ready = room != null && room.Phase == RoomPhase.Lobby && room.Map != null
-                && room.Members.Exists(m => !m.IsSpectator) && room.Members.TrueForAll(m => m.IsSpectator || m.IsReady);
+                // L'host qui lance lui-même est prêt dès qu'il a la map : seul, il n'a personne à attendre.
+                && room.Members.Exists(m => !m.IsSpectator && !(room.ManualStart && m.IsHost)) && room.Members.TrueForAll(m => m.IsSpectator || m.IsReady);
             if (ready && !_ready) _signal.Play();
             _ready = ready;
         }

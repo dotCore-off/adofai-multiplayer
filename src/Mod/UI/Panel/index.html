@@ -33,6 +33,8 @@ button:disabled { opacity: .4; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 button.main { background: var(--red); }
 button.main:hover:not(:disabled) { background: #ff7a5f; }
+button.go { background: var(--good); color: #10131f; }
+button.go:hover:not(:disabled) { background: #7deda4; }
 button.sure { background: var(--bad); color: #10131f; }
 .seg { display: flex; background: var(--well); border-radius: 9px; padding: 3px; }
 .seg button { border: 0; background: none; color: var(--muted); flex: 1; min-height: 30px; }
@@ -59,6 +61,11 @@ button.sure { background: var(--bad); color: #10131f; }
 .map button.t { background: color-mix(in srgb, var(--c) 26%, var(--well)); border-color: var(--c); }
 .map button.t:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 50%, var(--well)); }
 .chip { color: var(--c); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#showPool { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+#showPool button { min-height: 32px; padding: 2px 4px; background: var(--well); border-color: var(--tag); color: var(--tag); }
+#showPool button:hover:not(:disabled) { background: var(--hover); }
+#showPool button.Banned { opacity: .45; }
+#showPool button[aria-pressed=true] { background: var(--gold); border-color: #fff; color: #10131f; opacity: 1; }
 #chat .emoji { width: 1.35em; height: 1.35em; vertical-align: -.3em; margin: 0 1px; }
 #emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; background: var(--well); border-radius: 8px; padding: 6px; }
 #emojis button { padding: 4px; min-height: 0; background: none; border-color: transparent; display: flex; justify-content: center; }
@@ -89,11 +96,23 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
   </section>
   <section>
     <div class="seg" id="scene">
-      <button data-do="scene" data-mappool="0" title="Shortcut: M">Match</button>
-      <button data-do="scene" data-mappool="1" title="Shortcut: M">Mappool</button>
+      <button data-do="scene" data-scene="Match" title="Shortcut: M">Match</button>
+      <button data-do="scene" data-scene="Mappool" title="Shortcut: M">Mappool</button>
+      <button data-do="scene" data-scene="Showcase" title="One big screen that plays a map in autoplay with the rules of the room">Showcase</button>
     </div>
     <div class="row wrap" id="teams"></div>
     <div class="row"><div class="grow cut" id="map"></div><button data-do="roulette" id="spin" class="main" title="Picks a random map among the available ones of the mappool. Tiebreakers are left out.">Surprise!</button></div>
+    <div class="row wrap" id="start" hidden>
+      <button data-do="start" id="go" class="go" title="Starts the match once every player is ready and the tournament view has the map">Start match</button>
+      <button data-do="start" data-force="1" data-sure id="force" title="Starts without waiting for anyone. Players who don't have the map stay out of this match.">Force start</button>
+      <button data-do="start" data-cancel="1" id="cancel">Cancel start</button>
+    </div>
+  </section>
+  <section id="showcase" hidden>
+    <div class="row"><h2>Showcase</h2><span class="muted small cut" id="showStatus"></span></div>
+    <div class="cut" id="showMap"></div>
+    <div class="row"><button data-do="neighbour" data-d="-1" class="grow" id="showPrevious">Previous</button><button data-do="play" class="grow" id="showPlay"></button><button data-do="neighbour" data-d="1" class="grow" id="showNext">Next</button></div>
+    <div id="showPool"></div>
   </section>
   <section>
     <div class="row"><h2>Emotes</h2><span class="muted small">Click, or point at a player and press 1 to 0</span></div>
@@ -113,7 +132,7 @@ input { font: inherit; color: var(--text); background: var(--well); border: 1px 
     <h2>On the stream</h2>
     <div class="seg" id="bare">
       <button data-do="bare" data-on="0">Full layout</button>
-      <button data-do="bare" data-on="1">Player screens only</button>
+      <button data-do="bare" data-on="1">Screens only</button>
     </div>
     <div class="row wrap">
       <span class="grow">Screens per team</span>
@@ -175,7 +194,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('input') || e.ctrlKey || e.altKey || e.metaKey || e.repeat || !state) return;
-  if (e.key.toLowerCase() === 'm') send({ do: 'scene', mappool: state.mappool ? 0 : 1 });
+  if (e.key.toLowerCase() === 'm') send({ do: 'scene', scene: state.scene === 'Mappool' ? 'Match' : 'Mappool' });
   else if (/^[0-9]$/.test(e.key) && hovered) send({ do: 'emote', player: hovered, emote: (+e.key + 9) % 10 });
 });
 
@@ -238,9 +257,26 @@ function render(s) {
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { const e = $('notice'); if (e) e.hidden = true; }, 7000);
   });
-  const press = (id, on) => [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', i === (on ? 1 : 0)));
-  press('scene', s.mappool);
-  press('bare', s.bare);
+  for (const b of $('scene').children) b.setAttribute('aria-pressed', b.dataset.scene === s.scene);
+  [...$('bare').children].forEach((b, i) => b.setAttribute('aria-pressed', i === (s.bare ? 1 : 0)));
+  $('start').hidden = !s.start;
+  if (s.start) {
+    $('go').hidden = $('force').hidden = s.start.counting;
+    $('cancel').hidden = !s.start.counting;
+    $('go').disabled = !s.start.ready;
+    $('force').disabled = !s.start.force;
+  }
+  $('showcase').hidden = s.scene !== 'Showcase';
+  $('showStatus').textContent = s.showcase.status;
+  $('showMap').textContent = s.showcase.map || 'No map to show yet';
+  $('showPlay').textContent = s.showcase.active ? 'Stop' : 'Play';
+  $('showPlay').disabled = !s.showcase.canPlay;
+  $('showPrevious').disabled = $('showNext').disabled = !s.showcase.canPlay || s.pool.length < 2;
+  when('showPool', [s.pool.map(m => [m.id, m.label, m.title, m.color, m.state]), s.showcase.id, s.showcase.canPlay], ([maps, current, can]) => {
+    $('showPool').replaceChildren(...maps.map(([id, label, title, color, state], i) => el('button', {
+      className: state, textContent: label || i + 1, title, disabled: !can, ariaPressed: id === current, style: { '--tag': color }, data: { do: 'show', map: id }
+    })));
+  });
   when('teams', [s.teams, s.host], ([t, host]) => {
     $('teams').hidden = !t;
     $('teams').replaceChildren(...(t ? ['red', 'blue'].map(c => {

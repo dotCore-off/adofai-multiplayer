@@ -133,7 +133,7 @@ namespace TournoiDelom.Game
             }
         }
 
-        private static bool IsOfficialPlayable(string id)
+        internal static bool IsOfficialPlayable(string id)
         {
             string world = id.Split('-')[0];
             return id.EndsWith("-X") && WorldData.allWorlds.Contains(world) && RDUtils.CheckDLCLevelPlayable(id);

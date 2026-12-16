@@ -15,6 +15,7 @@ namespace TournoiDelom.UI
 
         private readonly Session _session;
         private readonly MatchRunner _match;
+        private readonly MapLibrary _maps;
         private readonly ChatView _chat;
         private readonly LobbyView _lobby;
         private readonly RoomView _room;
@@ -43,7 +44,8 @@ namespace TournoiDelom.UI
             _session = session;
             _match = match;
             _chat = new ChatView(session);
-            _details = new MapDetails(maps);
+            _details = new MapDetails();
+            _maps = maps;
             _sounds = new RoomSounds(session);
             _emotes = new EmoteView(session);
             _celebration = new Celebration(_emotes);
@@ -88,7 +90,7 @@ namespace TournoiDelom.UI
             _open = true;
             _match.PrefersTournament = DemoServer.IsTournament(scene);
             _tournament.Hidden = false;
-            _tournament.ShowScene(mappool: scene == DemoScene.ViewMappool);
+            _tournament.ShowScene(scene == DemoScene.ViewMappool ? TournamentView.Scene.Mappool : scene == DemoScene.ViewShowcase ? TournamentView.Scene.Showcase : TournamentView.Scene.Match);
         }
 
         private void OpenTournament()
@@ -99,7 +101,10 @@ namespace TournoiDelom.UI
 
         /// <summary>La vue tournoi occupe tout l'écran, entre les maps comme pendant.</summary>
         private bool ShowsTournament => _session.Room != null && _match.UsesTournamentView && !_tournament.Hidden
-            && (_match.IsSpectating || (_open && !_match.IsPlayingOrLoading));
+            && (Following || (_open && (!_match.IsPlayingOrLoading || _match.IsShowcasing)));
+
+        /// <summary>Une partie est suivie. Une map seulement montrée cède la place à tout le reste.</summary>
+        private bool Following => _match.IsSpectating && !_match.IsShowcasing;
 
         /// <summary>Le mod a la main : le jeu ne doit recevoir ni clavier ni souris.</summary>
         public bool CapturesInput => _match.IsSpectating || ((_open || _debug.IsVisible) && !_match.IsPlayingOrLoading);
@@ -115,7 +120,7 @@ namespace TournoiDelom.UI
             if (_settings.IsCapturing) _settings.Capture();
             else if (CapturesInput && GUIUtility.keyboardControl != 0 && Input.GetKeyDown(KeyCode.Escape)) GUIUtility.keyboardControl = 0; // sort du champ de texte
             else if (WaitingForOthers) _open = true;
-            else if (!_match.IsPlayingOrLoading)
+            else if (!_match.IsPlayingOrLoading || _match.IsShowcasing)
             {
                 if (Main.Settings.OpenKey.Down() && !ADOBase.isLevelEditor) SetOpen(!_open);
                 else if (_open && !ShowsTournament && Input.GetKeyDown(KeyCode.Escape))
@@ -126,9 +131,10 @@ namespace TournoiDelom.UI
             }
 
             if (CapturesInput != (_blocker != null)) ToggleBlocker(CapturesInput);
-            _details.Update(_session.Room?.Map, _match.IsReplaying);
+            _details.Update(_session.Room?.Map, _maps.LevelPath, _maps.Status != MapStatus.Unknown && _maps.Status != MapStatus.Checking, _match.IsReplaying && !_match.IsShowcasing);
             UpdateMusic();
             bool tournament = ShowsTournament;
+            if (_session.Room != null) _tournament.UpdateShowcase(tournament);
             if (tournament) _tournament.Update();
             _tournament.UpdatePanel(tournament);
             if (CapturesInput) Cursor.visible = !tournament || _tournament.ShowsControls || _debug.IsVisible;
@@ -202,7 +208,7 @@ namespace TournoiDelom.UI
             // Dessiné en dernier pour passer au-dessus, mais servi en premier pour les clics.
             bool repaint = Event.current.type == EventType.Repaint;
             if (!repaint) _debug.Draw();
-            bool spinning = (_open || ShowsTournament) && CapturesInput && !_match.IsSpectating && _roulette.IsActive;
+            bool spinning = (_open || ShowsTournament) && CapturesInput && !Following && _roulette.IsActive;
             var e = Event.current;
             if (spinning && (e.isMouse || e.isKey || e.type == EventType.ScrollWheel)) e.Use(); // rien à cliquer sous la roulette
             if (ShowsTournament)
@@ -210,13 +216,13 @@ namespace TournoiDelom.UI
                 _tournament.Draw();
                 SwallowClicks();
             }
-            else if (_match.IsSpectating)
+            else if (Following)
             {
                 _spectator.Draw();
                 DrawLoading();
                 SwallowClicks();
             }
-            else if (_match.IsPlayingOrLoading) DrawInGame();
+            else if (_match.IsPlayingOrLoading && !_match.IsShowcasing) DrawInGame();
             else if (_open) DrawMenu();
             else
             {

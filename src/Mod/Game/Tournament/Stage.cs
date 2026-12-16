@@ -24,9 +24,10 @@ namespace TournoiDelom.Game.Tournament
         private readonly Spectator _spectator;
         private readonly StageCameras _cameras = new StageCameras();
         private readonly List<ReplaySlot> _slots = new List<ReplaySlot>();
-        private readonly Dictionary<ReplaySlot, int> _requests = new Dictionary<ReplaySlot, int>();
+        /// <summary>Hauteur demandée pour chaque écran : un participant, ou la scène elle-même pour l'écran principal d'une map montrée.</summary>
+        private readonly Dictionary<object, int> _requests = new Dictionary<object, int>();
         private Renderer[] _reference = Array.Empty<Renderer>();
-        private bool _attached, _failed;
+        private bool _attached, _failed, _showcase;
 
         /// <summary>Le niveau en cours (ou en chargement) est filmé pour plusieurs écrans.</summary>
         public bool Active { get; private set; }
@@ -61,8 +62,16 @@ namespace TournoiDelom.Game.Tournament
             _slots.AddRange(Left);
             _slots.AddRange(Right);
             _requests.Clear();
-            _attached = _failed = false;
+            _attached = _failed = _showcase = false;
             Active = true;
+        }
+
+        /// <summary>Une map montrée sans joueurs : un seul écran, celui de la référence en autoplay.</summary>
+        public void PrepareShowcase()
+        {
+            Prepare(Enumerable.Empty<int>(), Enumerable.Empty<int>());
+            _reference = Array.Empty<Renderer>(); // celle de la map précédente n'a plus à être masquée
+            _showcase = true;
         }
 
         public void Close()
@@ -95,7 +104,9 @@ namespace TournoiDelom.Game.Tournament
         internal void OnPlayersCreated(scrPlayerManager manager)
         {
             _attached = false;
-            if (!Creates || _slots.Count == 0) return;
+            if (!Creates) return;
+            _attached = _showcase;
+            if (_slots.Count == 0) return;
             var one = manager.players[0];
             var players = new List<scrPlayer> { one };
             // Les joueurs 2 à 4 existent dans toutes les scènes, inactifs ; au-delà, on copie le deuxième avant qu'il serve.
@@ -146,11 +157,16 @@ namespace TournoiDelom.Game.Tournament
         // ---- Écrans ----
 
         /// <summary>Image de l'écran d'un participant, null tant que le niveau n'est pas prêt. À redemander à chaque affichage.</summary>
-        public Texture Screen(ReplaySlot slot, int pixelHeight)
+        public Texture Screen(ReplaySlot slot, int pixelHeight) => Request(slot, pixelHeight);
+
+        /// <summary>Même chose pour l'écran d'une map montrée.</summary>
+        public Texture MainScreen(int pixelHeight) => _showcase ? Request(this, pixelHeight) : null;
+
+        private Texture Request(object key, int pixelHeight)
         {
             if (!Active || _failed || !_attached) return null;
-            _requests[slot] = pixelHeight;
-            return _cameras.TextureOf(slot);
+            _requests[key] = pixelHeight;
+            return _cameras.TextureOf(key);
         }
 
         private void Render()
@@ -163,9 +179,10 @@ namespace TournoiDelom.Game.Tournament
                 _cameras.Begin();
                 foreach (var request in _requests)
                 {
-                    request.Key.SetVisible(true);
+                    var slot = request.Key as ReplaySlot;
+                    slot?.SetVisible(true);
                     _cameras.Shoot(request.Key, request.Value);
-                    request.Key.SetVisible(false);
+                    slot?.SetVisible(false);
                 }
                 _cameras.End();
             }

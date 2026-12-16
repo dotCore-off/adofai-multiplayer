@@ -10,10 +10,9 @@ using UnityEngine.Networking;
 
 namespace TournoiDelom.Game.Tournament
 {
-    /// <summary>Fiche de la map de la room : image, musique et chiffres, lus dans le fichier local puis complétés une fois le niveau chargé.</summary>
+    /// <summary>Fiche d'une map : image, musique et chiffres, lus dans le fichier local puis complétés une fois le niveau chargé.</summary>
     internal sealed class MapDetails
     {
-        private readonly MapLibrary _maps;
         private string _key, _path;
         private Task<Info> _reading;
         private Info _info = new Info();
@@ -44,9 +43,10 @@ namespace TournoiDelom.Game.Tournament
         /// <summary>Position dans le niveau en cours, à vitesse normale.</summary>
         public double Elapsed => ADOBase.conductor == null ? 0 : Math.Max(0, Math.Min(Seconds, ADOBase.conductor.songposition_minusi));
 
-        public MapDetails(MapLibrary maps) { _maps = maps; }
-
-        public void Update(MapInfo map, bool levelLoaded)
+        /// <param name="path">Fichier de la map, null s'il n'est pas encore trouvé ou pour un niveau officiel.</param>
+        /// <param name="searched">La recherche est terminée : sans fichier, la map n'est pas installée.</param>
+        /// <param name="levelLoaded">Le niveau affiché par le jeu est celui de cette map.</param>
+        public void Update(MapInfo map, string path, bool searched, bool levelLoaded)
         {
             if (map?.Key != _key)
             {
@@ -61,9 +61,9 @@ namespace TournoiDelom.Game.Tournament
             }
             if (map == null) return;
 
-            if (_path == null && _maps.Status == MapStatus.Ready && _maps.LevelPath != null)
+            if (_path == null && path != null)
             {
-                string path = _path = _maps.LevelPath;
+                _path = path;
                 _reading = Task.Run(() => Read(path));
             }
             if (_reading != null && _reading.IsCompleted)
@@ -73,7 +73,7 @@ namespace TournoiDelom.Game.Tournament
                 if (_info.ImagePath != null) LoadImage(_key, new Uri(_info.ImagePath).AbsoluteUri);
             }
             // Pas encore installée, ou sans image : celle du Workshop.
-            bool hasNone = _path != null ? _reading == null && _info.ImagePath == null : _maps.Status != MapStatus.Unknown && _maps.Status != MapStatus.Checking;
+            bool hasNone = _path != null ? _reading == null && _info.ImagePath == null : searched;
             if (hasNone && !_searchedOnline && Image == null && map.WorkshopId != 0 && SteamMaps.Available) FindOnline(_key, map.WorkshopId);
             if (levelLoaded && Seconds <= 0) ReadLevel();
         }

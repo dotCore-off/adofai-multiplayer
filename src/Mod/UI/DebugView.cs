@@ -28,7 +28,7 @@ namespace TournoiDelom.UI
             (DemoScene.ViewWaiting, "Waiting"), (DemoScene.ViewLive, "Live"),
             (DemoScene.ViewMapResult, "Map result"), (DemoScene.ViewNoTeams, "No teams"),
             (DemoScene.ViewRedWins, "Red wins"), (DemoScene.ViewBlueWins, "Blue wins"),
-            (DemoScene.ViewMappool, "Mappool")
+            (DemoScene.ViewMappool, "Mappool"), (DemoScene.ViewShowcase, "Showcase")
         };
         private static readonly string[] RouletteTitles =
         {

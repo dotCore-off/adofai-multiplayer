@@ -28,7 +28,7 @@ namespace TournoiDelom.Net
 
         public NetClient(string host, int port, string name)
         {
-            _outbox.Add(new Hello { Protocol = ProtocolInfo.Version, Name = name });
+            _outbox.Add(new Hello { Protocol = ProtocolInfo.Version, Name = name, StartsManually = true });
             new Thread(() => Run(host, port)) { IsBackground = true, Name = "TournoiDelom network" }.Start();
         }
 

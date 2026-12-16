@@ -47,6 +47,8 @@ public sealed class Room
     private readonly HashSet<int> _kicked = new();
     private int _nextMatchId = 1;
     private long? _startsAt;
+    /// <summary>Le compte à rebours en cours n'attend personne.</summary>
+    private bool _forced;
     private long _rouletteEnd;
 
     public string Id { get; }
@@ -95,7 +97,7 @@ public sealed class Room
             Host ??= member;
         }
         Members.Add(member);
-        _startsAt = null; // le nouveau venu n'est pas prêt
+        if (!_forced) _startsAt = null; // le nouveau venu n'est pas prêt
         Dirty = true;
     }
 
@@ -118,6 +120,7 @@ public sealed class Room
         if (Host == member)
         {
             Host = Members.Find(m => !m.IsTournament);
+            StopCountdown(); // le nouvel host décide à son tour
             if (Host != null) Announce(Host.Name + " is now the host.");
         }
 
@@ -213,6 +216,7 @@ public sealed class Room
         if (target == null || target == Host) return "Player not found.";
         if (target.IsTournament) return "A tournament client can't be the host.";
         Host = target;
+        StopCountdown();
         Announce(Host.Name + " is now the host.");
         Dirty = true;
         return null;
@@ -258,8 +262,56 @@ public sealed class Room
     private void ResetReady()
     {
         foreach (var m in Members) m.IsReady = false;
-        _startsAt = null;
+        StopCountdown();
         Dirty = true;
+    }
+
+    // ---- Départ ----
+
+    /// <summary>Lancé par l'host, sauf si son mod est trop ancien pour avoir le bouton.</summary>
+    private bool ManualStart => Host?.Session.StartsManually == true;
+
+    /// <summary>L'host est prêt dès qu'il a la map : c'est lui qui lance.</summary>
+    private bool IsReady(Member m) => m.IsReady || (ManualStart && m == Host && !m.IsSpectator && Map != null && m.MapStatus == MapStatus.Ready);
+
+    private List<Member> Players => Members.FindAll(m => !m.IsSpectator);
+
+    /// <summary>Joueurs d'une partie lancée sans attendre : sans la map, ils ne feraient que retarder les autres.</summary>
+    private List<Member> PlayersWithMap => Map == null ? [] : Members.FindAll(m => !m.IsSpectator && m.MapStatus == MapStatus.Ready);
+
+    /// <summary>Un client tournoi qui récupère encore la map ne verrait rien : on l'attend aussi.</summary>
+    private bool ViewIsWaiting => Members.Exists(m => m.IsTournament && m.MapStatus is MapStatus.Unknown or MapStatus.Checking or MapStatus.Downloading);
+
+    private bool EveryoneReady => Map != null && Players is { Count: > 0 } players && players.TrueForAll(IsReady) && !ViewIsWaiting;
+
+    private void StopCountdown()
+    {
+        if (_startsAt != null) Dirty = true;
+        _startsAt = null;
+        _forced = false;
+    }
+
+    public string Start(bool force, bool cancel, long now)
+    {
+        if (Phase != RoomPhase.Lobby) return "A match is in progress.";
+        if (cancel)
+        {
+            StopCountdown();
+            return null;
+        }
+        if (Map == null) return "Choose a map first.";
+        if (force)
+        {
+            if (PlayersWithMap.Count == 0) return "No player has the map yet.";
+        }
+        else if (_startsAt != null) return null;
+        else if (Players.Count == 0) return "There is no player in the room.";
+        else if (!Players.TrueForAll(IsReady)) return "Some players aren't ready yet.";
+        else if (ViewIsWaiting) return "The tournament view doesn't have the map yet.";
+        _forced = force;
+        _startsAt ??= now + StartCountdownMs;
+        Dirty = true;
+        return null;
     }
 
     public void LevelLoaded(int playerId, int matchId, long now)
@@ -316,21 +368,14 @@ public sealed class Room
         switch (Phase)
         {
             case RoomPhase.Lobby:
-                var players = Members.Where(m => !m.IsSpectator).ToList();
-                // Un client tournoi qui récupère encore la map ne verrait rien : on l'attend aussi.
-                bool allReady = Map != null && players.Count > 0 && players.TrueForAll(m => m.IsReady)
-                    && !Members.Exists(m => m.IsTournament && m.MapStatus is MapStatus.Unknown or MapStatus.Checking or MapStatus.Downloading);
-                if (!allReady)
-                {
-                    if (_startsAt != null) Dirty = true;
-                    _startsAt = null;
-                }
+                if (_forced ? PlayersWithMap.Count == 0 : !EveryoneReady) StopCountdown();
                 else if (_startsAt == null)
                 {
+                    if (ManualStart) break;
                     _startsAt = now + StartCountdownMs;
                     Dirty = true;
                 }
-                else if (now >= _startsAt) BeginLoading(players, now);
+                else if (now >= _startsAt) BeginLoading(_forced ? PlayersWithMap : Players, now);
                 break;
 
             case RoomPhase.Loading:
@@ -449,6 +494,9 @@ public sealed class Room
         Red = Red,
         Blue = Blue,
         StartsInMs = _startsAt == null ? null : (int)Math.Max(0, _startsAt.Value - now),
+        ManualStart = ManualStart,
+        CanStart = Phase == RoomPhase.Lobby && EveryoneReady,
+        CanForceStart = Phase == RoomPhase.Lobby && PlayersWithMap.Count > 0,
         Members = Members.ConvertAll(m => new MemberInfo
         {
             Id = m.Id,
@@ -457,7 +505,7 @@ public sealed class Room
             IsSpectator = m.IsSpectator,
             IsTournament = m.IsTournament,
             Team = m.Team,
-            IsReady = m.IsReady,
+            IsReady = IsReady(m),
             MapStatus = m.MapStatus,
             MapProgress = m.MapProgress,
             PingMs = m.Session.PingMs

@@ -145,7 +145,9 @@ namespace TournoiDelom.UI
                 lobby = Room.Phase == RoomPhase.Lobby,
                 view = shown,
                 status,
-                mappool = _wantedMappool,
+                scene = _wantedScene.ToString(),
+                showcase = DescribeShowcase(),
+                start = OffersStart ? new { ready = Room.CanStart, force = Room.CanForceStart, counting = _session.StartsAt != null } : null,
                 bare = _bare,
                 screens = Main.Settings.TournamentScreens,
                 autoScreens = screens,
@@ -196,7 +198,14 @@ namespace TournoiDelom.UI
             switch (name)
             {
                 case "scene":
-                    ShowScene(On("mappool"));
+                    if (Enum.TryParse((string)action["scene"], out Scene scene) && Enum.IsDefined(typeof(Scene), scene)) ShowScene(scene);
+                    break;
+                case "start": if (OffersStart) _session.Send(new StartMatch { Force = On("force"), Cancel = On("cancel") }); break;
+                case "play": if (_showcase.CanPlay && _scene == Scene.Showcase) TogglePlaying(); break;
+                case "neighbour": if (_showcase.CanPlay && _scene == Scene.Showcase) ShowNeighbour(step); break;
+                case "show":
+                    var shown = Labels().Find(l => l.Map.Uid == (string)action["map"]).Map;
+                    if (shown != null && _showcase.CanPlay && _scene == Scene.Showcase) _showcase.Show(shown.Map);
                     break;
                 case "bare": _bare = On("on"); break;
                 case "screens": ChangeScreens(step); break;
@@ -215,7 +224,7 @@ namespace TournoiDelom.UI
                 case "next": _mappool.FlipNextPick(); break;
                 case "reset": _mappool.ResetPool(); break;
                 case "edit":
-                    ShowScene(mappool: true);
+                    ShowScene(Scene.Mappool);
                     _mappool.ToggleEditing();
                     break;
                 case "roulette": if (CanSpin) _mappool.Spin(); break;
